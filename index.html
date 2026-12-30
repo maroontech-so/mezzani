@@ -1056,10 +1056,10 @@
       <div class="meza-container pt-4">
         <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5]">Quick Anonymous Donation</span>
-            <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#111827] mt-1">Fund a Comrade's Lunch</h2>
-            <p class="text-sm text-[#6B7280] mt-1">No account needed. Choose an amount and review the proposed allocation.</p>
-            <div class="preview-disclosure mt-4"><strong>Live payment method: M-Pesa.</strong> A Safaricom STK prompt is sent through Paylix. Card and PayPal are not enabled. A donation is confirmed only after the provider callback verifies payment.</div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5]">Make a contribution</span>
+            <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#111827] mt-1">Support a student's meal</h2>
+            <p class="text-sm text-[#6B7280] mt-1">Choose an amount and approve the M-Pesa request on your Safaricom phone.</p>
+            <div class="preview-disclosure mt-4"><strong>Secure M-Pesa checkout.</strong> Your contribution enters the shared meal-support fund only after Paylix verifies the M-Pesa transaction. Student allocations are recorded separately.</div>
           </div>
           <button onclick="switchView('landing')" class="self-start sm:self-auto text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Back to Overview</button>
         </div>
@@ -1070,7 +1070,7 @@
             <div>
               <div class="flex items-center justify-between mb-2">
                 <label class="text-xs font-bold text-[#6B7280]">1. Choose Amount (KES)</label>
-                <span id="meal-unit-preview" class="text-xs text-[#4F46E5] tabular font-extrabold">5 lunches</span>
+                <span id="meal-unit-preview" class="text-xs text-[#4F46E5] tabular font-extrabold">5 meal units</span>
               </div>
               <div class="grid grid-cols-4 gap-2.5 mb-3">
                 <button onclick="setAmount(100)" class="amt-btn py-3 rounded-xl meza-subcard text-[#111827] text-xs font-extrabold tabular">100</button>
@@ -1090,8 +1090,7 @@
 
             <div class="space-y-2.5 text-xs">
               <div class="flex justify-between"><span class="text-[#6B7280]">Meal Pool</span><span id="sum-pool" class="tabular text-[#111827] font-bold">KES 500</span></div>
-              <div class="flex justify-between"><span class="text-[#6B7280]">Provider fee</span><span id="sum-fee" class="tabular text-[#111827] font-bold">Paid by Meza</span></div>
-              <div class="flex justify-between pt-3 border-t border-black/[0.06] text-base"><span class="text-[#111827] font-extrabold">Total</span><span id="sum-total" class="tabular text-[#4F46E5] font-extrabold">KES 515</span></div>
+              <div class="flex justify-between pt-3 border-t border-black/[0.06] text-base"><span class="text-[#111827] font-extrabold">Total</span><span id="sum-total" class="tabular text-[#4F46E5] font-extrabold">KES 500</span></div>
             </div>
 
             <div class="meza-subcard p-4 text-xs space-y-1.5">
@@ -1103,33 +1102,13 @@
           <!-- Right: Payment Method & Action (7 cols) -->
           <div class="lg:col-span-7 meza-card p-6 sm:p-8 space-y-6">
             <div>
-              <label class="block text-xs font-bold text-[#6B7280] mb-3">3. Select Payment Method</label>
-              <div class="grid grid-cols-3 gap-3">
-                <button data-rail="mpesa" onclick="setRail('mpesa')" class="rail-btn p-3.5 rounded-2xl border-2 border-[#43B02A] bg-[#43B02A]/10 flex flex-col items-center justify-center gap-1 transition">
-                  <svg viewBox="0 0 110 28" class="h-6" aria-label="M-Pesa Logo">
-                    <text x="2" y="21" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="20" fill="#43B02A">M</text>
-                    <rect x="22" y="11" width="10" height="4" rx="2" fill="#E31837"/>
-                    <text x="35" y="21" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="20" fill="#43B02A">PESA</text>
-                  </svg>
-                  <span class="text-[10px] font-bold text-[#2D8A1A]">STK Push</span>
-                </button>
-                <button data-rail="card" onclick="setRail('card')" disabled aria-disabled="true" title="Card processing is not configured" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
-                  <div class="flex items-center gap-1">
-                    <span class="w-5 h-5 rounded-full bg-[#EB001B] opacity-90"></span>
-                    <span class="w-5 h-5 rounded-full bg-[#F79E1B] -ml-2.5 opacity-90"></span>
-                    <span class="text-xs font-extrabold text-[#111827] ml-1">Card</span>
-                  </div>
-                  <span class="text-[10px] font-bold text-[#6B7280]">Visa / Mastercard</span>
-                </button>
-                <button data-rail="paypal" onclick="setRail('paypal')" disabled aria-disabled="true" title="PayPal processing is not configured" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
-                  <svg viewBox="0 0 96 26" class="h-5" aria-label="PayPal Logo">
-                    <text x="2" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#003087">Pay</text>
-                    <text x="38" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#0079C1">Pal</text>
-                  </svg>
-                  <span class="text-[10px] font-bold text-[#6B7280]">Global Express</span>
-                </button>
+              <label class="block text-xs font-bold text-[#6B7280] mb-3">Payment method</label>
+              <div class="flex items-center gap-3 rounded-2xl border-2 border-[#43B02A] bg-[#43B02A]/10 px-4 py-4">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#43B02A] font-black text-sm">M</span>
+                <span class="flex-1"><strong class="block text-sm text-[#2D8A1A]">M-Pesa Express</strong><small class="text-[10px] text-[#667085]">Safaricom STK Push</small></span>
+                <span class="text-xs font-bold text-[#2D8A1A]">Available</span>
               </div>
-            </div>
+            
 
             <!-- M-Pesa Panel -->
             <div id="panel-mpesa" class="meza-subcard p-6 border-[#43B02A]/30 bg-[#43B02A]/[0.04] space-y-5">
@@ -1141,94 +1120,8 @@
                 <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Safaricom Phone Number</label>
                 <input id="mpesa-phone" type="tel" autocomplete="tel" class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-[#43B02A]/30 text-sm font-bold tabular text-[#111827] focus:outline-none focus:border-[#43B02A]" placeholder="07XX XXX XXX" />
               </div>
-              <button onclick="executeDonation('mpesa')" class="w-full py-4 btn-mpesa text-sm">
+              <button id="btn-donation-submit" onclick="executeDonation('mpesa')" class="w-full py-4 btn-mpesa text-sm">
                 Request M-Pesa prompt
-              </button>
-            </div>
-
-            <!-- Card 3D Simulator Panel -->
-            <div id="panel-card" class="hidden space-y-5">
-              <div class="card-scene">
-                <div id="card-3d" class="card-3d">
-                  <div class="card-face card-front">
-                    <div class="flex items-center justify-between">
-                      <div class="w-11 h-8 rounded-lg bg-gradient-to-br from-amber-200 to-yellow-400 border border-white/40 shadow-inner"></div>
-                      <div class="flex items-center">
-                        <span class="w-7 h-7 rounded-full bg-[#EB001B]/90"></span>
-                        <span class="w-7 h-7 rounded-full bg-[#F79E1B]/90 -ml-3"></span>
-                      </div>
-                    </div>
-                    <div id="card-preview-num" class="font-mono text-xl sm:text-2xl tracking-widest font-bold tabular">
-                      4532 •••• •••• 8910
-                    </div>
-                    <div class="flex items-end justify-between text-xs">
-                      <div>
-                        <div class="text-[9px] uppercase tracking-wider text-white/60">Cardholder</div>
-                        <div id="card-preview-name" class="font-bold tracking-wide uppercase">ANONYMOUS DONOR</div>
-                      </div>
-                      <div class="text-right">
-                        <div class="text-[9px] uppercase tracking-wider text-white/60">Expires</div>
-                        <div id="card-preview-exp" class="font-mono font-bold">09/29</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card-face card-back">
-                    <div class="h-11 bg-black/80 w-full mt-6"></div>
-                    <div class="px-6 mt-5">
-                      <div class="text-[10px] uppercase tracking-wider text-white/60 mb-1 text-right">CVV</div>
-                      <div id="card-preview-cvv" class="bg-white text-[#111827] rounded-lg px-3 py-2 font-mono font-extrabold text-right tracking-widest">
-                        •••
-                      </div>
-                    </div>
-                    <div class="px-6 mt-auto pb-5 text-[10px] text-white/50">
-                      Encrypted checkout. Your card details are never stored.
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">Card Number</label>
-                  <input id="card-input-num" type="text" maxlength="19" placeholder="4532 8821 0045 8910" oninput="formatCardNumber(this)" onfocus="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">Name on Card (Optional)</label>
-                  <input id="card-input-name" type="text" placeholder="ANONYMOUS DONOR" oninput="updateCardPreview()" onfocus="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold uppercase focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">Expiry (MM/YY)</label>
-                  <input id="card-input-exp" type="text" maxlength="5" placeholder="09/29" oninput="formatCardExp(this)" onfocus="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">CVV (Flips card)</label>
-                  <input id="card-input-cvv" type="password" maxlength="4" placeholder="123" oninput="updateCardPreview()" onfocus="flipCard(true)" onblur="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-              </div>
-
-              <button onclick="executeDonation('card')" class="w-full py-4 btn-gradient text-sm">
-                Donate Securely with Card
-              </button>
-            </div>
-
-            <!-- PayPal Panel -->
-            <div id="panel-paypal" class="hidden meza-subcard p-7 border-[#0079C1]/30 bg-[#0079C1]/[0.05] text-center space-y-4">
-              <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white shadow-sm">
-                <svg viewBox="0 0 96 26" class="h-5" aria-label="PayPal">
-                  <text x="2" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#003087">Pay</text>
-                  <text x="38" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#0079C1">Pal</text>
-                </svg>
-              </div>
-              <div>
-                <div class="text-sm font-bold text-[#111827]">Global & Diaspora Giving</div>
-                <p class="text-xs text-[#6B7280] mt-1 max-w-sm mx-auto">Give from anywhere in the world—converted automatically into KES 100 student meals.</p>
-              </div>
-              <button onclick="executeDonation('paypal')" class="w-full py-4 btn-paypal text-sm">
-                Continue with PayPal
               </button>
             </div>
 
@@ -1280,10 +1173,9 @@
             <div id="auth-flow-login" class="space-y-4">
               <div id="login-step-phone" class="space-y-4">
                 <!-- Sign-in method selector -->
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-login-method="email" onclick="setLoginMethod('email')" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-[#4F46E5] bg-indigo-50 text-[#4F46E5] text-xs font-bold transition">Email</button>
-                  <button type="button" disabled aria-disabled="true" title="Phone authentication is not enabled" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] text-[#A0A8B1] text-xs font-bold">Phone</button>
-                  <button type="button" data-login-method="google" onclick="triggerGoogleSignIn()" class="py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <button id="btn-login-google" type="button" data-login-method="google" onclick="triggerGoogleSignIn()" class="py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -1306,8 +1198,8 @@
                   <input id="login-phone" type="tel" value="+254 712 345 678" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold tabular focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="+254 7XX XXX XXX" />
                 </div>
 
-                <button onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
-                <button onclick="registerEmailAccount()" class="w-full py-3.5 bg-white border border-[#cbd1d6] text-[#344257] text-sm font-bold rounded-xl">Create email account</button>
+                <button id="btn-login-email" onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
+                <button id="btn-register-email" onclick="registerEmailAccount()" class="w-full py-3.5 bg-white border border-[#cbd1d6] text-[#344257] text-sm font-bold rounded-xl">Create email account</button>
                 <p class="text-center text-xs text-[#6B7280]">Student verification is a separate step after signing in.</p>
               </div>
 
@@ -1344,12 +1236,14 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">University / Campus</label>
-                    <select id="kyc-campus" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
-                      <option value="UON-MAIN">University of Nairobi (Main Campus)</option>                      <option value="KU-MAIN">Kenyatta University (Main)</option>
-                      <option value="MKU-PKL">Mount Kenya University (Parklands)</option>
-                      <option value="TUK-CBD">Technical University of Kenya</option>
-                      <option value="JKUAT-MAIN">JKUAT (Juja Main)</option>
+                    <input id="kyc-campus-search" type="text" list="kyc-campus-options" autocomplete="off" required disabled
+                      class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                      placeholder="Search all recognised Kenyan universities" aria-describedby="kyc-campus-feedback" />
+                    <datalist id="kyc-campus-options"></datalist>
+                    <select id="kyc-campus" class="hidden" aria-hidden="true" tabindex="-1" required>
+                      <option value="">Select a university</option>
                     </select>
+                    <p id="kyc-campus-feedback" class="mt-2 text-[11px] text-[#697586]" role="status" aria-live="polite">Loading the CUE-chartered university directory…</p>
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">Name as shown on your student record</label>
@@ -1364,7 +1258,7 @@
                     <input id="kyc-phone" type="tel" placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                 </div>
-                <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
+                <button id="btn-otp-request" type="button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
               </div>
 
               <!-- Step 2: Institutional email verification -->
@@ -1374,7 +1268,7 @@
                   <input id="kyc-email-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-4 rounded-xl bg-[#F3F4F6] text-lg tracking-[.35em] font-bold text-center" placeholder="000000">
                   <p class="text-xs text-[#7b8490] mt-2">The code is sent to the institutional email you entered. It expires after 10 minutes.</p>
                 </div>
-                <button type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify institutional email</button>
+                <button id="btn-otp-confirm" type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify institutional email</button>
                 <button type="button" onclick="goSignupStep(1)" class="w-full py-3 text-xs font-bold text-[#6B7280]">Back to details</button>
               </div>
 
@@ -1409,11 +1303,11 @@
                 </label>
                 <label class="flex items-start gap-2.5 text-xs text-[#111827] font-semibold cursor-pointer">
                   <input id="kyc-adult" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
-                  <span>I confirm that I am 18 years of age or older. Meza's current verification pilot cannot process under-18 applicants.</span>
+                  <span>I confirm that I am 18 years of age or older. This is a self-declaration; Meza does not independently verify age through this checkbox.</span>
                 </label>
                 <div class="flex gap-3">
                   <button type="button" onclick="goSignupStep(3)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
-                  <button type="button" onclick="completeKycRegistration()" class="w-2/3 py-3.5 btn-mpesa text-sm">Create Account</button>
+                  <button id="btn-kyc-submit" type="button" onclick="completeKycRegistration()" class="w-2/3 py-3.5 btn-mpesa text-sm">Submit verification</button>
                 </div>
               </div>
 
@@ -1424,7 +1318,7 @@
                 </div>
                 <h3 class="text-xl font-extrabold text-[#111827]">Verification submitted</h3>
                 <p class="text-xs text-[#6B7280] max-w-xs mx-auto">Your private Meza handle is <strong id="new-handle-display" class="font-mono text-[#4F46E5]">c-0000</strong>. Your verification status will update after the assessment or manual review.</p>
-                <button type="button" onclick="enterNewDashboard()" class="w-full py-3.5 btn-gradient text-sm">Go to My Meal Wallet</button>
+                <button type="button" onclick="switchAuthTab('login')" class="w-full py-3.5 btn-gradient text-sm">Return to sign in</button>
               </div>
             </div>
 
@@ -1612,10 +1506,25 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-24 md:bottom-6 right-5 z-50 hidden meza-card px-4 py-3 text-xs font-bold text-[#111827] flex items-center gap-2.5 shadow-xl">
-    <span class="w-2 h-2 rounded-full bg-[#4F46E5]"></span>
-    <span id="toast-msg">Done</span>
+  <div id="toast" class="meza-toast hidden" role="status" aria-live="polite">
+    <span id="toast-icon" class="meza-toast-icon" aria-hidden="true">i</span>
+    <span id="toast-msg">Ready</span>
   </div>
+
+  <section id="donation-success-overlay" class="donation-success-overlay" hidden aria-hidden="true" aria-labelledby="donation-success-title">
+    <div class="donation-success-sweep" aria-hidden="true"></div>
+    <div class="donation-success-content" role="dialog" aria-modal="true">
+      <div class="donation-success-check" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="m12 25 8 8 17-18" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="donation-success-kicker">PAYMENT CONFIRMED</p>
+      <h2 id="donation-success-title">Your kindness has reached the meal fund.</h2>
+      <p class="donation-success-amount" id="donation-success-amount">KES 0</p>
+      <p class="donation-success-copy">Thank you for helping make a student's day a little easier. Your contribution is recorded in Meza's shared support fund.</p>
+      <p class="donation-success-receipt" id="donation-success-receipt">Your M-Pesa receipt will appear here.</p>
+      <button id="donation-success-close" type="button" onclick="closeDonationSuccess()" class="donation-success-button">Back to Meza</button>
+    </div>
+  </section>
 
   <script>
     const state = {
