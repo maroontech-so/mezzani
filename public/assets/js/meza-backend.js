@@ -120,16 +120,33 @@ async function loadStudentOverview() {
 async function activateUser(user, navigate = true) {
   try {
     currentProfile = await api("/me");
+    const profile = currentProfile.user || {};
+    const verified = profile.verificationStatus === "approved" &&
+      profile.verifiedUntil && new Date(profile.verifiedUntil) > new Date();
     const s = state();
-    if (s) s.comradeAuthenticated = true;
+    if (s) s.comradeAuthenticated = Boolean(verified);
     updateDashboardGate();
+
     const navLabel = document.getElementById("nav-account-label");
-    if (navLabel) navLabel.textContent = currentProfile.user?.handle || "My account";
-    await loadStudentOverview().catch((error) => {
-      if (error.status !== 403) notify(error.message);
-    });
+    if (navLabel) navLabel.textContent = profile.handle || "My account";
     if (navigate && typeof window.switchView === "function") window.switchView("comrade");
-    notify("Signed in successfully.");
+
+    if (verified) {
+      await loadStudentOverview();
+      notify("Signed in. Your student account is verified.");
+    } else {
+      if (typeof window.switchAuthTab === "function") window.switchAuthTab("kyc");
+      if (profile.verificationStatus === "pending_manual_review" || profile.verificationStatus === "document_submitted") {
+        const current = state();
+        if (current) current.signupStep = 5;
+        if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
+        const headline = document.querySelector("#signup-step-5 h3");
+        const paragraph = document.querySelector("#signup-step-5 p");
+        if (headline) headline.textContent = "Verification is under review";
+        if (paragraph) paragraph.textContent = "Your submission is in Meza's private review queue. Your student wallet becomes available after approval.";
+      }
+      notify("Signed in. Complete or check your student verification.");
+    }
   } catch (error) {
     notify(error.message);
   }
@@ -230,7 +247,7 @@ window.confirmInstitutionalOtp = async function () {
     });
     institutionalEmailVerified = true;
     const s = state();
-    if (s) s.biometricsVerified = true;
+    if (s) s.institutionalEmailVerified = true;
     notify("Institutional email verified.");
     if (typeof window.goSignupStep === "function") window.goSignupStep(3);
   } catch (error) {
@@ -240,7 +257,7 @@ window.confirmInstitutionalOtp = async function () {
 
 window.completeKycRegistration = async function () {
   if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.");
-  if (!institutionalEmailVerified && !state()?.biometricsVerified) return notify("Verify your institutional email first.");
+  if (!institutionalEmailVerified && !state()?.institutionalEmailVerified) return notify("Verify your institutional email first.");
   if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.");
   if (!document.getElementById("kyc-adult")?.checked) return notify("Meza's current verification pilot is limited to applicants aged 18 and above.");
   const registrationNumber = document.getElementById("kyc-student-id")?.value.trim();
