@@ -631,25 +631,30 @@ router.post("/admin/verifications/:id/decision", requireAuth, requireAdmin, asyn
 router.get("/admin/students", requireAuth, requireAdmin, async (req, res) => {
   const status = String(req.query.status || "all");
   const allowed = new Set(["all","approved","pending_manual_review","email_verified","rejected","expired","not_started"]);
-  if (!allowed.has(status)) return res.status(400).json({ error: "INVALID_STATUS", message: "Choose a supported student status." });
+  if (!allowed.has(status)) {
+    return res.status(400).json({ error: "INVALID_STATUS", message: "Choose a supported student status." });
+  }
+
   const search = String(req.query.q || "").trim().slice(0,100);
   const params = [];
   const where = [];
+
   if (status !== "all") {
     params.push(status);
     where.push("verification_status=$" + params.length);
   }
+
   if (search) {
-    params.push("%" + search.replace(/[\\%_]/g, "\\router.get("/admin/students", requireAuth, requireAdmin, async (req, res) => {
-  const result = await query(
-    "SELECT id,public_handle,display_name,email,institution_code,verification_status,verified_until,created_at FROM users WHERE verification_status='approved' ORDER BY created_at DESC LIMIT 300"
-  );
-  res.json({ students: result.rows });
-});") + "%");
+    params.push(search);
     const index = params.length;
-    where.push("(public_handle ILIKE $" + index + " OR display_name ILIKE $" + index + " OR email ILIKE $" + index + ")");
+    where.push(
+      "(position(lower($" + index + ") in lower(public_handle)) > 0 OR " +
+      "position(lower($" + index + ") in lower(COALESCE(display_name,''))) > 0 OR " +
+      "position(lower($" + index + ") in lower(COALESCE(email,''))) > 0)"
+    );
   }
-  params.push(Math.max(1,Math.min(500,Number.parseInt(req.query.limit,10)||300)));
+
+  params.push(Math.max(1, Math.min(500, Number.parseInt(req.query.limit,10) || 300)));
   const result = await query(
     "SELECT id,public_handle,display_name,email,institution_code,verification_status,verified_until,created_at FROM users " +
     (where.length ? "WHERE " + where.join(" AND ") + " " : "") +
