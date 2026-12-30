@@ -57,7 +57,7 @@ export async function postJournal(client, { reference, eventType, description, m
 export async function getAccountBalance(accountId, client = null) {
   const runner = client || { query };
   const result = await runner.query(
-    "SELECT a.kind,COALESCE(SUM(CASE WHEN a.kind='asset' AND e.side='debit' THEN e.amount_kes WHEN a.kind='asset' AND e.side='credit' THEN -e.amount_kes WHEN a.kind<>'asset' AND e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.id=$1 GROUP BY a.kind",
+    "SELECT a.kind,COALESCE(SUM(CASE WHEN a.kind IN ('asset','expense') AND e.side='debit' THEN e.amount_kes WHEN a.kind IN ('asset','expense') AND e.side='credit' THEN -e.amount_kes WHEN a.kind NOT IN ('asset','expense') AND e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.id=$1 GROUP BY a.kind",
     [accountId]
   );
   return Number(result.rows[0]?.balance || 0);

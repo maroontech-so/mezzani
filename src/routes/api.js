@@ -139,7 +139,7 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
         const alreadyCompleted = donation.status === "completed";
         await client.query(
           "UPDATE donations SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),mpesa_receipt=COALESCE($3,mpesa_receipt),provider_fee_kes=COALESCE($4,provider_fee_kes),provider_message=$5,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$6",
-          [status, String(data.transaction_id), data.mpesa_receipt || null, Number.isSafeInteger(Number(data.fee)) && Number(data.fee) >= 0 ? Number(data.fee) : null, eventName, donation.id]
+          [status, String(data.transaction_id), data.mpesa_receipt || null, data.fee === undefined || data.fee === null ? null : (Number.isSafeInteger(Number(data.fee)) && Number(data.fee) >= 0 ? Number(data.fee) : null), eventName, donation.id]
         );
 
         if (status === "completed" && !alreadyCompleted) {
