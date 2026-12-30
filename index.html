@@ -1343,43 +1343,6 @@
               </div>
             </div>
 
-            <!-- SIGNUP / VERIFICATION FLOW -->
-            <div id="auth-flow-kyc" class="hidden space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-bold text-[#6B7280] mb-1">University / Campus</label>
-                  <select id="kyc-campus" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
-                    <option value="UON-MAIN">University of Nairobi (Main Campus)</option>
-                    <option value="KU-MAIN">Kenyatta University (Main)</option>
-                    <option value="MKU-PKL">Mount Kenya University (Parklands)</option>
-                    <option value="TUK-CBD">Technical University of Kenya</option>
-                    <option value="JKUAT-MAIN">JKUAT (Juja Main)</option>
-                  </select>
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-bold text-[#6B7280] mb-1">University Email</label>
-                  <input id="kyc-email" type="email" placeholder="student@students.uonbi.ac.ke" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-[#6B7280] mb-1">Student ID Number</label>
-                  <input id="kyc-student-id" type="text" placeholder="S13/04521/23" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-[#6B7280] mb-1">M-Pesa Phone Number</label>
-                  <input id="kyc-phone" type="tel" placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
-                </div>
-              </div>
-              <div class="meza-subcard p-3.5 text-center border-dashed border-2 border-indigo-300 bg-indigo-50/40">
-                <div class="text-xs font-bold text-[#4F46E5]">Upload Student ID Card (Front)</div>
-                <div class="text-[11px] text-[#6B7280] mt-0.5">Used once to confirm you are a current student, then deleted.</div>
-                <input type="file" class="mt-2 text-[11px] text-[#6B7280]" accept="image/*" />
-              </div>
-              <label class="flex items-start gap-2.5 text-[11px] text-[#6B7280] cursor-pointer">
-                <input id="kyc-consent" type="checkbox" checked class="mt-0.5 accent-[#4F46E5]" />
-                <span>I agree to private student verification under the Kenya Data Protection Act (2019). Only an anonymous username will be used on Meza.</span>
-              </label>
-              <button onclick="completeKycRegistration()" class="w-full py-3.5 btn-gradient text-sm">Create My Anonymous Account</button>
-            </div>
           </div>
         </div>
 
