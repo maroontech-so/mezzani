@@ -125,6 +125,9 @@ function renderReadiness(health) {
     ["Personal-data encryption",health.piiEncryptionConfigured ? "Configured" : "Missing",Boolean(health.piiEncryptionConfigured)],
     ["OTP signing key",health.otpHmacConfigured ? "Configured" : "Missing",Boolean(health.otpHmacConfigured)],
     ["Identity fingerprint key",health.identityHashConfigured ? "Configured" : "Missing",Boolean(health.identityHashConfigured)],
+    ["Private KYC storage",health.kycStorageConfigured ? "Durable storage ready" : "No durable disk",Boolean(health.kycStorageConfigured)],
+    ["M-Pesa collections",health.donationsAvailable ? "Enabled and configured" : "Disabled or not configured",Boolean(health.donationsAvailable)],
+    ["Student payouts",health.studentPayoutsAvailable ? "Enabled and configured" : "Disabled or not configured",Boolean(health.studentPayoutsAvailable)],
     ["Paylix",health.paylixConfigured ? "Configured" : "Missing",Boolean(health.paylixConfigured)]
   ];
   $("health-dot").className = "dot " + (health.ok && health.database === "connected" ? "ok" : "bad");
