@@ -1,0 +1,292 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import sharp from "sharp";
+import nodemailer from "nodemailer";
+import { query, withTransaction } from "../db/index.js";
+import { encryptPII, hmacHex, randomOtp, hashRegistrationNumber } from "./security.js";
+
+const execFileAsync = promisify(execFile);
+
+export async function getInstitution(code) {
+  const result = await query("SELECT * FROM institutions WHERE code=$1 AND active=TRUE", [code]);
+  return result.rows[0] || null;
+}
+
+export async function sendInstitutionalOtp(user, email, institution) {
+  const normalized = String(email || "").trim().toLowerCase();
+  const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
+  const duplicate = await query("SELECT id FROM users WHERE institutional_email_hash=$1 AND id<>$2", [emailHash, user.id]);
+  if (duplicate.rowCount) {
+    const error = new Error("This institutional email is already linked to another Meza account.");
+    error.status = 409;
+    throw error;
+  }
+
+  const recent = await query("SELECT COUNT(*)::int AS count FROM email_otp_challenges WHERE user_id=$1 AND created_at > NOW() - INTERVAL '15 minutes'", [user.id]);
+  if (recent.rows[0].count >= 3) {
+    const error = new Error("Too many verification codes requested. Try again in 15 minutes.");
+    error.status = 429;
+    throw error;
+  }
+
+  const otp = randomOtp();
+  const otpHash = hmacHex(process.env.OTP_HMAC_SECRET, user.id + ":" + emailHash + ":" + otp);
+  await query(
+    "INSERT INTO email_otp_challenges(user_id,email_hash,institution_code,otp_hmac,expires_at) VALUES($1,$2,$3,$4,NOW()+INTERVAL '10 minutes')",
+    [user.id, emailHash, institution.code, otpHash]
+  );
+
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    throw Object.assign(new Error("Email delivery is not configured. Add SMTP settings in Render before requesting verification codes."), { status: 503 });
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+  });
+
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: email,
+      subject: "Your Meza student verification code",
+      text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
+      html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
+    });
+  } catch (error) {
+    console.error("SMTP delivery failed:", error.message);
+    throw Object.assign(new Error("We could not send the verification email. Check the address or try again later."), { status: 502 });
+  }
+  return { sent: true, email: email.replace(/^(.).+(@.*)$/, "$1••••$2"), expiresInSeconds: 600 };
+}
+
+export async function confirmInstitutionalOtp(user, email, institutionCode, otp) {
+  const institution = await getInstitution(institutionCode);
+  if (!institution) throw Object.assign(new Error("Choose a recognised institution."), { status: 400 });
+  const normalized = String(email || "").trim().toLowerCase();
+  const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
+  const result = await query(
+    "SELECT * FROM email_otp_challenges WHERE user_id=$1 AND email_hash=$2 AND institution_code=$3 AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
+    [user.id, emailHash, institutionCode]
+  );
+  const challenge = result.rows[0];
+  if (!challenge || new Date(challenge.expires_at) <= new Date()) {
+    throw Object.assign(new Error("The verification code has expired. Request a new one."), { status: 400 });
+  }
+  if (challenge.attempts >= 5) throw Object.assign(new Error("This code has reached its attempt limit. Request a new code."), { status: 429 });
+
+  const candidate = hmacHex(process.env.OTP_HMAC_SECRET, user.id + ":" + emailHash + ":" + String(otp || ""));
+  const valid = crypto.timingSafeEqual(Buffer.from(candidate, "hex"), Buffer.from(challenge.otp_hmac, "hex"));
+  if (!valid) {
+    await query("UPDATE email_otp_challenges SET attempts=attempts+1 WHERE id=$1", [challenge.id]);
+    throw Object.assign(new Error("That verification code is incorrect."), { status: 400 });
+  }
+
+  await withTransaction(async (client) => {
+    await client.query("UPDATE email_otp_challenges SET consumed_at=NOW() WHERE id=$1", [challenge.id]);
+    await client.query(
+      "UPDATE users SET institutional_email_ciphertext=$1,institutional_email_hash=$2,institutional_domain=$3,institutional_email_verified_at=NOW(),institution_code=$4,verification_status='email_verified',updated_at=NOW() WHERE id=$5",
+      [encryptPII(normalized), emailHash, normalized.split("@")[1], institutionCode, user.id]
+    );
+  });
+  return { verified: true, institution: institution.name };
+}
+
+function similarity(a, b) {
+  const left = String(a || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const right = String(b || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!left || !right) return 0;
+  const row = Array.from({ length: right.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= left.length; i++) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= right.length; j++) {
+      const old = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (left[i - 1] === right[j - 1] ? 0 : 1));
+      previous = old;
+    }
+  }
+  return 1 - row[right.length] / Math.max(left.length, right.length);
+}
+
+function isSupportedImage(buffer) {
+  if (buffer.length < 12) return false;
+  const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  const png = buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+  const webp = buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP";
+  return jpeg || png || webp;
+}
+
+async function runOcr(filePath) {
+  const lang = process.env.TESSERACT_LANG || "eng";
+  const result = await execFileAsync("tesseract", [filePath, "stdout", "-l", lang, "--psm", "6"], { timeout: 25000, maxBuffer: 2 * 1024 * 1024 });
+  return String(result.stdout || "");
+}
+
+function evaluateOcr(text, declaredName, institution, registrationNumber) {
+  const normalizedText = String(text || "").toLowerCase();
+  const nameScore = similarity(normalizedText, declaredName);
+  const institutionFound = [institution.name, ...(institution.aliases || [])]
+    .some((alias) => normalizedText.includes(String(alias).toLowerCase()));
+  const registrationNormalized = String(registrationNumber || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const textNormalized = normalizedText.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const regPresent = registrationNormalized.length >= 4 && textNormalized.includes(registrationNormalized);
+  const patternFound = (institution.registration_patterns || []).some((pattern) => {
+    try { return new RegExp(pattern, "i").test(text); } catch { return false; }
+  });
+  const year = new Date().getFullYear();
+  const yearFound = normalizedText.includes(String(year)) || normalizedText.includes(String(year + 1));
+  const reasons = [];
+  if (nameScore < 0.72) reasons.push("name_not_confidently_matched");
+  if (!institutionFound) reasons.push("institution_name_not_found");
+  if (!regPresent || !patternFound) reasons.push("registration_number_not_confirmed");
+  if (!yearFound) reasons.push("current_academic_year_not_found");
+  const confidence = Math.round(nameScore * 100);
+  return {
+    outcome: reasons.length === 0 ? "likely_match" : "uncertain_match",
+    confidence,
+    reasons,
+    passed: reasons.length === 0
+  };
+}
+
+export async function submitStudentVerification(user, input, file, requestMeta = {}) {
+  if (!file?.buffer) throw Object.assign(new Error("Upload a student ID photo or a cropped student portal header."), { status: 400 });
+  if (file.size > 5 * 1024 * 1024) throw Object.assign(new Error("The document must not exceed 5 MB."), { status: 400 });
+  if (!isSupportedImage(file.buffer)) throw Object.assign(new Error("Only genuine JPEG, PNG or WebP images are accepted."), { status: 400 });
+  if (String(input.consent_accepted) !== "true") throw Object.assign(new Error("You must accept the document-processing privacy notice before uploading."), { status: 400 });
+  if (String(input.is_adult) !== "true") throw Object.assign(new Error("Applicants under 18 cannot be processed until Meza has a verified guardian-consent workflow."), { status: 403 });
+  if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before submitting student evidence."), { status: 409 });
+  if (String(user.institution_code) !== String(input.institution_code)) throw Object.assign(new Error("The institution must match the verified institutional email."), { status: 400 });
+  if (!["student_id","portal_header"].includes(input.document_type)) throw Object.assign(new Error("Choose a supported document type."), { status: 400 });
+
+  const institution = await getInstitution(input.institution_code);
+  if (!institution) throw Object.assign(new Error("The selected institution is not recognised."), { status: 400 });
+  const registrationNumber = String(input.registration_number || "").trim();
+  const declaredName = String(input.declared_name || user.display_name || "").trim();
+  if (registrationNumber.length < 4 || registrationNumber.length > 80) throw Object.assign(new Error("Enter a valid registration number."), { status: 400 });
+  if (declaredName.length < 3 || declaredName.length > 150) throw Object.assign(new Error("Enter your name as it appears on your student record."), { status: 400 });
+
+  let processed;
+  try {
+    processed = await sharp(file.buffer, { failOn: "error" })
+      .rotate()
+      .resize({ width: 2200, height: 2200, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+  } catch {
+    throw Object.assign(new Error("The uploaded image could not be decoded. Try a clearer JPEG, PNG or WebP image."), { status: 400 });
+  }
+
+  const fingerprint = hashRegistrationNumber(institution.code, registrationNumber);
+  const storageRoot = process.env.KYC_STORAGE_DIR || path.resolve(".private/kyc");
+  await fs.mkdir(storageRoot, { recursive: true, mode: 0o700 });
+  const storageKey = crypto.randomUUID() + ".jpg";
+  const storagePath = path.join(storageRoot, storageKey);
+  await fs.writeFile(storagePath, processed, { mode: 0o600, flag: "wx" });
+
+  let ocrText = "";
+  let ocrOutcome = { outcome: "ocr_unavailable", confidence: 0, reasons: ["ocr_unavailable"], passed: false };
+  try {
+    ocrText = await runOcr(storagePath);
+    ocrOutcome = evaluateOcr(ocrText, declaredName, institution, registrationNumber);
+  } catch (error) {
+    console.warn("Tesseract could not process this submission:", error.message);
+  }
+
+  const autoApprove = process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
+  const verifiedUntil = new Date();
+  verifiedUntil.setMonth(verifiedUntil.getMonth() + Math.max(1, Math.min(12, validityMonths)));
+  const status = autoApprove ? "approved" : "pending_manual_review";
+  let requestId;
+
+  try {
+    requestId = await withTransaction(async (client) => {
+      const inserted = await client.query(
+        "INSERT INTO verification_requests(user_id,institution_code,identity_fingerprint,declared_name,document_type,status,ocr_outcome,ocr_confidence,ocr_reason_codes,consent_policy_version,consent_accepted_at,is_adult,verified_until,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW(),TRUE,$11,CASE WHEN $6='approved' THEN NOW() ELSE NULL END) RETURNING id",
+        [user.id, institution.code, fingerprint, declaredName, input.document_type, status, ocrOutcome.outcome, ocrOutcome.confidence, JSON.stringify(ocrOutcome.reasons), input.consent_version || "meza-privacy-v1", autoApprove ? verifiedUntil : null]
+      );
+      const id = inserted.rows[0].id;
+      await client.query(
+        "INSERT INTO privacy_consents(user_id,purpose,policy_version,accepted,accepted_at,ip_hash,user_agent) VALUES($1,'student_document_verification',$2,TRUE,NOW(),$3,$4)",
+        [user.id, input.consent_version || "meza-privacy-v1", requestMeta.ipHash || null, String(requestMeta.userAgent || "").slice(0, 300)]
+      );
+      if (!autoApprove) {
+        await client.query(
+          "INSERT INTO verification_documents(request_id,storage_key,mime_type,byte_size,purge_after) VALUES($1,$2,'image/jpeg',$3,NOW()+INTERVAL '7 days')",
+          [id, storageKey, processed.length]
+        );
+      }
+      await client.query(
+        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,updated_at=NOW() WHERE id=$5",
+        [institution.code, input.phone ? input.phone_ciphertext : user.phone_ciphertext, status, autoApprove ? verifiedUntil : null, user.id]
+      );
+      return id;
+    });
+  } catch (error) {
+    await fs.unlink(storagePath).catch(() => {});
+    if (error.code === "23505") throw Object.assign(new Error("This student registration identity is already linked to an active Meza verification request."), { status: 409 });
+    throw error;
+  }
+
+  if (autoApprove) await fs.unlink(storagePath).catch(() => {});
+  return {
+    requestId,
+    status,
+    ocrOutcome: ocrOutcome.outcome,
+    confidence: ocrOutcome.confidence,
+    reasons: ocrOutcome.reasons,
+    verifiedUntil: autoApprove ? verifiedUntil.toISOString() : null
+  };
+}
+
+export async function listVerificationReviews() {
+  const result = await query(
+    "SELECT r.id,r.user_id,r.institution_code,r.declared_name,r.document_type,r.status,r.ocr_outcome,r.ocr_confidence,r.ocr_reason_codes,r.created_at,u.public_handle,u.email,i.name AS institution_name,d.purge_after FROM verification_requests r JOIN users u ON u.id=r.user_id JOIN institutions i ON i.code=r.institution_code LEFT JOIN verification_documents d ON d.request_id=r.id WHERE r.status='pending_manual_review' ORDER BY r.created_at ASC"
+  );
+  return result.rows;
+}
+
+export async function getReviewDocument(requestId) {
+  const result = await query(
+    "SELECT d.storage_key,d.mime_type FROM verification_documents d JOIN verification_requests r ON r.id=d.request_id WHERE r.id=$1 AND r.status='pending_manual_review' AND d.purge_after>NOW()",
+    [requestId]
+  );
+  if (!result.rowCount) return null;
+  const root = process.env.KYC_STORAGE_DIR || path.resolve(".private/kyc");
+  return { path: path.join(root, result.rows[0].storage_key), mimeType: result.rows[0].mime_type };
+}
+
+export async function decideVerification({ requestId, decision, reviewerUid, notes }) {
+  if (!["approved","rejected"].includes(decision)) throw Object.assign(new Error("Decision must be approved or rejected."), { status: 400 });
+  return withTransaction(async (client) => {
+    const result = await client.query(
+      "SELECT r.*,u.id AS owner_id,i.verification_validity_months,d.storage_key FROM verification_requests r JOIN users u ON u.id=r.user_id JOIN institutions i ON i.code=r.institution_code LEFT JOIN verification_documents d ON d.request_id=r.id WHERE r.id=$1 FOR UPDATE OF r,u",
+      [requestId]
+    );
+    if (!result.rowCount || result.rows[0].status !== "pending_manual_review") throw Object.assign(new Error("This review is no longer pending."), { status: 409 });
+    const item = result.rows[0];
+    const until = new Date();
+    until.setMonth(until.getMonth() + Number(item.verification_validity_months || 6));
+    await client.query(
+      "UPDATE verification_requests SET status=$1,reviewer_uid=$2,reviewer_notes=$3,reviewed_at=NOW(),verified_until=CASE WHEN $1='approved' THEN $4 ELSE NULL END,updated_at=NOW() WHERE id=$5",
+      [decision, reviewerUid, String(notes || "").slice(0, 1000), decision === "approved" ? until : null, requestId]
+    );
+    await client.query(
+      "UPDATE users SET verification_status=$1,verified_at=CASE WHEN $1='approved' THEN NOW() ELSE NULL END,verified_until=CASE WHEN $1='approved' THEN $2 ELSE NULL END,updated_at=NOW() WHERE id=$3",
+      [decision, decision === "approved" ? until : null, item.owner_id]
+    );
+    await client.query("DELETE FROM verification_documents WHERE request_id=$1", [requestId]);
+    await client.query(
+      "INSERT INTO audit_logs(actor_firebase_uid,action,subject_type,subject_id,metadata) VALUES($1,$2,'verification',$3,$4)",
+      [reviewerUid, "verification." + decision, requestId, { notes: String(notes || "").slice(0, 1000) }]
+    );
+    return { requestId, status: decision, verifiedUntil: decision === "approved" ? until.toISOString() : null, storageKey: item.storage_key || null };
+  });
+}
