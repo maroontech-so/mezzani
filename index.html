@@ -992,56 +992,54 @@
     <section id="view-faq" class="view" aria-labelledby="faq-page-title">
       <div class="info-page">
         <div class="info-page-kicker">Frequently asked questions</div>
-        <h1 class="info-page-title" id="faq-page-title">Clear answers about how Meza is being built.</h1>
-        <p class="info-page-lead">These answers explain the intended service and the current prototype status. Where a feature is still being developed, that is stated directly.</p>
-
+        <h1 class="info-page-title" id="faq-page-title">Straight answers about student meal support.</h1>
+        <p class="info-page-lead">How Meza handles contributions, student verification, privacy and the shared meal-support fund.</p>
         <div class="faq-layout">
           <aside class="faq-aside">
-            <strong class="block text-[#20252b] text-sm mb-2">A note on the preview</strong>
-            Meza's public website is not yet connected to live payment processing or student-support operations. A screen shown in the prototype should not be mistaken for an active service.
-            <button type="button" onclick="switchView('contact')" class="page-back-link">Contact Meza <span aria-hidden="true">→</span></button>
+            <strong class="block text-[#20252b] text-sm mb-2">Need student access?</strong>
+            Create an account to verify your institutional email and submit your student evidence privately.
+            <button type="button" onclick="switchView('login')" class="page-back-link">Student sign in or register <span aria-hidden="true">→</span></button>
           </aside>
-
           <div class="faq-list">
-            <details class="faq-item">
+            <details class="faq-item" open>
               <summary>What is Meza?</summary>
-              <p>Meza is a Kenyan student meal-support network being developed to connect contributors with university and college students who need help with the cost of meals. Its intended approach combines protected student verification, documented allocation rules and public financial reporting.</p>
+              <p>Meza is a Kenyan student meal-support network connecting contributors with eligible university students who need help with everyday meals. It combines private student verification, a shared support fund, administrator-led allocations and a financial ledger.</p>
             </details>
             <details class="faq-item">
-              <summary>Can I make a real donation through this website now?</summary>
-              <p>No. The contribution interface is currently a demonstration. M-Pesa, card and other payment providers are not connected, and no real donation or payout is made through this preview.</p>
+              <summary>How do I contribute?</summary>
+              <p>Choose an amount on the Donate page and enter a Safaricom M-Pesa number. Meza sends an STK Push through Paylix. Approve the request on your phone. The payment is recorded as a confirmed contribution only after the signed provider callback is verified.</p>
             </details>
             <details class="faq-item">
-              <summary>Who will be eligible for student support?</summary>
-              <p>The intended service is for currently enrolled students at recognised universities and colleges in Kenya. Meza is developing an institution-aware verification process. The final eligibility rules will be published before applications open.</p>
+              <summary>What if my M-Pesa payment is still pending?</summary>
+              <p>Do not repeat the payment while the first request is pending. Wait for the provider to report its final status, and keep your M-Pesa confirmation message. A prompt sent to your phone is not proof that the donation has been received.</p>
             </details>
             <details class="faq-item">
-              <summary>How will Meza protect students' identities?</summary>
-              <p>Meza is being designed to keep student identity and verification evidence out of public pages and donor-facing reports. Authorised staff will have access only where needed for eligibility, support administration and accountability. The privacy notice and retention rules will be available before real applications are collected.</p>
+              <summary>Which universities are supported?</summary>
+              <p>The student registration directory includes the 69 public and private chartered universities listed by Kenya's Commission for University Education as at 5 November 2026. Specialised degree-awarding institutions, constituent colleges and institutions with interim authority have distinct regulatory classifications and are not labelled as chartered universities in this list. <a href="https://www.cue.or.ke/index.php?Itemid=272&id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category" target="_blank" rel="noopener noreferrer">View the CUE approved-universities register ↗</a></p>
             </details>
             <details class="faq-item">
-              <summary>How will contributions be allocated?</summary>
-              <p>The proposed model uses documented eligibility and priority rules, including waiting time, relevant circumstances and rotation. The final weights, exceptions and treatment of any unallocated remainder must be published before live funds are distributed.</p>
+              <summary>How is student status checked?</summary>
+              <p>Students sign in with Firebase, verify an institutional email address using a one-time code and submit enrolment evidence. Document text extraction assists the review process; final approval remains an administrator decision.</p>
             </details>
             <details class="faq-item">
-              <summary>Will contributors know which student received their support?</summary>
-              <p>Meza intends to protect individual recipients' identities. Contributors should be able to see aggregate programme reporting and transaction status without receiving private student details.</p>
+              <summary>How are contributions allocated?</summary>
+              <p>Confirmed contributions enter Meza's shared meal-support fund. An authorised administrator records allocations to eligible, verified student wallets. A donor's payment does not automatically select a recipient or trigger a payout.</p>
             </details>
             <details class="faq-item">
-              <summary>Will students receive a wallet or a direct M-Pesa payout?</summary>
-              <p>The prototype explores a student-support balance and future payout workflow. Neither a live wallet nor real M-Pesa payouts are currently connected. The final process and any applicable limits will be explained before activation.</p>
+              <summary>When is a student payout marked successful?</summary>
+              <p>A payout remains pending until Paylix confirms the transfer. The ledger distinguishes pending, failed and confirmed transactions so that an attempted transfer is not reported as money delivered.</p>
             </details>
             <details class="faq-item">
-              <summary>What happens if a student's verification cannot be confirmed automatically?</summary>
-              <p>The intended verification workflow includes a human-review route and a way to request reconsideration. Automated document checks should assist reviewers rather than silently make a final decision that blocks access to support.</p>
+              <summary>How does Meza protect student information?</summary>
+              <p>Student identity details and verification evidence are kept out of public reports. The application encrypts sensitive personal information at rest and stores verification files privately. Access is restricted to authorised review and support operations.</p>
             </details>
             <details class="faq-item">
-              <summary>How will I know how money was used?</summary>
-              <p>Once live operations begin, Meza intends to publish reconciled aggregate reports covering confirmed contributions, provider fees, allocations, successful payouts, pending or reversed transfers and unallocated balances. No prototype figures should be treated as live impact data.</p>
+              <summary>Does the age checkbox verify a student's age?</summary>
+              <p>No. The current 18+ field is a self-declaration, not independent age verification. It should not be treated as proof of age or as a substitute for a complete safeguarding and consent process.</p>
             </details>
             <details class="faq-item">
-              <summary>How can I contact Meza?</summary>
-              <p>Official operational contact channels are being prepared and will be published before launch. For feedback about this website prototype, use the public project issue tracker, but never submit sensitive personal or student verification information there.</p>
+              <summary>Can I pay by card or PayPal?</summary>
+              <p>Meza's integrated contribution checkout currently uses M-Pesa Express. Other payment methods are not offered as active options.</p>
             </details>
           </div>
         </div>
@@ -1195,7 +1193,7 @@
 
                 <div id="login-input-phone-wrap" class="hidden">
                   <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Phone Number (M-Pesa)</label>
-                  <input id="login-phone" type="tel" value="+254 712 345 678" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold tabular focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="+254 7XX XXX XXX" />
+                  <input id="login-phone" type="tel" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold tabular focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="+254 7XX XXX XXX" />
                 </div>
 
                 <button id="btn-login-email" onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
@@ -1204,7 +1202,7 @@
               </div>
 
               <div id="login-step-otp" class="hidden space-y-4">
-                <p class="text-xs text-[#6B7280]">The old demonstration OTP flow has been retired. Sign in with your Firebase account to continue.</p>
+                <p class="text-xs text-[#6B7280]">Sign in with your Firebase email and password or Google account. Institutional email verification is completed during student registration.</p>
                 <button onclick="resetOtpStep()" class="w-full text-xs font-bold text-[#6B7280]">Back to sign in</button>
               </div>
             </div>
@@ -1317,7 +1315,7 @@
                   <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
                 <h3 class="text-xl font-extrabold text-[#111827]">Verification submitted</h3>
-                <p class="text-xs text-[#6B7280] max-w-xs mx-auto">Your private Meza handle is <strong id="new-handle-display" class="font-mono text-[#4F46E5]">c-0000</strong>. Your verification status will update after the assessment or manual review.</p>
+                <p class="text-xs text-[#6B7280] max-w-xs mx-auto">Your private Meza handle is <strong id="new-handle-display" class="font-mono text-[#4F46E5]">—</strong>. Your verification status will update after the assessment or manual review.</p>
                 <button type="button" onclick="switchAuthTab('login')" class="w-full py-3.5 btn-gradient text-sm">Return to sign in</button>
               </div>
             </div>
@@ -1459,24 +1457,24 @@
                   <h3 id="student-priority-heading">Fair priority score</h3>
                   <p>How the proposed model assesses support priority.</p>
                 </div>
-                <div id="comrade-priority-total" class="student-priority-total">76.5</div>
+                <div id="comrade-priority-total" class="student-priority-total">—</div>
               </div>
               <div class="student-priority-metrics">
                 <div class="student-priority-metric">
-                  <div><span>Wait time <small>40%</small></span><strong id="score-wait">32.0 / 40</strong></div>
-                  <div class="student-priority-track"><i id="bar-wait" style="width:80%"></i></div>
+                  <div><span>Wait time <small>40%</small></span><strong id="score-wait">—</strong></div>
+                  <div class="student-priority-track"><i id="bar-wait" style="width:0%"></i></div>
                 </div>
                 <div class="student-priority-metric">
-                  <div><span>Need context <small>25%</small></span><strong id="score-need">12.5 / 25</strong></div>
-                  <div class="student-priority-track"><i id="bar-need" style="width:50%"></i></div>
+                  <div><span>Need context <small>25%</small></span><strong id="score-need">—</strong></div>
+                  <div class="student-priority-track"><i id="bar-need" style="width:0%"></i></div>
                 </div>
                 <div class="student-priority-metric">
-                  <div><span>Account verification <small>20%</small></span><strong id="score-integrity">17.0 / 20</strong></div>
-                  <div class="student-priority-track"><i id="bar-integrity" style="width:85%"></i></div>
+                  <div><span>Account verification <small>20%</small></span><strong id="score-integrity">—</strong></div>
+                  <div class="student-priority-track"><i id="bar-integrity" style="width:0%"></i></div>
                 </div>
                 <div class="student-priority-metric">
-                  <div><span>Fair rotation <small>15%</small></span><strong id="score-rotation">15.0 / 15</strong></div>
-                  <div class="student-priority-track"><i id="bar-rotation" style="width:100%"></i></div>
+                  <div><span>Fair rotation <small>15%</small></span><strong id="score-rotation">—</strong></div>
+                  <div class="student-priority-track"><i id="bar-rotation" style="width:0%"></i></div>
                 </div>
               </div>
               <p class="student-private-note">This score is calculated from your current account information. Published priority rules govern how support is assigned.</p>
@@ -1658,141 +1656,31 @@
     }
 
     function setRail(rail) {
-      state.rail = rail;
-      document.querySelectorAll('.rail-btn').forEach(btn => {
-        const r = btn.getAttribute('data-rail');
-        const active = r === rail;
-        if (r === 'mpesa') {
-          btn.className = active
-            ? 'rail-btn p-3.5 rounded-2xl border-2 border-[#43B02A] bg-[#43B02A]/10 flex flex-col items-center justify-center gap-1 transition'
-            : 'rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition';
-        } else if (r === 'paypal') {
-          btn.className = active
-            ? 'rail-btn p-3.5 rounded-2xl border-2 border-[#0079C1] bg-[#0079C1]/10 flex flex-col items-center justify-center gap-1 transition'
-            : 'rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition';
-        } else {
-          btn.className = active
-            ? 'rail-btn p-3.5 rounded-2xl border-2 border-[#4F46E5] bg-indigo-50 flex flex-col items-center justify-center gap-1 transition'
-            : 'rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition';
-        }
-      });
-      document.getElementById('panel-mpesa').classList.toggle('hidden', rail !== 'mpesa');
-      document.getElementById('panel-card').classList.toggle('hidden', rail !== 'card');
-      document.getElementById('panel-paypal').classList.toggle('hidden', rail !== 'paypal');
-    }
-
-    function flipCard(flipped) {
-      document.getElementById('card-3d').classList.toggle('is-flipped', flipped);
-    }
-
-    function formatCardNumber(input) {
-      const digits = input.value.replace(/\D/g, '').slice(0, 16);
-      const formatted = digits.replace(/(.{4})/g, '$1 ').trim();
-      input.value = formatted;
-      document.getElementById('card-preview-num').textContent = formatted || '4532 •••• •••• 8910';
-    }
-
-    function formatCardExp(input) {
-      let digits = input.value.replace(/\D/g, '').slice(0, 4);
-      if (digits.length >= 3) digits = digits.slice(0, 2) + '/' + digits.slice(2);
-      input.value = digits;
-      document.getElementById('card-preview-exp').textContent = digits || '09/29';
-    }
-
-    function updateCardPreview() {
-      const name = document.getElementById('card-input-name').value.trim().toUpperCase();
-      const cvv = document.getElementById('card-input-cvv').value.trim();
-      document.getElementById('card-preview-name').textContent = name || 'ANONYMOUS DONOR';
-      document.getElementById('card-preview-cvv').textContent = cvv ? '•'.repeat(cvv.length) : '•••';
+      if (rail !== "mpesa") {
+        showToast("M-Pesa is the supported contribution method.", "error");
+        return;
+      }
+      state.rail = "mpesa";
+      document.getElementById("panel-mpesa")?.classList.remove("hidden");
     }
 
     function updateCheckoutSummary() {
-      const amount = Math.max(0, Math.floor(Number(state.amount) || 0));
-      const slider = document.getElementById('recipient-slider');
-      if (slider) {
-        slider.max = Math.max(1, Math.min(10, Math.floor(amount / 100)));
-        if (Number(slider.value) > Number(slider.max)) slider.value = slider.max;
-      }
-
-      const pool = amount;
-      const feeDisplay = 'Paylix tariff';
-      const total = amount;
+      const amount = Math.max(100, Math.floor(Number(state.amount) || 100));
       const meals = Math.floor(amount / 100);
-      const mealLabel = meals > 0 ? meals + ' meal units' : 'Contribution preview';
-
       const setText = (id, value) => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = value;
+        const node = document.getElementById(id);
+        if (node) node.textContent = value;
       };
-      setText('recipient-count-label', slider ? slider.value : '—');
-      setText('meal-unit-preview', mealLabel);
-      setText('sum-pool', 'KES ' + pool.toLocaleString());
-      setText('sum-fee', 'Paid by Meza');
-      setText('sum-total', 'KES ' + total.toLocaleString());
-      setText('sum-recipients', 'Assigned after confirmation');
-      setText('sum-each', 'Under Meza allocation rules');
+      setText("meal-unit-preview", meals + " meal units");
+      setText("sum-pool", "KES " + amount.toLocaleString("en-KE"));
+      setText("sum-total", "KES " + amount.toLocaleString("en-KE"));
+      setText("sum-recipients", "After payment confirmation");
+      setText("sum-each", "Managed through Meza allocations");
     }
 
     function executeDonation() {
-      showToast('Use the secure M-Pesa request flow connected to Paylix.');
+      showToast("Use the secure M-Pesa contribution flow.", "info");
     }
-
-    function finalizeAllocation() {
-      throw new Error('Local demo allocation is disabled. Confirmed donations must be allocated through the server ledger.');
-    }
-
-    /*
-    function legacyFinalizeAllocation(rail) {
-      const coverFee = document.getElementById('cover-fee').checked;
-      const fee = Math.round(state.amount * 0.03);
-      const netPool = coverFee ? state.amount : Math.max(100, state.amount - fee);
-      const maxSlots = Math.min(state.comrades.length, Math.max(1, Math.floor(netPool / 100)));
-      const n = state.mode === 'equal_pool' ? maxSlots : Number(document.getElementById('recipient-slider').value);
-      const perComrade = Math.floor(netPool / n);
-
-      let selected = [];
-      if (state.mode === 'equal_pool') {
-        selected = [...state.comrades].sort((a, b) => calcPriority(b).total - calcPriority(a).total).slice(0, n);
-      } else {
-        const pool = state.comrades.map(c => ({ c, w: calcPriority(c).total }));
-        for (let i = 0; i < n && pool.length > 0; i++) {
-          const sumW = pool.reduce((s, x) => s + x.w, 0);
-          let r = Math.random() * sumW;
-          let idx = 0;
-          for (let j = 0; j < pool.length; j++) {
-            r -= pool[j].w;
-            if (r <= 0) { idx = j; break; }
-          }
-          selected.push(pool.splice(idx, 1)[0].c);
-        }
-      }
-
-      selected.forEach(c => {
-        c.wallet += perComrade;
-        c.daysWaiting = 0;
-        if (c.isCurrent) {
-          state.comradeHistory.unshift({
-            time: 'Just now',
-            label: state.mode === 'equal_pool' ? 'Equal Share Credit' : 'Random Draw Credit',
-            amount: `+KES ${perComrade}`,
-            status: 'Received'
-          });
-        }
-      });
-
-      state.lunchesShared += Math.floor(netPool / 100);
-      state.totalDisbursedKes += netPool;
-      state.impactSeries[state.impactSeries.length - 1].kes = state.totalDisbursedKes;
-
-      document.getElementById('last-allocation-log').innerHTML =
-        `<span class="text-[#16A34A] font-extrabold">Thank you! Confirmed via ${rail.toUpperCase()}.</span> ` +
-        `Shared <span class="text-[#111827] font-bold tabular">KES ${perComrade}</span> each with ` +
-        `<span class="text-[#111827] font-bold">${selected.length} verified students</span>.`;
-
-      showToast('Local allocation simulation disabled.');
-      renderAll();
-    }
-    */
 
     function syncComradeGate() {
       document.getElementById('comrade-auth-gate').classList.toggle('hidden', state.comradeAuthenticated);
@@ -1889,36 +1777,16 @@
     }
 
     function verifyOtpLogin() {
-      state.comradeAuthenticated = true;
-      const me = state.comrades.find(c => c.isCurrent);
-      document.getElementById('nav-account-label').textContent = me.handle;
-      syncComradeGate();
-      renderAll();
-      showToast(`Signed in as ${me.handle}`);
+      showToast("Use your Meza email and password or Google account to sign in.", "info");
     }
 
     function completeKycRegistration() {
-      const campus = document.getElementById('kyc-campus').value;
-      if (!document.getElementById('kyc-consent').checked) {
-        showToast('Please agree to the Terms & Privacy Consent'); return;
-      }
-
-      const handle = 'c-' + Math.floor(1000 + Math.random() * 9000);
-      state.comrades.forEach(c => c.isCurrent = false);
-      state.comrades.unshift({
-        handle, campus, daysWaiting: 14, helbDelayed: true, cookingBan: false, integrity: 90, wallet: 0, isCurrent: true
-      });
-      document.getElementById('new-handle-display').textContent = handle;
-      document.getElementById('nav-account-label').textContent = handle;
-      state.signupStep = 5;
-      updateSignupStepUI();
-      showToast(`Account ${handle} created!`);
+      showToast("Complete registration using the secure student verification flow.", "info");
     }
 
     function enterNewDashboard() {
-      state.comradeAuthenticated = true;
-      syncComradeGate();
-      renderAll();
+      switchAuthTab("login");
+      showToast("Sign in to open your student account.", "info");
     }
 
     function logoutComrade() {
@@ -2185,13 +2053,24 @@
       `;
     }
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      t.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    function showToast(message, type = "info") {
+      const toast = document.getElementById("toast");
+      const messageNode = document.getElementById("toast-msg");
+      const iconNode = document.getElementById("toast-icon");
+      if (!toast || !messageNode) return;
+      const kind = ["success", "error", "info"].includes(type) ? type : "info";
+      toast.dataset.type = kind;
+      messageNode.textContent = String(message || "Done");
+      if (iconNode) iconNode.textContent = kind === "success" ? "✓" : kind === "error" ? "!" : "i";
+      toast.classList.remove("hidden");
+      window.clearTimeout(window._toastTimer);
+      window.requestAnimationFrame(() => toast.classList.add("toast-visible"));
+      window._toastTimer = window.setTimeout(() => {
+        toast.classList.remove("toast-visible");
+        window.setTimeout(() => toast.classList.add("hidden"), 220);
+      }, 4200);
     }
+    window.showToast = showToast;
 
     const footerYear = document.getElementById('footer-year');
     if (footerYear) footerYear.textContent = new Date().getFullYear();
