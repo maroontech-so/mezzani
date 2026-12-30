@@ -276,7 +276,7 @@ export async function submitStudentVerification(user, input, file, requestMeta =
 
 export async function listVerificationReviews() {
   const result = await query(
-    "SELECT r.id,r.user_id,r.institution_code,r.declared_name,r.document_type,r.status,r.ocr_outcome,r.ocr_confidence,r.ocr_reason_codes,r.created_at,u.public_handle,u.email,i.name AS institution_name,d.purge_after FROM verification_requests r JOIN users u ON u.id=r.user_id JOIN institutions i ON i.code=r.institution_code LEFT JOIN verification_documents d ON d.request_id=r.id WHERE r.status='pending_manual_review' ORDER BY r.created_at ASC"
+    "SELECT r.id,r.user_id,r.institution_code,r.declared_name,r.document_type,r.verification_method,r.status,r.ocr_outcome,r.ocr_confidence,r.ocr_reason_codes,r.created_at,u.public_handle,u.email,i.name AS institution_name,d.purge_after FROM verification_requests r JOIN users u ON u.id=r.user_id JOIN institutions i ON i.code=r.institution_code LEFT JOIN verification_documents d ON d.request_id=r.id WHERE r.status='pending_manual_review' ORDER BY r.created_at ASC"
   );
   return result.rows;
 }
