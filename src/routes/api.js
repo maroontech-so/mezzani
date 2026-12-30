@@ -6,9 +6,9 @@ import multer from "multer";
 import { z } from "zod";
 import { query, withTransaction } from "../db/index.js";
 import { requireAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
-import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
+import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, normalizeInstitutionalEmail, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
 import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
-import { sendInstitutionalOtp, confirmInstitutionalOtp, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
+import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
 
 const router = express.Router();
@@ -348,6 +348,37 @@ router.get("/institutions", async (req, res) => {
   });
 });
 
+
+router.post("/signup/institutional-email/request-otp", async (req, res) => {
+  const body = z.object({
+    institutionalEmail: z.string().trim().email().max(254),
+    institutionCode: z.string().trim().min(2).max(80),
+    declaredName: z.string().trim().min(3).max(150),
+    age: z.number().int().min(18).max(100),
+    location: z.string().trim().min(2).max(120),
+    yearOfStudy: z.number().int().min(1).max(12),
+    phone: z.string().trim().min(9).max(20)
+  }).parse(req.body);
+  const institution = await getInstitution(body.institutionCode);
+  if (!institution) return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution from the official Meza register." });
+  const normalized = normalizeInstitutionalEmail(body.institutionalEmail, institution);
+  const result = await sendStudentSignupOtp(
+    { ...body, institutionalEmail: normalized.normalized },
+    institution,
+    { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, "signup-ip:" + (req.ip || "")) }
+  );
+  res.status(202).json(result);
+});
+
+router.post("/signup/institutional-email/confirm-otp", async (req, res) => {
+  const body = z.object({
+    signupToken: z.string().min(40).max(160),
+    otp: z.string().regex(/^\\d{6}$/)
+  }).parse(req.body);
+  const result = await confirmStudentSignupOtp(body.signupToken, body.otp);
+  res.json(result);
+});
+
 router.get("/health", async (req, res) => {
   await query("SELECT 1");
   const firebaseAdminConfigured = Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64));
@@ -458,17 +489,34 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
     consent_version: z.string().optional(),
     is_adult: z.enum(["true","false"]),
     manual_email_review: z.enum(["true","false"]).optional().default("false"),
+    signup_token: z.string().min(40).max(160).optional(),
+    age: z.coerce.number().int().min(18).max(100).optional(),
+    location: z.string().trim().min(2).max(120).optional(),
+    year_of_study: z.coerce.number().int().min(1).max(12).optional(),
     phone: z.string().min(9).max(20)
   }).parse(req.body);
 
+  if (body.signup_token && body.manual_email_review === "true") {
+    return res.status(400).json({ error: "INVALID_SIGNUP_ROUTE", message: "A verified institutional-email signup cannot use the manual-review route." });
+  }
   if (body.manual_email_review === "true" && req.firebaseUser?.email_verified !== true) {
     return res.status(403).json({ error: "ACCOUNT_EMAIL_UNVERIFIED", message: "Verify the email address on your Meza account before requesting manual institution review." });
   }
   const phone = normalizeKenyanPhone(body.phone);
+  let signupSession = null;
+  if (body.signup_token) {
+    signupSession = await getVerifiedStudentSignupSession(body.signup_token, req.firebaseUser, body);
+    if (!req.firebaseUser?.phone_number || normalizeKenyanPhone(req.firebaseUser.phone_number) !== phone) {
+      return res.status(403).json({ error: "SIGNUP_PHONE_NOT_VERIFIED", message: "Verify the same phone number entered during signup using Firebase SMS confirmation." });
+    }
+    if (String(req.firebaseUser.email || "").trim().toLowerCase() !== String(signupSession.email || "").trim().toLowerCase()) {
+      return res.status(403).json({ error: "SIGNUP_EMAIL_MISMATCH", message: "The Firebase account email must match the verified institutional email." });
+    }
+  }
   const enrichedUser = { ...req.user, phone_ciphertext: null };
   const result = await submitStudentVerification(
     enrichedUser,
-    { ...body, phone, phone_ciphertext: encryptPII(phone) },
+    { ...body, phone, signup_session: signupSession, phone_ciphertext: encryptPII(phone) },
     req.file,
     { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""), userAgent: req.get("user-agent") || "" }
   );
