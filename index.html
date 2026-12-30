@@ -429,6 +429,102 @@
     }
   </style>
 
+
+  <style id="meza-top-navigation-and-pages">
+    .site-header { position:sticky; top:0; z-index:60; }
+    .site-header-inner { min-height:78px; }
+    .site-header-actions { display:none !important; }
+    .site-nav { gap:clamp(15px,2vw,27px); }
+    .site-nav-link {
+      position:relative; display:inline-flex; align-items:center; justify-content:center;
+      min-height:40px; padding:0 1px; border:0; background:transparent;
+      color:#515c66; font:600 12px/1 'DM Sans',Arial,sans-serif; cursor:pointer;
+      white-space:nowrap; transition:color .16s ease,background .16s ease,border-color .16s ease;
+    }
+    .site-nav-link:hover, .site-nav-link[aria-current="page"] { color:#2e568f; }
+    .site-nav-link[aria-current="page"]:not(.nav-cta):not(.nav-login):after {
+      content:''; position:absolute; left:0; right:0; bottom:1px; height:2px; background:#2e568f;
+    }
+    .site-nav-link.nav-cta {
+      min-height:39px; padding:0 15px; border:1px solid #2e568f;
+      border-radius:3px; background:#2e568f; color:#fff;
+    }
+    .site-nav-link.nav-cta:hover, .site-nav-link.nav-cta[aria-current="page"] { background:#244575; color:#fff; }
+    .site-nav-link.nav-login {
+      min-height:39px; padding:0 14px; border:1px solid #cbd1d6; border-radius:3px; color:#20252b;
+    }
+    .site-nav-link.nav-login:hover, .site-nav-link.nav-login[aria-current="page"] { border-color:#2e568f; color:#2e568f; }
+    .mobile-nav-toggle { display:none; }
+    .info-page { max-width:1192px; margin:0 auto; padding:66px 28px 90px; color:#20252b; }
+    .info-page-kicker { display:flex; align-items:center; gap:10px; color:#2e568f; font-size:10px; font-weight:700; letter-spacing:1.35px; text-transform:uppercase; }
+    .info-page-kicker:before { content:''; width:25px; height:1px; background:#2e568f; }
+    .info-page-title { max-width:850px; margin:18px 0 18px; font:400 clamp(44px,6vw,72px)/.99 'Newsreader',Georgia,serif; letter-spacing:-2.4px; }
+    .info-page-lead { max-width:700px; color:#626c76; font-size:15px; line-height:1.85; }
+    .info-page-rule { margin:38px 0; border:0; border-top:1px solid #dfe3e5; }
+    .info-page-section { padding:35px 0; border-top:1px solid #dfe3e5; }
+    .info-page-section h2 { margin:0 0 13px; font:400 clamp(30px,4vw,43px)/1.08 'Newsreader',Georgia,serif; letter-spacing:-1px; }
+    .info-page-section > p { max-width:760px; color:#68727c; font-size:13px; line-height:1.85; }
+    .info-two-col { display:grid; grid-template-columns:.85fr 1.15fr; gap:60px; align-items:start; }
+    .info-aside-note { border-left:2px solid #2e568f; padding:5px 0 5px 20px; color:#66717b; font-size:12px; line-height:1.8; }
+    .info-aside-note strong { display:block; margin-bottom:8px; color:#20252b; font:400 25px/1.15 'Newsreader',Georgia,serif; }
+    .info-principles { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid #dfe3e5; border-bottom:1px solid #dfe3e5; margin-top:28px; }
+    .info-principle { padding:23px 22px 23px 0; margin-right:22px; border-right:1px solid #dfe3e5; }
+    .info-principle:last-child { border-right:0; margin-right:0; }
+    .info-principle span { color:#2e568f; font:400 25px/1 'Newsreader',Georgia,serif; }
+    .info-principle h3 { margin:12px 0 7px; font-size:13px; font-weight:700; }
+    .info-principle p { color:#6b7580; font-size:11px; line-height:1.75; }
+    .info-image-pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:28px; }
+    .info-image-pair figure { margin:0; border:1px solid #dfe3e5; background:#fff; }
+    .info-image-pair img { display:block; width:100%; height:255px; object-fit:cover; }
+    .info-image-pair figcaption { padding:10px 12px; color:#737d86; font-size:10px; line-height:1.6; }
+    .info-status-note { margin-top:28px; padding:15px 17px; border-left:2px solid #c15b42; background:#f0f2f3; color:#59646e; font-size:11px; line-height:1.75; }
+    .contact-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:35px; border-top:1px solid #dfe3e5; border-bottom:1px solid #dfe3e5; }
+    .contact-item { padding:22px 22px 22px 0; margin-right:22px; border-right:1px solid #dfe3e5; }
+    .contact-item:last-child { border-right:0; margin-right:0; }
+    .contact-item .contact-index { color:#2e568f; font:400 24px/1 'Newsreader',Georgia,serif; }
+    .contact-item h2 { margin:13px 0 8px; font-size:14px; font-weight:700; }
+    .contact-item p { color:#6b7580; font-size:11px; line-height:1.8; }
+    .contact-followup { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; margin-top:30px; padding:22px 0; border-bottom:1px solid #dfe3e5; }
+    .contact-followup p { max-width:600px; color:#68727c; font-size:12px; line-height:1.8; }
+    .contact-followup a { display:inline-flex; align-items:center; min-height:42px; padding:0 15px; border:1px solid #2e568f; background:#2e568f; color:#fff; text-decoration:none; font-size:11px; font-weight:700; }
+    .faq-layout { display:grid; grid-template-columns:.65fr 1.35fr; gap:60px; align-items:start; margin-top:38px; }
+    .faq-aside { color:#68727c; font-size:12px; line-height:1.8; }
+    .faq-list { border-top:1px solid #dfe3e5; }
+    .faq-item { border-bottom:1px solid #dfe3e5; }
+    .faq-item summary { position:relative; padding:19px 34px 19px 0; color:#20252b; font-size:13px; line-height:1.5; font-weight:700; cursor:pointer; list-style:none; }
+    .faq-item summary::-webkit-details-marker { display:none; }
+    .faq-item summary:after { content:'+'; position:absolute; right:2px; top:16px; color:#2e568f; font-size:21px; font-weight:400; }
+    .faq-item[open] summary:after { content:'−'; }
+    .faq-item p { max-width:720px; padding:0 34px 19px 0; color:#68727c; font-size:12px; line-height:1.85; }
+    .page-back-link { display:inline-flex; gap:8px; align-items:center; margin-top:30px; color:#2e568f; font-size:11px; font-weight:700; text-decoration:none; }
+    @media (max-width:960px) {
+      .site-header-inner { position:relative; min-height:72px; }
+      .site-nav { display:none; position:absolute; top:100%; left:-18px; right:-18px; z-index:70; padding:12px 20px 18px; background:#fbfbf9; border-top:1px solid #e3e5e7; border-bottom:1px solid #d8dde0; box-shadow:0 8px 18px rgba(24,33,43,.08); grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px 16px; }
+      .site-nav.is-open { display:grid; }
+      .site-nav-link { justify-content:flex-start; min-height:42px; }
+      .site-nav-link.nav-cta, .site-nav-link.nav-login { justify-content:center; }
+      .mobile-nav-toggle { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:38px; padding:0 12px; border:1px solid #cbd1d6; border-radius:3px; background:transparent; color:#20252b; font-size:11px; font-weight:700; cursor:pointer; }
+      .mobile-nav-toggle-icon { color:#2e568f; font-size:19px; line-height:1; }
+    }
+    @media (max-width:700px) {
+      .site-header { padding:0 18px; }
+      .site-header-inner { gap:10px; }
+      .site-nav { left:-18px; right:-18px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .info-page { padding:45px 20px 65px; }
+      .info-page-title { letter-spacing:-1.7px; }
+      .info-two-col, .faq-layout { grid-template-columns:1fr; gap:25px; }
+      .info-principles, .contact-grid { grid-template-columns:1fr; }
+      .info-principle, .contact-item { margin:0; padding:19px 0; border-right:0; border-bottom:1px solid #dfe3e5; }
+      .info-principle:last-child, .contact-item:last-child { border-bottom:0; }
+      .info-image-pair { grid-template-columns:1fr; }
+      .info-image-pair img { height:215px; }
+      .info-page-section { padding:28px 0; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .site-nav-link, .mobile-nav-toggle { transition:none !important; }
+    }
+  </style>
+
 </head>
 <body>
 
@@ -437,20 +533,25 @@
   </div>
   <header class="site-header">
     <div class="site-header-inner">
-      <button onclick="switchView('landing')" class="meza-wordmark" aria-label="Meza home">
+      <button type="button" onclick="switchView('home')" class="meza-wordmark" aria-label="Meza home">
         <span class="meza-mark" aria-hidden="true">m</span>
         <span><span class="meza-wordmark-name">meza</span><span class="meza-wordmark-note">Student meal support network</span></span>
       </button>
-      <nav class="site-nav" aria-label="Main navigation">
-        <button onclick="goToLandingSection('how-meza-works')">How it works</button>
-        <button onclick="goToLandingSection('allocation')">Allocation</button>
-        <button onclick="goToLandingSection('privacy')">Privacy</button>
-        <button onclick="goToLandingSection('transparency')">Accountability</button>
+
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
+        <button type="button" class="site-nav-link" data-page="landing" onclick="switchView('home')">Home</button>
+        <button type="button" class="site-nav-link" data-page="about" onclick="switchView('about')">About</button>
+        <button type="button" class="site-nav-link" data-page="contact" onclick="switchView('contact')">Contact</button>
+        <button type="button" class="site-nav-link" data-page="faq" onclick="switchView('faq')">FAQ</button>
+        <button type="button" class="site-nav-link nav-cta" data-page="patron" onclick="switchView('donate')">Donate</button>
+        <button type="button" class="site-nav-link nav-login" data-page="comrade" onclick="switchView('login')">Login</button>
       </nav>
-      <div class="site-header-actions">
-        <button onclick="switchView('comrade')">Student access</button>
-        <button class="primary" onclick="switchView('patron')">Explore giving <span aria-hidden="true">↗</span></button>
-      </div>
+
+      <button type="button" class="mobile-nav-toggle" id="mobile-nav-toggle"
+        aria-controls="site-navigation" aria-expanded="false" onclick="toggleMobileNavigation()">
+        <span class="mobile-nav-toggle-label">Menu</span>
+        <span class="mobile-nav-toggle-icon" aria-hidden="true">+</span>
+      </button>
     </div>
   </header>
 
@@ -657,16 +758,177 @@
               <p class="footer-note">A student meal-support network being developed around privacy, fair allocation and financial accountability.</p>
             </div>
             <div class="footer-links">
-              <button onclick="goToLandingSection('how-meza-works')">How it works</button>
-              <button onclick="goToLandingSection('allocation')">Allocation</button>
-              <button onclick="goToLandingSection('privacy')">Privacy principles</button>
-              <button onclick="goToLandingSection('transparency')">Accountability</button>
-              <button onclick="switchView('comrade')">Student access</button>
+              <button onclick="switchView('home')">Home</button>
+              <button onclick="switchView('about')">About</button>
+              <button onclick="switchView('contact')">Contact</button>
+              <button onclick="switchView('faq')">FAQ</button>
+              <button onclick="switchView('donate')">Donate</button>
+              <button onclick="switchView('login')">Login</button>
             </div>
           </div>
           <div class="footer-bottom"><span>© <span id="footer-year">2026</span> Meza. Student meal support network.</span><span>Platform preview · Contributions and payouts are not yet active.</span></div>
         </div>
       </footer>
+    </section>
+
+
+
+    <!-- ABOUT PAGE -->
+    <section id="view-about" class="view" aria-labelledby="about-page-title">
+      <div class="info-page">
+        <div class="info-page-kicker">About Meza</div>
+        <h1 class="info-page-title" id="about-page-title">Support should reach a student without putting them on display.</h1>
+        <p class="info-page-lead">Meza is a Kenyan student meal-support network being developed to connect people who can contribute with university and college students who need help meeting the everyday cost of a meal. The work is built around three responsibilities: protect the student's dignity, explain how support is allocated and account for every shilling.</p>
+
+        <div class="info-image-pair">
+          <figure>
+            <img src="./students%20image.jpeg" alt="Students gathered in a learning environment" loading="lazy">
+            <figcaption>Student life is about learning, participation and belonging — not having to explain private hardship in public.</figcaption>
+          </figure>
+          <figure>
+            <img src="./food.jpeg" alt="A shared, freshly prepared meal" loading="lazy">
+            <figcaption>Meal support is intended to address a practical, immediate part of campus life.</figcaption>
+          </figure>
+        </div>
+
+        <section class="info-page-section info-two-col">
+          <div>
+            <div class="info-page-kicker">The purpose</div>
+            <h2>Make help practical, private and accountable.</h2>
+          </div>
+          <div>
+            <p>University and college students balance fees, transport, rent, learning materials and food on limited budgets. When money is short, meals can be one of the first costs to be postponed. Meza is being designed as a structured way for contributors to help with that everyday need.</p>
+            <p class="mt-4">The platform is not intended to turn students' personal circumstances into fundraising stories. Eligibility information belongs in a protected verification process; public communication should focus on the programme, its rules and its aggregate results.</p>
+          </div>
+        </section>
+
+        <section class="info-page-section">
+          <div class="info-page-kicker">How we intend to work</div>
+          <h2>Principles that shape the platform.</h2>
+          <div class="info-principles">
+            <article class="info-principle"><span>01</span><h3>Dignity before publicity</h3><p>Students should not have to publish their names, faces or private circumstances to be considered for support.</p></article>
+            <article class="info-principle"><span>02</span><h3>Rules before distribution</h3><p>Eligibility and allocation criteria should be documented, applied consistently and published before live distribution begins.</p></article>
+            <article class="info-principle"><span>03</span><h3>Records before claims</h3><p>Public impact figures should come from reconciled transactions, not estimates, illustrations or manually invented counters.</p></article>
+          </div>
+        </section>
+
+        <section class="info-page-section info-two-col">
+          <div>
+            <div class="info-page-kicker">The operating model</div>
+            <h2>Separate the stages so each can be checked.</h2>
+          </div>
+          <div>
+            <p><strong>Eligibility:</strong> a student submits the minimum information needed for institutional verification. Sensitive evidence is restricted to authorised reviewers and handled under a defined retention policy.</p>
+            <p class="mt-3"><strong>Contribution:</strong> a supporter chooses whether and how to contribute. Payment providers must confirm a transaction before it is recorded as received.</p>
+            <p class="mt-3"><strong>Allocation:</strong> confirmed funds are assigned using published rules. The system records what was allocated, what remains unallocated and any applicable fees.</p>
+            <p class="mt-3"><strong>Reconciliation:</strong> a student payout is counted as successful only after the provider confirms delivery. Pending, failed and reversed transfers remain separately identifiable.</p>
+          </div>
+        </section>
+
+        <div class="info-status-note"><strong>Current status:</strong> Meza's public website is a prototype. Student verification, live contributions, allocation and payouts are still being developed and are not currently operating through this page.</div>
+        <button type="button" onclick="switchView('faq')" class="page-back-link">Read frequently asked questions <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- CONTACT PAGE -->
+    <section id="view-contact" class="view" aria-labelledby="contact-page-title">
+      <div class="info-page">
+        <div class="info-page-kicker">Contact Meza</div>
+        <h1 class="info-page-title" id="contact-page-title">Good work depends on clear communication.</h1>
+        <p class="info-page-lead">Meza welcomes thoughtful questions from students, contributors, university and college representatives, and potential partners. The platform is still being prepared for launch, so official operational contact channels will be published here once they are active and monitored.</p>
+
+        <div class="contact-grid">
+          <article class="contact-item">
+            <div class="contact-index">01</div>
+            <h2>Students</h2>
+            <p>Questions about eligibility, enrolment verification, privacy or the future student-support process will be handled through a dedicated student-support channel before applications open.</p>
+          </article>
+          <article class="contact-item">
+            <div class="contact-index">02</div>
+            <h2>Contributors</h2>
+            <p>Questions about contributions, allocation rules, payment confirmation and financial reporting will have a dedicated support route before live payments are enabled.</p>
+          </article>
+          <article class="contact-item">
+            <div class="contact-index">03</div>
+            <h2>Institutions and partners</h2>
+            <p>Universities, colleges, student organisations and prospective partners can make contact about institutional participation and programme coordination.</p>
+          </article>
+        </div>
+
+        <section class="info-page-section info-two-col">
+          <div>
+            <div class="info-page-kicker">For this preview</div>
+            <h2>Share feedback on the website.</h2>
+          </div>
+          <div>
+            <p>For issues with this public website, broken links or suggestions about the prototype, use the project's public issue tracker. Do not submit student identification documents, registration numbers, phone numbers or other sensitive personal information through GitHub.</p>
+            <div class="contact-followup">
+              <p>Official email and telephone contact details will be added when Meza has monitored channels ready to receive enquiries.</p>
+              <a href="https://github.com/maroontech-so/mezzani/issues/new" target="_blank" rel="noopener noreferrer">Give website feedback ↗</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- FAQ PAGE -->
+    <section id="view-faq" class="view" aria-labelledby="faq-page-title">
+      <div class="info-page">
+        <div class="info-page-kicker">Frequently asked questions</div>
+        <h1 class="info-page-title" id="faq-page-title">Clear answers about how Meza is being built.</h1>
+        <p class="info-page-lead">These answers explain the intended service and the current prototype status. Where a feature is still being developed, that is stated directly.</p>
+
+        <div class="faq-layout">
+          <aside class="faq-aside">
+            <strong class="block text-[#20252b] text-sm mb-2">A note on the preview</strong>
+            Meza's public website is not yet connected to live payment processing or student-support operations. A screen shown in the prototype should not be mistaken for an active service.
+            <button type="button" onclick="switchView('contact')" class="page-back-link">Contact Meza <span aria-hidden="true">→</span></button>
+          </aside>
+
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>What is Meza?</summary>
+              <p>Meza is a Kenyan student meal-support network being developed to connect contributors with university and college students who need help with the cost of meals. Its intended approach combines protected student verification, documented allocation rules and public financial reporting.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can I make a real donation through this website now?</summary>
+              <p>No. The contribution interface is currently a demonstration. M-Pesa, card and other payment providers are not connected, and no real donation or payout is made through this preview.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Who will be eligible for student support?</summary>
+              <p>The intended service is for currently enrolled students at recognised universities and colleges in Kenya. Meza is developing an institution-aware verification process. The final eligibility rules will be published before applications open.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How will Meza protect students' identities?</summary>
+              <p>Meza is being designed to keep student identity and verification evidence out of public pages and donor-facing reports. Authorised staff will have access only where needed for eligibility, support administration and accountability. The privacy notice and retention rules will be available before real applications are collected.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How will contributions be allocated?</summary>
+              <p>The proposed model uses documented eligibility and priority rules, including waiting time, relevant circumstances and rotation. The final weights, exceptions and treatment of any unallocated remainder must be published before live funds are distributed.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Will contributors know which student received their support?</summary>
+              <p>Meza intends to protect individual recipients' identities. Contributors should be able to see aggregate programme reporting and transaction status without receiving private student details.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Will students receive a wallet or a direct M-Pesa payout?</summary>
+              <p>The prototype explores a student-support balance and future payout workflow. Neither a live wallet nor real M-Pesa payouts are currently connected. The final process and any applicable limits will be explained before activation.</p>
+            </details>
+            <details class="faq-item">
+              <summary>What happens if a student's verification cannot be confirmed automatically?</summary>
+              <p>The intended verification workflow includes a human-review route and a way to request reconsideration. Automated document checks should assist reviewers rather than silently make a final decision that blocks access to support.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How will I know how money was used?</summary>
+              <p>Once live operations begin, Meza intends to publish reconciled aggregate reports covering confirmed contributions, provider fees, allocations, successful payouts, pending or reversed transfers and unallocated balances. No prototype figures should be treated as live impact data.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How can I contact Meza?</summary>
+              <p>Official operational contact channels are being prepared and will be published before launch. For feedback about this website prototype, use the public project issue tracker, but never submit sensitive personal or student verification information there.</p>
+            </details>
+          </div>
+        </div>
+      </div>
     </section>
 
 
@@ -1268,18 +1530,73 @@
       return { total, wPts: 0.40 * W, nPts: 0.25 * N, qPts: 0.20 * Q, rPts: 0.15 * R };
     }
 
-    function switchView(name) {
-      state.view = name;
+    const MEZA_VIEW_ALIASES = {
+      home: 'landing',
+      donate: 'patron',
+      login: 'comrade',
+      contacts: 'contact'
+    };
+
+    const MEZA_ROUTE_BY_VIEW = {
+      landing: 'home',
+      about: 'about',
+      contact: 'contact',
+      faq: 'faq',
+      patron: 'donate',
+      comrade: 'login'
+    };
+
+    function toggleMobileNavigation(forceOpen) {
+      const nav = document.getElementById('site-navigation');
+      const toggle = document.getElementById('mobile-nav-toggle');
+      if (!nav || !toggle) return;
+      const shouldOpen = typeof forceOpen === 'boolean'
+        ? forceOpen
+        : !nav.classList.contains('is-open');
+      nav.classList.toggle('is-open', shouldOpen);
+      toggle.setAttribute('aria-expanded', String(shouldOpen));
+      const label = toggle.querySelector('.mobile-nav-toggle-label');
+      const icon = toggle.querySelector('.mobile-nav-toggle-icon');
+      if (label) label.textContent = shouldOpen ? 'Close' : 'Menu';
+      if (icon) icon.textContent = shouldOpen ? '−' : '+';
+    }
+
+    function switchView(name, options = {}) {
+      const requestedName = String(name || 'home').toLowerCase();
+      const viewName = MEZA_VIEW_ALIASES[requestedName] || requestedName;
+      const viewElement = document.getElementById('view-' + viewName);
+      if (!viewElement) {
+        console.warn('Unknown Meza page:', name);
+        return;
+      }
+
+      state.view = viewName;
       document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
-      document.getElementById('view-' + name).classList.add('active');
+      viewElement.classList.add('active');
+
+      document.querySelectorAll('.site-nav-link[data-page]').forEach(btn => {
+        const active = btn.getAttribute('data-page') === viewName;
+        if (active) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+
       document.querySelectorAll('[data-nav]').forEach(btn => {
-        const active = btn.getAttribute('data-nav') === name;
+        const active = btn.getAttribute('data-nav') === viewName;
         btn.classList.toggle('bg-[#111827]', active);
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('text-[#6B7280]', !active);
       });
-      if (name === 'comrade') syncComradeGate();
+
+      toggleMobileNavigation(false);
+
+      if (viewName === 'comrade') syncComradeGate();
       renderAll();
+
+      const route = MEZA_ROUTE_BY_VIEW[viewName] || 'home';
+      if (options.updateHistory !== false && window.location.hash !== '#' + route) {
+        window.history.pushState({ mezaRoute: route }, '', '#' + route);
+      }
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1737,7 +2054,17 @@
 
     const footerYear = document.getElementById('footer-year');
     if (footerYear) footerYear.textContent = new Date().getFullYear();
-    switchView('landing');
+
+    function resolveInitialMezaRoute() {
+      const route = window.location.hash.replace(/^#/, '').toLowerCase();
+      return route || 'home';
+    }
+
+    window.addEventListener('popstate', () => {
+      switchView(resolveInitialMezaRoute(), { updateHistory: false });
+    });
+
+    switchView(resolveInitialMezaRoute(), { updateHistory: false });
     updateCheckoutSummary();
   </script>
 </body>
