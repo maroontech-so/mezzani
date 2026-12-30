@@ -163,50 +163,6 @@
 
     .bar-fill { transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* 3D Interactive Credit Card Simulator */
-    .card-scene {
-      perspective: 1100px;
-      width: 100%;
-      max-width: 390px;
-      height: 228px;
-      margin: 0 auto;
-    }
-    .card-3d {
-      width: 100%;
-      height: 100%;
-      position: relative;
-      transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .card-3d.is-flipped { transform: rotateY(180deg); }
-    .card-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      border-radius: 22px;
-      padding: 24px;
-      color: #FFFFFF;
-      box-shadow: 0 20px 44px rgba(17, 24, 39, 0.28);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      overflow: hidden;
-    }
-    .card-front {
-      background:
-        radial-gradient(circle at 85% 15%, rgba(255,255,255,0.22) 0%, transparent 45%),
-        linear-gradient(135deg, #1E1B4B 0%, #4F46E5 55%, #7C3AED 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .card-back {
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
-      transform: rotateY(180deg);
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
     /* OTP Input Boxes */
     .otp-input {
       width: 46px;
@@ -272,9 +228,9 @@
     .site-header-actions .primary { background:#2e568f; border-color:#2e568f; color:#fff; }
     .site-header-actions button:hover { filter:brightness(.96); }
 
-    .preview-notice { background:#f0f2f4; border-bottom:1px solid #e2e5e8; color:#56616b; padding:9px 28px; font-size:11px; line-height:1.5; }
-    .preview-notice-inner { max-width:1192px; margin:0 auto; display:flex; align-items:center; gap:9px; }
-    .preview-dot { width:7px; height:7px; border-radius:50%; background:#c15b42; flex:none; }
+    .platform-status-notice { background:#f0f2f4; border-bottom:1px solid #e2e5e8; color:#56616b; padding:9px 28px; font-size:11px; line-height:1.5; }
+    .platform-status-inner { max-width:1192px; margin:0 auto; display:flex; align-items:center; gap:9px; }
+    .platform-status-dot { width:7px; height:7px; border-radius:50%; background:#c15b42; flex:none; }
 
     #view-landing { color:#20252b; }
     #view-landing > * { margin-top:0; }
@@ -362,7 +318,7 @@
     .report-row { display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center; padding:15px 0; border-bottom:1px solid #dfe3e5; }
     .report-row strong { color:#2b333b; font-size:12px; }
     .report-row span { color:#7b858e; font-size:10px; text-align:right; }
-    .preview-disclosure { margin-top:18px; padding:13px 15px; border-left:2px solid #c15b42; background:#f3f3f1; color:#616c76; font-size:10px; line-height:1.7; }
+    .service-disclosure { margin-top:18px; padding:13px 15px; border-left:2px solid #c15b42; background:#f3f3f1; color:#616c76; font-size:10px; line-height:1.7; }
 
     .student-invite { display:grid; grid-template-columns:1fr auto; gap:30px; align-items:center; padding:34px 0; border-top:1px solid #dfe3e5; border-bottom:1px solid #dfe3e5; }
     .student-invite h2 { max-width:680px; margin-top:12px; font-family:'Newsreader', Georgia, serif; font-size:clamp(33px,4vw,47px); line-height:1.08; letter-spacing:-1.1px; font-weight:400; }
@@ -377,7 +333,7 @@
     .footer-links button { background:none; border:0; color:#e0e5e9; font-size:11px; cursor:pointer; }
     .footer-bottom { display:flex; justify-content:space-between; gap:20px; padding-top:18px; color:#9da7af; font-size:9px; line-height:1.6; }
 
-    /* Keep the other prototype views usable without their old floating navigation. */
+    /* Keep shared account surfaces visually consistent with the public experience. */
     .floating-nav { border-radius:6px; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 0 0 1px #dfe3e5; }
     .btn-gradient { background:#2e568f; border-radius:4px; box-shadow:none; }
     .btn-gradient:hover { box-shadow:none; background:#244575; }
@@ -397,7 +353,7 @@
       .site-nav { display:none; }
       .site-header-actions { gap:7px; }
       .site-header-actions button { min-height:37px; padding:0 10px; font-size:10px; }
-      .preview-notice { padding:9px 18px; }
+      .platform-status-notice { padding:9px 18px; }
       #view-landing .landing-wrap { padding-left:20px; padding-right:20px; }
       .landing-hero { display:flex; flex-direction:column; align-items:stretch; padding:48px 20px 54px; gap:32px; }
       .landing-hero h1 { font-size:clamp(46px,12vw,62px); letter-spacing:-1.8px; }
@@ -537,7 +493,7 @@
     .student-dashboard-heading h2 { margin:7px 0 3px; color:#202a3c; font-size:25px; line-height:1.15; font-weight:700; letter-spacing:-.7px; }
     .student-dashboard-heading p { margin:0; color:#7b8490; font-size:11px; line-height:1.6; }
     .student-dashboard-heading-actions { display:flex; align-items:center; gap:10px; }
-    .student-preview-tag { padding:7px 10px; background:#e9eef5; color:#52647b; font-size:9px; font-weight:700; letter-spacing:.45px; text-transform:uppercase; }
+    .student-account-tag { padding:7px 10px; background:#e9eef5; color:#52647b; font-size:9px; font-weight:700; letter-spacing:.45px; text-transform:uppercase; }
     .student-signout { min-height:34px; padding:0 12px; border:1px solid #d6dce2; background:#fff; color:#515d69; font-size:10px; font-weight:700; cursor:pointer; }
     .student-signout:hover { border-color:#9ba9b8; color:#233b62; }
 
@@ -624,7 +580,7 @@
       .student-dashboard-heading { align-items:flex-start; }
       .student-dashboard-heading h2 { font-size:23px; }
       .student-dashboard-heading-actions { flex-direction:column-reverse; align-items:flex-end; gap:6px; }
-      .student-preview-tag { font-size:7px; padding:6px 7px; }
+      .student-account-tag { font-size:7px; padding:6px 7px; }
       .student-signout { min-height:31px; padding:0 9px; }
       .student-balance-panel { grid-template-columns:45px minmax(0,1fr); gap:12px; padding:17px 15px; }
       .student-balance-icon { width:43px; height:43px; }
@@ -702,9 +658,9 @@
     #donation-submit:disabled { opacity:.68; cursor:wait; }
     .button-spinner { display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:mezaSpin .7s linear infinite; }
     @keyframes mezaSpin { to { transform:rotate(360deg); } }
-    #platform-status[data-state="ready"] .preview-dot { background:#16864b; }
-    #platform-status[data-state="warning"] .preview-dot { background:#b7791f; }
-    #platform-status[data-state="error"] .preview-dot { background:#b42318; }
+    #platform-status[data-state="ready"] .platform-status-dot { background:#16864b; }
+    #platform-status[data-state="warning"] .platform-status-dot { background:#b7791f; }
+    #platform-status[data-state="error"] .platform-status-dot { background:#b42318; }
     .hero-photo-bg { background-image:linear-gradient(115deg,rgba(14,9,38,.88) 0%,rgba(32,18,92,.72) 55%,rgba(17,24,39,.55) 100%),url('/assets/images/students.webp')!important; }
     .aura-hero { background-image:linear-gradient(120deg,rgba(14,9,38,.65),rgba(32,18,92,.35)),url('/assets/images/students.webp')!important;background-position:center;background-size:cover; }
     #institution-domain-note[data-state="unavailable"] { color:#a16207; }
@@ -716,8 +672,8 @@
 </head>
 <body>
 
-  <div class="preview-notice" id="platform-status" role="status" aria-live="polite">
-    <div class="preview-notice-inner"><span class="preview-dot" aria-hidden="true"></span><strong>Meza service status</strong><span id="platform-status-text">Checking payment, account and student-support availability…</span></div>
+  <div class="platform-status-notice" id="platform-status" role="status" aria-live="polite">
+    <div class="platform-status-inner"><span class="platform-status-dot" aria-hidden="true"></span><strong>Meza service status</strong><span id="platform-status-text">Checking payment, account and student-support availability…</span></div>
   </div>
   <header class="site-header">
     <div class="site-header-inner">
@@ -893,7 +849,7 @@
               <h2 id="transparency-heading">Trust should be visible in the records.</h2>
               <p>A donor should be able to understand what happened to the money without learning who received it. Meza's public reporting will use reconciled financial records and aggregate figures only.</p>
             </div>
-            <div class="preview-disclosure"><strong>How to read the figures:</strong> Public totals are sourced from confirmed payment callbacks and recorded ledger entries. Pending, failed or reversed transactions are not counted as successful contributions or payouts.</div>
+            <div class="service-disclosure"><strong>How to read the figures:</strong> Public totals are sourced from confirmed payment callbacks and recorded ledger entries. Pending, failed or reversed transactions are not counted as successful contributions or payouts.</div>
           </div>
           <div>
             <div class="flex items-center justify-between pb-4 border-b border-[#dfe3e5]">
@@ -1146,7 +1102,7 @@
             <span class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5]">Quick Anonymous Donation</span>
             <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#111827] mt-1">Fund a Comrade's Lunch</h2>
             <p class="text-sm text-[#6B7280] mt-1">No account needed. Choose an amount and review the proposed allocation.</p>
-            <div class="preview-disclosure mt-4" id="donation-payment-status" role="status" aria-live="polite"><strong>M-Pesa STK Push.</strong> Payment readiness is checked before checkout. Your contribution enters the meal-support fund only after Paylix confirms the transaction.</div>
+            <div class="service-disclosure mt-4" id="donation-payment-status" role="status" aria-live="polite"><strong>M-Pesa STK Push.</strong> Payment readiness is checked before checkout. Your contribution enters the meal-support fund only after Paylix confirms the transaction.</div>
           </div>
           <button onclick="switchView('landing')" class="self-start sm:self-auto text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Back to Overview</button>
         </div>
@@ -1157,7 +1113,7 @@
             <div>
               <div class="flex items-center justify-between mb-2">
                 <label class="text-xs font-bold text-[#6B7280]">1. Choose Amount (KES)</label>
-                <span id="meal-unit-preview" class="text-xs text-[#4F46E5] tabular font-extrabold">5 lunches</span>
+                <span id="meal-unit-summary" class="text-xs text-[#4F46E5] tabular font-extrabold">5 lunches</span>
               </div>
               <div class="grid grid-cols-4 gap-2.5 mb-3">
                 <button onclick="setAmount(100)" class="amt-btn py-3 rounded-xl meza-subcard text-[#111827] text-xs font-extrabold tabular">100</button>
@@ -1426,7 +1382,7 @@
               <p>Your meal-support balance and account activity.</p>
             </div>
             <div class="student-dashboard-heading-actions">
-              <span class="student-preview-tag">PRIVATE ACCOUNT</span>
+              <span class="student-account-tag">PRIVATE ACCOUNT</span>
               <button type="button" onclick="logoutComrade()" class="student-signout">Sign out</button>
             </div>
           </div>
@@ -1792,7 +1748,7 @@
         if (element) element.textContent = value;
       };
       setText('recipient-count-label', slider ? slider.value : '—');
-      setText('meal-unit-preview', mealLabel);
+      setText('meal-unit-summary', mealLabel);
       setText('sum-pool', 'KES ' + pool.toLocaleString());
       setText('sum-fee', 'Provider fee handled separately');
       setText('sum-total', 'KES ' + total.toLocaleString());
