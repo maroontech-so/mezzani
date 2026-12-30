@@ -3,5 +3,4 @@ services:
     name: mezzani
     runtime: static
     branch: main
-    buildCommand: python3 scripts/restore_homepage.py
     staticPublishPath: .
