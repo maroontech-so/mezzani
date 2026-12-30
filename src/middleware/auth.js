@@ -94,10 +94,11 @@ export async function audit(req, action, subjectType = null, subjectId = null, m
 }
 
 export function firebaseClientConfig() {
+  const projectId = process.env.FIREBASE_PROJECT_ID || "";
   return {
     apiKey: process.env.FIREBASE_WEB_API_KEY || "",
-    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "",
-    projectId: process.env.FIREBASE_PROJECT_ID || "",
+    authDomain: process.env.FIREBASE_AUTH_DOMAIN || (projectId ? projectId + ".firebaseapp.com" : ""),
+    projectId,
     appId: process.env.FIREBASE_APP_ID || ""
   };
 }
