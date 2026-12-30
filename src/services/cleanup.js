@@ -27,6 +27,9 @@ export async function runKycCleanup() {
   const otp = await query(
     "DELETE FROM email_otp_challenges WHERE expires_at<NOW()-INTERVAL '1 day' OR consumed_at<NOW()-INTERVAL '1 day'"
   );
+  const signupOtp = await query(
+    "DELETE FROM student_signup_challenges WHERE expires_at<NOW()-INTERVAL '1 day' OR consumed_at<NOW()-INTERVAL '1 day'"
+  );
 
   const known = await query("SELECT storage_key FROM verification_documents");
   const knownFiles = new Set(known.rows.map((row) => row.storage_key));
@@ -50,6 +53,7 @@ export async function runKycCleanup() {
     expiredReviews: expired.length,
     removedOrphanedFiles: orphaned,
     purgedOtpChallenges: otp.rowCount,
+    purgedSignupChallenges: signupOtp.rowCount,
     ranAt: new Date().toISOString()
   };
   console.log("Meza KYC cleanup:", JSON.stringify(result));
