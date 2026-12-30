@@ -7,7 +7,7 @@ import { z } from "zod";
 import { query, withTransaction } from "../db/index.js";
 import { requireAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
 import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, verifyPaylixCallback } from "../services/security.js";
-import { paylixConfigured, initiateStk, initiatePayout, getPaylixTransaction } from "../services/paylix.js";
+import { paylixConfigured, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
 import { sendInstitutionalOtp, confirmInstitutionalOtp, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
 
@@ -171,6 +171,42 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
       }
       await client.query("UPDATE payment_webhook_events SET processed_at=NOW() WHERE id=$1", [eventId]);
       return { duplicate: false, processed: "payout" };
+    }
+
+    const topupResult = await client.query(
+      "SELECT * FROM paylix_wallet_topups WHERE external_reference=$1 OR provider_transaction_id=$2 FOR UPDATE",
+      [String(data.external_reference || ""), String(data.transaction_id)]
+    );
+    if (topupResult.rowCount) {
+      const topup = topupResult.rows[0];
+      if (Number(data.amount) !== Number(topup.amount_kes) || String(data.currency || "KES") !== "KES") {
+        await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('wallet_topup',$1,'callback_amount_mismatch',$2)", [topup.id, sanitized]);
+      } else {
+        const status = statusFromEvent(eventName, data.status);
+        await client.query(
+          "UPDATE paylix_wallet_topups SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),provider_message=$3,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$4",
+          [status, String(data.transaction_id), eventName, topup.id]
+        );
+        if (status === "completed" && topup.status !== "completed") {
+          const payoutWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+          const operatingFunding = await accountByCode(client, "OPERATING_FUNDING");
+          await postJournal(client, {
+            reference: "paylix-wallet-topup:" + topup.id,
+            eventType: "payout_wallet_funded",
+            description: "Confirmed Paylix payout wallet top-up",
+            metadata: { topupId: topup.id, transactionId: String(data.transaction_id), receipt: data.mpesa_receipt || null },
+            entries: [
+              { accountId: payoutWallet.id, side: "debit", amount: Number(topup.amount_kes) },
+              { accountId: operatingFunding.id, side: "credit", amount: Number(topup.amount_kes) }
+            ]
+          });
+        }
+        if (status === "reversed") {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('wallet_topup',$1,'wallet_topup_reversed_review_required',$2)", [topup.id, sanitized]);
+        }
+      }
+      await client.query("UPDATE payment_webhook_events SET processed_at=NOW() WHERE id=$1", [eventId]);
+      return { duplicate: false, processed: "wallet_topup" };
     }
 
     await client.query("UPDATE payment_webhook_events SET processed_at=NOW() WHERE id=$1", [eventId]);
@@ -520,6 +556,29 @@ router.post("/admin/allocations", requireAuth, requireAdmin, async (req, res) =>
   const result = await allocateMealFunds({ userId: body.userId, amount: body.amount, actorUid: req.firebaseUser.uid, note: body.note || "" });
   await audit(req, "allocation.created", "user", body.userId, { amount: body.amount });
   res.status(201).json(result);
+});
+
+router.post("/admin/paylix/payout-wallet/topups", requireAuth, requireAdmin, async (req, res) => {
+  const body = z.object({ amount: z.number().int().min(10).max(250000), phone: z.string().min(9).max(20) }).parse(req.body);
+  if (!paylixConfigured()) return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "Configure Paylix API key, collection channel, callback secret and HTTPS callback before funding the payout wallet." });
+  const phone = (await import("../services/security.js")).normalizeKenyanPhone(body.phone);
+  const id = crypto.randomUUID();
+  const reference = "MEZA-WALLET-TOPUP-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
+  await query(
+    "INSERT INTO paylix_wallet_topups(id,created_by_user_id,phone_ciphertext,amount_kes,external_reference,status) VALUES($1,$2,$3,$4,$5,'pending')",
+    [id, req.user.id, encryptPII(phone), body.amount, reference]
+  );
+  try {
+    const provider = await initiatePayoutWalletTopup({ amount: body.amount, phone, reference });
+    await query(
+      "UPDATE paylix_wallet_topups SET provider_transaction_id=$1,status=$2,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      [provider.transaction_id || null, provider.status || "processing", provider.message || "STK prompt requested", id]
+    );
+    res.status(202).json({ reference, transactionId: provider.transaction_id || null, status: provider.status || "pending", message: "Approve the M-Pesa prompt. The payout wallet ledger is credited only after Paylix confirms the deposit." });
+  } catch (error) {
+    await query("UPDATE paylix_wallet_topups SET status=$1,provider_message=$2,updated_at=NOW() WHERE id=$3", [error.ambiguous ? "submission_unknown" : "failed", error.message.slice(0,300), id]);
+    throw error;
+  }
 });
 
 router.get("/admin/finance/summary", requireAuth, requireAdmin, async (req, res) => {

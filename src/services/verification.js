@@ -127,7 +127,7 @@ async function runOcr(filePath) {
   return String(result.stdout || "");
 }
 
-function evaluateOcr(text, declaredName, institution, registrationNumber) {
+export function evaluateOcr(text, declaredName, institution, registrationNumber) {
   const rawText = String(text || "");
   const normalizedText = rawText.toLowerCase();
   const targetName = String(declaredName || "").trim();

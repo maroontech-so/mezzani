@@ -10,11 +10,11 @@ databases:
 services:
   - type: web
     name: mezzani
-    runtime: node
+    runtime: docker
     plan: starter
     region: frankfurt
     branch: main
-    buildCommand: apt-get update && apt-get install -y tesseract-ocr && npm ci
+    dockerfilePath: ./Dockerfile
     preDeployCommand: npm run db:migrate && npm run db:seed
     startCommand: npm start
     healthCheckPath: /api/health

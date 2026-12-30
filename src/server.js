@@ -11,6 +11,7 @@ import { migrateDatabase } from "./db/migrate.js";
 import { getPool, query, closePool } from "./db/index.js";
 import { ensureSystemAccounts } from "./services/ledger.js";
 import { initializeFirebase } from "./middleware/auth.js";
+import { runKycCleanup } from "./services/cleanup.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -90,6 +91,11 @@ async function start() {
   initializeFirebase();
   await query("SELECT 1");
   app.listen(port, "0.0.0.0", () => console.log("Meza API listening on port " + port));
+  runKycCleanup().catch((error) => console.error("Initial KYC cleanup failed:", error.message));
+  const cleanupTimer = setInterval(() => {
+    runKycCleanup().catch((error) => console.error("Scheduled KYC cleanup failed:", error.message));
+  }, 6 * 60 * 60 * 1000);
+  cleanupTimer.unref();
 }
 
 start().catch(async (error) => {
