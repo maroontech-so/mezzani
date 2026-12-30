@@ -49,7 +49,7 @@ export async function upsertAuthenticatedUser(decoded) {
 
 export async function optionalAuth(req, res, next) {
   const header = req.get("authorization") || "";
-  const match = header.match(/^Bearer\\s+(.+)$/i);
+  const match = header.match(/^Bearer\s+(.+)$/i);
   if (!match) return next();
   try {
     if (!admin.apps.length) initializeFirebase();
