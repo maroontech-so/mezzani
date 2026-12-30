@@ -105,6 +105,7 @@ function institutionCode() {
 }
 
 const institutionState = { items: [], loaded: false, failed: false };
+let manualInstitutionReviewRequested = false;
 
 const institutionLabels = {
   public_chartered: "Public chartered universities",
@@ -185,11 +186,14 @@ function updateInstitutionDomainNote() {
     delete note.dataset.state;
     return;
   }
-  if (option.dataset.emailEnabled === "true") {
+  const manualButton = document.getElementById("manual-institution-review-button");
+  const hasDomain = option.dataset.emailEnabled === "true";
+  if (manualButton) manualButton.classList.toggle("hidden", hasDomain);
+  if (hasDomain) {
     note.textContent = "Institutional email verification is available for the institution's verified email domain.";
     note.dataset.state = "ready";
   } else {
-    note.textContent = "An official email domain is not yet verified for this institution. Online institutional email verification cannot proceed; contact Meza support for an alternative review route.";
+    note.textContent = "No verified institutional email domain is published for this institution. You may request a manual review using your verified Meza account email and student evidence. A human reviewer must approve it.";
     note.dataset.state = "unavailable";
   }
 }
@@ -511,6 +515,7 @@ window.requestInstitutionalOtp = async function () {
   if (institutionOption.dataset.emailEnabled !== "true") return notify("Meza does not yet have a verified institutional email domain for this institution. Contact support for an alternative manual verification route.", "warning");
   if (!email) return notify("Enter your institutional email address.", "error");
   if (!institutionOption.dataset.recognition) return notify("The selected institution is missing its recognition classification. Contact support.", "error");
+  manualInstitutionReviewRequested = false;
   try {
     const result = await api("/verification/email/request-otp", {
       method: "POST",
@@ -521,6 +526,29 @@ window.requestInstitutionalOtp = async function () {
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
   } catch (error) {
     notify(error.message);
+  }
+};
+
+window.requestManualInstitutionReview = function () {
+  if (!auth?.currentUser) return notify("Sign in with Firebase before requesting manual student review.", "error");
+  const option = document.getElementById("kyc-campus")?.selectedOptions?.[0];
+  if (!option?.value) return notify("Select your university or college first.", "error");
+  if (option.dataset.emailEnabled === "true") return notify("This institution supports verified institutional email. Use the standard email verification route.", "warning");
+  if (auth.currentUser.emailVerified !== true) return notify("Verify the email address on your Meza account before requesting manual institution review.", "error");
+  manualInstitutionReviewRequested = true;
+  institutionalEmailVerified = false;
+  const s = state();
+  if (s) s.institutionalEmailVerified = false;
+  notify("Manual institution review selected. Your student evidence will be reviewed by an authorised person; it cannot be automatically approved.", "info");
+  if (typeof window.goSignupStep === "function") window.goSignupStep(3);
+};
+
+window.backFromStudentEvidence = function () {
+  if (manualInstitutionReviewRequested) {
+    manualInstitutionReviewRequested = false;
+    if (typeof window.goSignupStep === "function") window.goSignupStep(1);
+  } else if (typeof window.goSignupStep === "function") {
+    window.goSignupStep(2);
   }
 };
 
@@ -546,7 +574,7 @@ window.confirmInstitutionalOtp = async function () {
 
 window.completeKycRegistration = async function () {
   if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.");
-  if (!institutionalEmailVerified && !state()?.institutionalEmailVerified) return notify("Verify your institutional email first.");
+  if (!institutionalEmailVerified && !state()?.institutionalEmailVerified && !manualInstitutionReviewRequested) return notify("Verify your institutional email or select the supported manual review route.", "error");
   if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.");
   if (!document.getElementById("kyc-adult")?.checked) return notify("Meza's current verification pilot is limited to applicants aged 18 and above.");
   const registrationNumber = document.getElementById("kyc-student-id")?.value.trim();
@@ -564,6 +592,7 @@ window.completeKycRegistration = async function () {
   body.set("consent_accepted", "true");
   body.set("consent_version", "meza-privacy-v1");
   body.set("is_adult", "true");
+  body.set("manual_email_review", manualInstitutionReviewRequested ? "true" : "false");
   body.set("phone", phone);
   body.set("document", file);
 
@@ -577,10 +606,13 @@ window.completeKycRegistration = async function () {
     if (headline) headline.textContent = result.status === "approved" ? "Student verification approved" : "Verification submitted";
     if (paragraph) paragraph.textContent = result.status === "approved"
       ? "Your student status has been verified. Your private student handle is shown below."
-      : "Your document has been received for private review. Meza will update your verification status when a reviewer makes a decision.";
+      : result.verificationMethod === "manual_institution_review"
+        ? "Your evidence has been submitted for manual institution review because no verified institutional email domain is published for your institution. An authorised reviewer must approve it."
+        : "Your document has been received for private review. Meza will update your verification status when a reviewer makes a decision.";
     const handle = document.getElementById("new-handle-display");
     if (handle) handle.textContent = currentProfile?.user?.handle || auth.currentUser.uid.slice(0, 6);
-    notify(result.status === "approved" ? "Student verification approved." : "Verification submitted for review.");
+    notify(result.status === "approved" ? "Student verification approved." : result.verificationMethod === "manual_institution_review" ? "Manual institution review submitted." : "Verification submitted for review.", result.status === "approved" ? "success" : "info");
+    manualInstitutionReviewRequested = false;
     await activateUser(auth.currentUser, false);
   } catch (error) {
     notify(error.message);
