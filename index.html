@@ -1225,7 +1225,7 @@
             <div id="auth-flow-login" class="space-y-4">
               <div id="login-step-phone" class="space-y-4">
                 <!-- Sign-in method selector -->
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-2">
                   <button type="button" data-login-method="email" onclick="setLoginMethod('email')" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-[#4F46E5] bg-indigo-50 text-[#4F46E5] text-xs font-bold transition">Email</button>
                   <button type="button" data-login-method="google" onclick="triggerGoogleSignIn()" class="py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
@@ -1236,6 +1236,7 @@
                     </svg>
                     <span>Google</span>
                   </button>
+                  <button type="button" data-login-method="phone" onclick="setLoginMethod('phone')" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] text-[#111827] text-xs font-bold transition">Phone</button>
                 </div>
 
                 <div id="login-input-email-wrap">
@@ -1244,9 +1245,24 @@
                   <label class="block text-xs font-bold text-[#6B7280] mt-3 mb-1.5">Password</label>
                   <input id="login-password" type="password" autocomplete="current-password" minlength="8" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-semibold focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="Your password" />
                 </div>
+                <div id="login-input-phone-wrap" class="hidden space-y-3">
+                  <div>
+                    <label for="login-phone" class="block text-xs font-bold text-[#6B7280] mb-1.5">Mobile phone number</label>
+                    <input id="login-phone" type="tel" autocomplete="tel" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-semibold focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="0712 345 678" />
+                    <p class="mt-1 text-[10px] text-[#7b8490]">Use the phone number linked to your Meza account.</p>
+                  </div>
+                  <div id="login-phone-recaptcha" class="flex justify-center py-1"></div>
+                  <button type="button" onclick="sendPhoneSignInOtp()" class="w-full py-3.5 btn-gradient text-sm">Send phone sign-in code</button>
+                  <div id="login-phone-otp-wrap" class="hidden space-y-2">
+                    <label for="login-phone-otp" class="block text-xs font-bold text-[#6B7280]">Six-digit SMS code</label>
+                    <input id="login-phone-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] text-lg tracking-[.35em] text-center font-bold" placeholder="000000" />
+                    <button type="button" onclick="confirmPhoneSignInOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify and sign in</button>
+                    <button type="button" onclick="sendPhoneSignInOtp()" class="w-full py-2 text-xs font-bold text-[#2e568f] underline">Resend SMS code</button>
+                  </div>
+                  <p id="login-phone-status" class="text-[11px] text-[#7b8490]" role="status" aria-live="polite"></p>
+                </div>
 
-
-                <button onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
+                <button id="login-email-submit" onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
                 <div class="pt-2 text-center border-t border-[#e5e7eb]">
                   <p class="text-xs text-[#6B7280]">New to Meza?</p>
                   <button type="button" onclick="switchAuthTab('kyc')" class="mt-1 text-sm font-bold text-[#2e568f] underline underline-offset-4">Create your student account</button>
@@ -1801,6 +1817,12 @@
       document.getElementById('auth-tab-kyc').classList.toggle('active', tab === 'kyc');
       document.getElementById('auth-flow-login').classList.toggle('hidden', tab !== 'login');
       document.getElementById('auth-flow-kyc').classList.toggle('hidden', tab !== 'kyc');
+      const heading = document.querySelector('#comrade-auth-gate h2');
+      const subtitle = heading?.nextElementSibling;
+      if (heading) heading.textContent = tab === 'login' ? 'Welcome back' : 'Join Meza';
+      if (subtitle) subtitle.textContent = tab === 'login'
+        ? 'Sign in to continue to your Meza student account.'
+        : 'Create your account and complete student verification in a few secure steps.';
       if (tab === 'kyc') {
         state.signupStep = 1;
         updateSignupStepUI();
@@ -1852,33 +1874,40 @@
 
     function goSignupStep(step) {
       if (step === 2) {
-        if (!document.getElementById('kyc-email').value.trim()) {
-          showToast('Please enter your university email'); return;
-        }
-        if (!document.getElementById('kyc-phone').value.trim()) {
-          showToast('Please enter your M-Pesa phone number'); return;
-        }
+        if (!document.getElementById('kyc-campus')?.value) { showToast('Select your institution from the filtered dropdown'); return; }
+        if (!document.getElementById('kyc-declared-name')?.value.trim()) { showToast('Enter your full student-record name'); return; }
+        if (!document.getElementById('kyc-age')?.value || Number(document.getElementById('kyc-age').value) < 18) { showToast('Enter a valid age of 18 or above'); return; }
+        if (!document.getElementById('kyc-location')?.value.trim()) { showToast('Enter your current location'); return; }
+        if (!document.getElementById('kyc-year-of-study')?.value) { showToast('Select your year of study'); return; }
+        if (!document.getElementById('kyc-email')?.value.trim()) { showToast('Enter your institutional email'); return; }
+        if (!document.getElementById('kyc-phone')?.value.trim()) { showToast('Enter your phone number'); return; }
       }
-      const manualReviewAllowed = typeof window.isManualInstitutionReviewRequested === 'function' && window.isManualInstitutionReviewRequested();
-      if (step === 3 && !state.institutionalEmailVerified && !manualReviewAllowed) {
-        showToast('Verify your institutional email or choose the manual institution-review route first'); return;
+      if (step === 3 && !state.institutionalEmailVerified) {
+        showToast('Verify your institutional email with the code sent to your inbox first'); return;
       }
-      if (step === 4 && !document.getElementById('kyc-student-id').value.trim()) {
-        showToast('Please enter your Student ID number'); return;
+      if (step === 4) {
+        if (!document.getElementById('kyc-student-id')?.value.trim()) { showToast('Enter your student registration or ID number'); return; }
+        if (!document.getElementById('kyc-document')?.files?.length) { showToast('Upload your student ID or portal proof'); return; }
+      }
+      if (step === 5) {
+        if (!document.getElementById('kyc-consent')?.checked) { showToast('Accept the verification privacy notice to continue'); return; }
+        if (!document.getElementById('kyc-adult')?.checked) { showToast('Confirm that you are at least 18'); return; }
+        if (!document.getElementById('kyc-password')?.value || !document.getElementById('kyc-password-confirm')?.value) { showToast('Create and confirm your login password'); return; }
       }
       state.signupStep = step;
       updateSignupStepUI();
     }
 
     function updateSignupStepUI() {
-      [1, 2, 3, 4, 5].forEach(i => {
+      [1, 2, 3, 4, 5, 6].forEach(i => {
         const el = document.getElementById('signup-step-' + i);
         if (el) el.classList.toggle('hidden', state.signupStep !== i);
       });
-      document.getElementById('signup-stepper').classList.toggle('hidden', state.signupStep === 5);
-      [1, 2, 3, 4].forEach(i => {
+      const stepper = document.getElementById('signup-stepper');
+      if (stepper) stepper.classList.toggle('hidden', state.signupStep === 6);
+      [1, 2, 3, 4, 5].forEach(i => {
         const dot = document.getElementById('step-dot-' + i);
-        if (dot) dot.className = 'h-1.5 rounded-full transition-all ' + (i <= state.signupStep ? 'bg-[#4F46E5]' : 'bg-gray-200');
+        if (dot) dot.className = 'h-1.5 rounded-full transition-all ' + (i <= Math.min(state.signupStep, 5) ? 'bg-[#4F46E5]' : 'bg-gray-200');
       });
     }
 
