@@ -178,6 +178,7 @@ function renderReviews() {
     meta.textContent = [
       review.institution_name,
       review.document_type,
+      review.verification_method === "manual_institution_review" ? "Manual institution review (no verified email domain)" : "Institutional email verified",
       "OCR: " + review.ocr_outcome,
       "Confidence: " + Number(review.ocr_confidence || 0) + "%",
       "Submitted: " + dateTime(review.created_at),
