@@ -6,13 +6,197 @@ import { promisify } from "node:util";
 import sharp from "sharp";
 import nodemailer from "nodemailer";
 import { query, withTransaction } from "../db/index.js";
-import { encryptPII, hmacHex, randomOtp, hashRegistrationNumber } from "./security.js";
+import { encryptPII, decryptPII, hmacHex, randomOtp, hashRegistrationNumber, normalizeKenyanPhone } from "./security.js";
 
 const execFileAsync = promisify(execFile);
 
 export async function getInstitution(code) {
   const result = await query("SELECT * FROM institutions WHERE code=$1 AND active=TRUE", [code]);
   return result.rows[0] || null;
+}
+
+
+function signupTokenHash(token) {
+  return hmacHex(process.env.OTP_HMAC_SECRET, "student-signup:" + String(token || ""));
+}
+
+async function deliverStudentSignupOtp(email, otp) {
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+  const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  if (!resendConfigured && !smtpConfigured) {
+    throw Object.assign(new Error("Institutional email verification is not configured. Meza needs a verified Resend sender or an enabled SMTP provider."), { status: 503, code: "EMAIL_NOT_CONFIGURED" });
+  }
+  const mail = {
+    from: process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: "Verify your institutional email for Meza",
+    text: "Your Meza signup verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
+    html: "<p>Use this code to verify your institutional email for Meza:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
+  };
+  try {
+    if (resendConfigured) {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(mail),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new Error("Resend returned HTTP " + response.status);
+    } else {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        connectionTimeout: 12000,
+        greetingTimeout: 12000,
+        socketTimeout: 15000
+      });
+      await transporter.sendMail(mail);
+    }
+  } catch (error) {
+    console.error("Student signup email delivery failed:", error.message);
+    throw Object.assign(new Error("Meza could not deliver the institutional verification code. Check the institutional address or contact support."), { status: 502, code: "EMAIL_DELIVERY_FAILED" });
+  }
+}
+
+export async function sendStudentSignupOtp(input, institution, requestMeta = {}) {
+  if (!institution || !Array.isArray(institution.domains) || institution.domains.length === 0) {
+    throw Object.assign(new Error("This institution does not yet have a verified institutional email domain in Meza's register. Contact support for an assisted review."), { status: 400, code: "INSTITUTION_EMAIL_NOT_SUPPORTED" });
+  }
+  const email = String(input.institutionalEmail || "").trim().toLowerCase();
+  const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + email);
+  const duplicate = await query(
+    "SELECT id FROM users WHERE institutional_email_hash=$1 OR LOWER(email)=$2 LIMIT 1",
+    [emailHash, email]
+  );
+  if (duplicate.rowCount) {
+    throw Object.assign(new Error("An account already uses this email address. Sign in to continue instead of creating another account."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
+  }
+
+  const recent = await query(
+    "SELECT COUNT(*)::int AS count FROM student_signup_challenges WHERE email_hash=$1 AND created_at>NOW()-INTERVAL '15 minutes'",
+    [emailHash]
+  );
+  if (Number(recent.rows[0]?.count || 0) >= 3) {
+    throw Object.assign(new Error("Too many verification codes have been requested for this address. Try again in 15 minutes."), { status: 429, code: "RATE_LIMITED" });
+  }
+  if (requestMeta.ipHash) {
+    const ipRecent = await query(
+      "SELECT COUNT(*)::int AS count FROM student_signup_challenges WHERE request_ip_hash=$1 AND created_at>NOW()-INTERVAL '15 minutes'",
+      [requestMeta.ipHash]
+    );
+    if (Number(ipRecent.rows[0]?.count || 0) >= 8) {
+      throw Object.assign(new Error("Too many signup attempts have been made from this network. Try again later."), { status: 429, code: "RATE_LIMITED" });
+    }
+  }
+
+  const token = crypto.randomBytes(32).toString("base64url");
+  const otp = randomOtp();
+  const tokenHash = signupTokenHash(token);
+  const otpHash = hmacHex(process.env.OTP_HMAC_SECRET, token + ":" + emailHash + ":" + otp);
+  const details = {
+    institutionCode: institution.code,
+    institutionalEmail: email,
+    declaredName: String(input.declaredName || "").trim(),
+    age: Number(input.age),
+    location: String(input.location || "").trim(),
+    yearOfStudy: Number(input.yearOfStudy),
+    phone: normalizeKenyanPhone(input.phone)
+  };
+  const inserted = await query(
+    "INSERT INTO student_signup_challenges(token_hash,email_hash,email_ciphertext,institution_code,details_ciphertext,otp_hmac,request_ip_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,NOW()+INTERVAL '10 minutes') RETURNING id",
+    [tokenHash, emailHash, encryptPII(email), institution.code, encryptPII(JSON.stringify(details)), otpHash, requestMeta.ipHash || null]
+  );
+  try {
+    await deliverStudentSignupOtp(email, otp);
+  } catch (error) {
+    await query("UPDATE student_signup_challenges SET consumed_at=NOW() WHERE id=$1", [inserted.rows[0].id]).catch(() => {});
+    throw error;
+  }
+  return {
+    sent: true,
+    signupToken: token,
+    email: email.replace(/^(.).+(@.*)$/, "$1••••$2"),
+    expiresInSeconds: 600
+  };
+}
+
+export async function confirmStudentSignupOtp(token, otp) {
+  const tokenHash = signupTokenHash(token);
+  const result = await query(
+    "SELECT * FROM student_signup_challenges WHERE token_hash=$1 AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
+    [tokenHash]
+  );
+  const challenge = result.rows[0];
+  if (!challenge || new Date(challenge.expires_at) <= new Date()) {
+    throw Object.assign(new Error("This signup verification session has expired. Return to your details and request a new code."), { status: 410, code: "SIGNUP_SESSION_EXPIRED" });
+  }
+  if (challenge.verified_at) {
+    const details = JSON.parse(decryptPII(challenge.details_ciphertext));
+    return { verified: true, institutionCode: challenge.institution_code, email: details.institutionalEmail };
+  }
+  if (challenge.attempts >= 5) {
+    throw Object.assign(new Error("This code has reached its attempt limit. Request a new verification code."), { status: 429, code: "OTP_ATTEMPT_LIMIT" });
+  }
+  const candidate = hmacHex(process.env.OTP_HMAC_SECRET, String(token) + ":" + challenge.email_hash + ":" + String(otp || ""));
+  const received = Buffer.from(challenge.otp_hmac, "hex");
+  const expected = Buffer.from(candidate, "hex");
+  const valid = received.length === expected.length && crypto.timingSafeEqual(received, expected);
+  if (!valid) {
+    await query("UPDATE student_signup_challenges SET attempts=attempts+1 WHERE id=$1", [challenge.id]);
+    throw Object.assign(new Error("That verification code is incorrect. Check the email and try again."), { status: 400, code: "INVALID_OTP" });
+  }
+  await query(
+    "UPDATE student_signup_challenges SET verified_at=NOW(),expires_at=NOW()+INTERVAL '24 hours' WHERE id=$1 AND verified_at IS NULL",
+    [challenge.id]
+  );
+  const details = JSON.parse(decryptPII(challenge.details_ciphertext));
+  return { verified: true, institutionCode: challenge.institution_code, email: details.institutionalEmail };
+}
+
+export async function getVerifiedStudentSignupSession(token, firebaseUser, body) {
+  if (!token || String(token).length < 40) {
+    throw Object.assign(new Error("Your verified signup session is missing. Restart student registration."), { status: 400, code: "SIGNUP_SESSION_REQUIRED" });
+  }
+  const tokenHash = signupTokenHash(token);
+  const result = await query(
+    "SELECT * FROM student_signup_challenges WHERE token_hash=$1 AND verified_at IS NOT NULL AND consumed_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [tokenHash]
+  );
+  const session = result.rows[0];
+  if (!session) {
+    throw Object.assign(new Error("Your verified signup session has expired or has already been used. Start registration again."), { status: 410, code: "SIGNUP_SESSION_EXPIRED" });
+  }
+  const details = JSON.parse(decryptPII(session.details_ciphertext));
+  const authEmail = String(firebaseUser?.email || "").trim().toLowerCase();
+  const phone = normalizeKenyanPhone(firebaseUser?.phone_number || "");
+  const submittedPhone = normalizeKenyanPhone(body.phone || "");
+  const same = (left, right) => String(left ?? "").trim().toLowerCase() === String(right ?? "").trim().toLowerCase();
+
+  if (!authEmail || authEmail !== details.institutionalEmail) {
+    throw Object.assign(new Error("The Firebase account email must be the same institutional email address you verified."), { status: 403, code: "SIGNUP_EMAIL_MISMATCH" });
+  }
+  if (!phone || phone !== submittedPhone || phone !== details.phone) {
+    throw Object.assign(new Error("Verify the same phone number entered during signup using the SMS code."), { status: 403, code: "SIGNUP_PHONE_NOT_VERIFIED" });
+  }
+  if (
+    session.institution_code !== body.institution_code ||
+    !same(details.declaredName, body.declared_name) ||
+    Number(details.age) !== Number(body.age) ||
+    !same(details.location, body.location) ||
+    Number(details.yearOfStudy) !== Number(body.year_of_study)
+  ) {
+    throw Object.assign(new Error("The submitted student details no longer match the details verified at the start of signup. Return to the registration form and check them."), { status: 409, code: "SIGNUP_DETAILS_MISMATCH" });
+  }
+  return {
+    id: session.id,
+    institutionCode: session.institution_code,
+    email: details.institutionalEmail,
+    emailHash: session.email_hash,
+    emailCiphertext: session.email_ciphertext,
+    details
+  };
 }
 
 export async function sendInstitutionalOtp(user, email, institution) {
@@ -194,6 +378,10 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   const institution = await getInstitution(input.institution_code);
   if (!institution) throw Object.assign(new Error("The selected institution is not recognised."), { status: 400 });
   const manualReview = String(input.manual_email_review) === "true";
+  const signupSession = input.signup_session || null;
+  if (signupSession && String(signupSession.institutionCode) !== String(institution.code)) {
+    throw Object.assign(new Error("The selected institution does not match the verified signup session."), { status: 409 });
+  }
   if (manualReview) {
     if ((institution.domains || []).length > 0) {
       throw Object.assign(new Error("This institution has a verified email domain. Complete institutional email verification instead."), { status: 403 });
@@ -201,9 +389,15 @@ export async function submitStudentVerification(user, input, file, requestMeta =
     if (user.institutional_email_verified_at && String(user.institution_code) !== String(input.institution_code)) {
       throw Object.assign(new Error("Your existing verified institution does not match this application."), { status: 409 });
     }
-  } else {
+  } else if (!signupSession) {
     if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before submitting student evidence."), { status: 409 });
     if (String(user.institution_code) !== String(input.institution_code)) throw Object.assign(new Error("The institution must match the verified institutional email."), { status: 400 });
+  }
+  const age = input.age === undefined || input.age === null || input.age === "" ? null : Number(input.age);
+  const location = input.location === undefined ? null : String(input.location || "").trim();
+  const yearOfStudy = input.year_of_study === undefined || input.year_of_study === null || input.year_of_study === "" ? null : Number(input.year_of_study);
+  if (signupSession && (!Number.isInteger(age) || age < 18 || age > 100 || !location || location.length < 2 || location.length > 120 || !Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12)) {
+    throw Object.assign(new Error("Your age, location and year of study are required and must be valid."), { status: 400 });
   }
   const registrationNumber = String(input.registration_number || "").trim();
   const declaredName = String(input.declared_name || user.display_name || "").trim();
@@ -270,9 +464,31 @@ export async function submitStudentVerification(user, input, file, requestMeta =
         );
       }
       await client.query(
-        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,updated_at=NOW() WHERE id=$5",
-        [institution.code, input.phone ? input.phone_ciphertext : user.phone_ciphertext, status, autoApprove ? verifiedUntil : null, user.id]
+        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $12 THEN NOW() ELSE phone_verified_at END,updated_at=NOW() WHERE id=$5",
+        [
+          institution.code,
+          input.phone ? input.phone_ciphertext : user.phone_ciphertext,
+          status,
+          autoApprove ? verifiedUntil : null,
+          user.id,
+          age,
+          location,
+          yearOfStudy,
+          signupSession?.emailCiphertext || null,
+          signupSession?.emailHash || null,
+          signupSession?.email ? signupSession.email.split("@")[1] : null,
+          Boolean(signupSession)
+        ]
       );
+      if (signupSession) {
+        const consumed = await client.query(
+          "UPDATE student_signup_challenges SET consumed_at=NOW() WHERE id=$1 AND consumed_at IS NULL AND verified_at IS NOT NULL AND expires_at>NOW() RETURNING id",
+          [signupSession.id]
+        );
+        if (!consumed.rowCount) {
+          throw Object.assign(new Error("This signup session has already been completed or has expired. Sign in and contact support if the problem continues."), { status: 409, code: "SIGNUP_SESSION_ALREADY_USED" });
+        }
+      }
       return id;
     });
   } catch (error) {
