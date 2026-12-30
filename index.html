@@ -1658,29 +1658,11 @@
       biometricsVerified: false,
       comradeAuthenticated: false,
       showAllComradeTransactions: false,
-      lunchesShared: 142,
-      totalDisbursedKes: 14200,
-      comrades: [
-        { handle: 'c-8f42', campus: 'MKU-PKL', daysWaiting: 11, helbDelayed: true, cookingBan: false, integrity: 85, wallet: 100, isCurrent: true },
-        { handle: 'c-2a91', campus: 'UON-MAIN', daysWaiting: 13, helbDelayed: true, cookingBan: true, integrity: 92, wallet: 0 },
-        { handle: 'c-7d10', campus: 'KU-MAIN', daysWaiting: 9, helbDelayed: true, cookingBan: false, integrity: 78, wallet: 100 },
-        { handle: 'c-4b55', campus: 'TUK-CBD', daysWaiting: 7, helbDelayed: false, cookingBan: true, integrity: 88, wallet: 0 },
-        { handle: 'c-9e03', campus: 'MKU-PKL', daysWaiting: 4, helbDelayed: true, cookingBan: false, integrity: 80, wallet: 100 },
-        { handle: 'c-1f88', campus: 'UON-MAIN', daysWaiting: 2, helbDelayed: false, cookingBan: false, integrity: 90, wallet: 200 }
-      ],
-      impactSeries: [
-        { label: 'Day 1', kes: 2400 },
-        { label: 'Day 2', kes: 4100 },
-        { label: 'Day 3', kes: 5800 },
-        { label: 'Day 4', kes: 7900 },
-        { label: 'Day 5', kes: 10200 },
-        { label: 'Day 6', kes: 12100 },
-        { label: 'Today', kes: 14200 }
-      ],
-      comradeHistory: [
-        { time: 'Today, 08:15', label: 'Meal Pool Credit', amount: '+KES 100', status: 'Received' },
-        { time: '3 days ago', label: 'M-Pesa Withdrawal', amount: 'KES 100', status: 'Paid' }
-      ]
+      lunchesShared: 0,
+      totalDisbursedKes: 0,
+      comrades: [],
+      impactSeries: [],
+      comradeHistory: []
     };
 
     function calcPriority(c) {
@@ -1845,56 +1827,42 @@
     }
 
     function updateCheckoutSummary() {
-      const coverFee = document.getElementById('cover-fee').checked;
-      const fee = Math.round(state.amount * 0.03);
-      const netPool = coverFee ? state.amount : Math.max(0, state.amount - fee);
-      const totalCharged = coverFee ? state.amount + fee : state.amount;
-
-      const maxSlots = Math.max(1, Math.floor(netPool / 100));
+      const amount = Math.max(0, Math.floor(Number(state.amount) || 0));
       const slider = document.getElementById('recipient-slider');
-      slider.max = Math.min(maxSlots, state.comrades.length);
-      if (Number(slider.value) > Number(slider.max)) slider.value = slider.max;
-
-      const recipients = state.mode === 'equal_pool' ? Math.min(maxSlots, state.comrades.length) : Number(slider.value);
-      const each = Math.floor(netPool / recipients);
-
-      document.getElementById('recipient-count-label').textContent = slider.value;
-      document.getElementById('meal-unit-preview').textContent = `${Math.floor(netPool / 100)} lunch${Math.floor(netPool / 100) === 1 ? '' : 'es'}`;
-      document.getElementById('sum-pool').textContent = `KES ${netPool.toLocaleString()}`;
-      document.getElementById('sum-fee').textContent = `KES ${fee.toLocaleString()}`;
-      document.getElementById('sum-total').textContent = `KES ${totalCharged.toLocaleString()}`;
-      document.getElementById('sum-recipients').textContent = `${recipients} student${recipients === 1 ? '' : 's'}`;
-      document.getElementById('sum-each').textContent = `KES ${each.toLocaleString()}`;
-    }
-
-    function executeDonation(railOverride) {
-      const rail = railOverride || state.rail;
-      const m = document.getElementById('proc-modal');
-      const title = document.getElementById('proc-title');
-      const desc = document.getElementById('proc-desc');
-
-      if (rail === 'mpesa') {
-        title.textContent = 'Sending M-Pesa prompt...';
-        desc.textContent = `Prompt sent to ${document.getElementById('mpesa-phone').value}. Confirming PIN...`;
-      } else if (rail === 'paypal') {
-        title.textContent = 'Connecting to PayPal...';
-        desc.textContent = 'Confirming your anonymous contribution...';
-      } else {
-        title.textContent = 'Processing card...';
-        desc.textContent = 'Sharing your donation with eligible students...';
+      if (slider) {
+        slider.max = Math.max(1, Math.min(10, Math.floor(amount / 100)));
+        if (Number(slider.value) > Number(slider.max)) slider.value = slider.max;
       }
 
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      const pool = amount;
+      const feeDisplay = 'Paylix tariff';
+      const total = amount;
+      const meals = Math.floor(amount / 100);
+      const mealLabel = meals > 0 ? meals + ' meal units' : 'Contribution preview';
 
-      setTimeout(() => {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-        finalizeAllocation(rail);
-      }, 1050);
+      const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+      };
+      setText('recipient-count-label', slider ? slider.value : '—');
+      setText('meal-unit-preview', mealLabel);
+      setText('sum-pool', 'KES ' + pool.toLocaleString());
+      setText('sum-fee', feeDisplay);
+      setText('sum-total', 'KES ' + total.toLocaleString());
+      setText('sum-recipients', 'Assigned after confirmation');
+      setText('sum-each', 'Under Meza allocation rules');
     }
 
-    function finalizeAllocation(rail) {
+    function executeDonation() {
+      showToast('Use the secure M-Pesa request flow connected to Paylix.');
+    }
+
+    function finalizeAllocation() {
+      throw new Error('Local demo allocation is disabled. Confirmed donations must be allocated through the server ledger.');
+    }
+
+    /*
+    function legacyFinalizeAllocation(rail) {
       const coverFee = document.getElementById('cover-fee').checked;
       const fee = Math.round(state.amount * 0.03);
       const netPool = coverFee ? state.amount : Math.max(100, state.amount - fee);
@@ -1941,9 +1909,10 @@
         `Shared <span class="text-[#111827] font-bold tabular">KES ${perComrade}</span> each with ` +
         `<span class="text-[#111827] font-bold">${selected.length} verified students</span>.`;
 
-      showToast(`Shared KES ${netPool.toLocaleString()} with ${selected.length} students`);
+      showToast('Local allocation simulation disabled.');
       renderAll();
     }
+    */
 
     function syncComradeGate() {
       document.getElementById('comrade-auth-gate').classList.toggle('hidden', state.comradeAuthenticated);
@@ -2261,19 +2230,32 @@
       renderImpactChart();
 
       const me = state.comrades.find(c => c.isCurrent);
+      if (!me) {
+        const balance = document.getElementById('comrade-balance');
+        if (balance) balance.textContent = 'KES 0.00';
+        const priority = document.getElementById('comrade-priority-total');
+        if (priority) priority.textContent = '—';
+        renderStudentActivity();
+        return;
+      }
       const p = calcPriority(me);
-      document.getElementById('comrade-handle-display').textContent = me.handle;
-      document.getElementById('comrade-campus-badge').textContent = `Verified · ${me.campus}`;
-      document.getElementById('comrade-balance').textContent = formatStudentKes(me.wallet);
-      document.getElementById('comrade-priority-total').textContent = p.total.toFixed(1);
-      document.getElementById('score-wait').textContent = `${p.wPts.toFixed(1)} / 40`;
-      document.getElementById('bar-wait').style.width = `${(p.wPts / 40) * 100}%`;
-      document.getElementById('score-need').textContent = `${p.nPts.toFixed(1)} / 25`;
-      document.getElementById('bar-need').style.width = `${(p.nPts / 25) * 100}%`;
-      document.getElementById('score-integrity').textContent = `${p.qPts.toFixed(1)} / 20`;
-      document.getElementById('bar-integrity').style.width = `${(p.qPts / 20) * 100}%`;
-      document.getElementById('score-rotation').textContent = `${p.rPts.toFixed(1)} / 15`;
-      document.getElementById('bar-rotation').style.width = `${(p.rPts / 15) * 100}%`;
+      const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+      };
+      setText('comrade-handle-display', me.handle);
+      setText('comrade-campus-badge', `${me.integrity >= 100 ? 'Verified' : 'Verification pending'} · ${me.campus}`);
+      setText('comrade-balance', formatStudentKes(me.wallet));
+      setText('comrade-priority-total', p.total.toFixed(1));
+      setText('score-wait', `${p.wPts.toFixed(1)} / 40`);
+      setText('bar-wait', '');
+      const barWait = document.getElementById('bar-wait'); if (barWait) barWait.style.width = `${(p.wPts / 40) * 100}%`;
+      setText('score-need', `${p.nPts.toFixed(1)} / 25`);
+      const barNeed = document.getElementById('bar-need'); if (barNeed) barNeed.style.width = `${(p.nPts / 25) * 100}%`;
+      setText('score-integrity', `${p.qPts.toFixed(1)} / 20`);
+      const barIntegrity = document.getElementById('bar-integrity'); if (barIntegrity) barIntegrity.style.width = `${(p.qPts / 20) * 100}%`;
+      setText('score-rotation', `${p.rPts.toFixed(1)} / 15`);
+      const barRotation = document.getElementById('bar-rotation'); if (barRotation) barRotation.style.width = `${(p.rPts / 15) * 100}%`;
 
       renderStudentActivity();
     }
@@ -2282,6 +2264,10 @@
       const container = document.getElementById('impact-chart-container');
       if (!container) return;
       const data = state.impactSeries;
+      if (!Array.isArray(data) || data.length < 2) {
+        container.textContent = 'Verified contribution history will appear here when live operations begin.';
+        return;
+      }
       const width = 820, height = 240, padX = 48, padTop = 28, padBottom = 38;
       const innerW = width - padX * 2;
       const innerH = height - padTop - padBottom;
@@ -2352,6 +2338,7 @@
 
     window.addEventListener('popstate', () => {
       window.MezaState = state;
+    window.MezaState = state;
     switchView(resolveInitialMezaRoute(), { updateHistory: false });
     });
 
