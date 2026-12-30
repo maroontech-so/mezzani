@@ -1210,8 +1210,8 @@
           <div class="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center">
             <div class="flex items-center justify-between mb-6">
               <div>
-                <h2 class="text-2xl font-extrabold text-[#111827]">Comrade Account</h2>
-                <p class="text-xs text-[#6B7280] mt-1">Sign in to your wallet or register as a new student.</p>
+                <h2 class="text-2xl font-extrabold text-[#111827]">Welcome back</h2>
+                <p class="text-xs text-[#6B7280] mt-1">Sign in to continue to your Meza student account.</p>
               </div>
               <button onclick="switchView('landing')" class="text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Home</button>
             </div>
@@ -1247,67 +1247,76 @@
 
 
                 <button onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
-                <button onclick="registerEmailAccount()" class="w-full py-3.5 bg-white border border-[#cbd1d6] text-[#344257] text-sm font-bold rounded-xl">Create email account</button>
-                <p class="text-center text-xs text-[#6B7280]">Student verification is a separate step after signing in.</p>
-                <button type="button" onclick="resendAccountVerification()" class="w-full text-xs font-bold text-[#435b75] underline underline-offset-4">Resend account email verification</button>
+                <div class="pt-2 text-center border-t border-[#e5e7eb]">
+                  <p class="text-xs text-[#6B7280]">New to Meza?</p>
+                  <button type="button" onclick="switchAuthTab('kyc')" class="mt-1 text-sm font-bold text-[#2e568f] underline underline-offset-4">Create your student account</button>
+                </div>
+                <button type="button" onclick="resendAccountVerification()" class="w-full text-xs font-bold text-[#435b75] underline underline-offset-4">Resend account verification email</button>
               </div>
 
-              <div id="login-step-otp" class="hidden space-y-4">
-                <p class="text-xs text-[#6B7280]">Use your Firebase email and password or Google account to sign in. Institutional email verification is a separate step during student registration.</p>
-                <button onclick="resetOtpStep()" class="w-full text-xs font-bold text-[#6B7280]">Back to sign in</button>
-              </div>
             </div>
 
             <!-- MULTI-STEP SIGNUP / REGISTRATION FLOW -->
             <div id="auth-flow-kyc" class="hidden space-y-5">
-              <!-- Step Progress Bar -->
-              <div id="signup-stepper" class="flex items-center justify-between gap-2">
-                <div class="flex-1 text-center">
-                  <div id="step-dot-1" class="h-1.5 rounded-full bg-[#4F46E5] transition-all"></div>
-                  <div class="text-[10px] font-bold text-[#111827] mt-1">1. Details</div>
-                </div>
-                <div class="flex-1 text-center">
-                  <div id="step-dot-2" class="h-1.5 rounded-full bg-gray-200 transition-all"></div>
-                  <div class="text-[10px] font-bold text-[#6B7280] mt-1">2. Email verification</div>
-                </div>
-                <div class="flex-1 text-center">
-                  <div id="step-dot-3" class="h-1.5 rounded-full bg-gray-200 transition-all"></div>
-                  <div class="text-[10px] font-bold text-[#6B7280] mt-1">3. KYC</div>
-                </div>
-                <div class="flex-1 text-center">
-                  <div id="step-dot-4" class="h-1.5 rounded-full bg-gray-200 transition-all"></div>
-                  <div class="text-[10px] font-bold text-[#6B7280] mt-1">4. Consent</div>
-                </div>
+              <div class="mb-2">
+                <h3 class="text-xl font-extrabold text-[#111827]">Create your student account</h3>
+                <p class="text-xs text-[#6B7280] mt-1">A few secure steps. Your details are used for student eligibility and account protection.</p>
+              </div>
+              <!-- Five-step signup progress -->
+              <div id="signup-stepper" class="grid grid-cols-5 gap-2">
+                <div class="text-center"><div id="step-dot-1" class="h-1.5 rounded-full bg-[#4F46E5] transition-all"></div><div class="text-[9px] font-bold text-[#111827] mt-1">Details</div></div>
+                <div class="text-center"><div id="step-dot-2" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Email</div></div>
+                <div class="text-center"><div id="step-dot-3" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Student ID</div></div>
+                <div class="text-center"><div id="step-dot-4" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Password</div></div>
+                <div class="text-center"><div id="step-dot-5" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Phone</div></div>
               </div>
 
               <!-- Step 1: Registration -->
               <div id="signup-step-1" class="space-y-3.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-[#6B7280] mb-1">University / College</label>
-                    <input id="kyc-institution-search" type="search" autocomplete="off" class="w-full mb-2 px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Search the official institution register" aria-label="Search institutions" />
-                    <select id="kyc-campus" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
-                      <option value="">Loading CUE institution register…</option>
-                    </select>
+                    <label for="kyc-institution-search" class="block text-xs font-bold text-[#6B7280] mb-1">University / College</label>
+                    <div class="relative">
+                      <input id="kyc-institution-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="kyc-institution-options" autocomplete="off" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Start typing your institution name…" aria-label="Search and select your institution" />
+                      <div id="kyc-institution-options" role="listbox" class="hidden absolute z-50 top-full left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-xl border border-[#d8dee6] bg-white shadow-xl"></div>
+                      <select id="kyc-campus" required tabindex="-1" aria-hidden="true" class="hidden">
+                        <option value="">Choose your institution</option>
+                      </select>
+                    </div>
                     <p id="institution-domain-note" class="mt-2 text-[11px] leading-relaxed text-[#6B7280]" aria-live="polite">Institutional email eligibility will be checked against verified institution domains.</p>
                     <p id="student-verification-readiness" class="mt-2 text-[11px] leading-relaxed text-[#7b8490]" role="status" aria-live="polite">Checking secure student-verification availability…</p>
                     <p class="mt-1 text-[10px] text-[#7b8490]">Register source: Commission for University Education, 5 November 2026. Institutions keep their official recognition category.</p>
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-[#6B7280] mb-1">Name as shown on your student record</label>
-                    <input id="kyc-declared-name" type="text" autocomplete="name" placeholder="Your registered student name" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <label for="kyc-declared-name" class="block text-xs font-bold text-[#6B7280] mb-1">Full name as shown on your student record</label>
+                    <input id="kyc-declared-name" type="text" autocomplete="name" required minlength="3" maxlength="150" placeholder="Your full registered name" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                  </div>
+                  <div>
+                    <label for="kyc-age" class="block text-xs font-bold text-[#6B7280] mb-1">Age</label>
+                    <input id="kyc-age" type="number" min="18" max="100" step="1" required inputmode="numeric" placeholder="18+" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                  </div>
+                  <div>
+                    <label for="kyc-year-of-study" class="block text-xs font-bold text-[#6B7280] mb-1">Year of study</label>
+                    <select id="kyc-year-of-study" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
+                      <option value="">Select year</option>
+                      <option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="5">Year 5</option><option value="6">Year 6</option><option value="7">Year 7</option><option value="8">Year 8</option><option value="9">Year 9</option><option value="10">Year 10</option><option value="11">Year 11</option><option value="12">Year 12</option>
+                    </select>
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-[#6B7280] mb-1">Institutional email (where published)</label>
-                    <input id="kyc-email" type="email" autocomplete="email" placeholder="Your official student email address, if available" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <label for="kyc-location" class="block text-xs font-bold text-[#6B7280] mb-1">Current location (town / county)</label>
+                    <input id="kyc-location" type="text" autocomplete="address-level2" required minlength="2" maxlength="120" placeholder="e.g. Kakamega, Kenya" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-[#6B7280] mb-1">M-Pesa Phone Number</label>
-                    <input id="kyc-phone" type="tel" placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <label for="kyc-email" class="block text-xs font-bold text-[#6B7280] mb-1">Institutional email address</label>
+                    <input id="kyc-email" type="email" autocomplete="email" required placeholder="Your official student email address" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <p class="mt-1 text-[10px] leading-relaxed text-[#7b8490]">This must use an email domain approved for your selected institution. Meza will send a one-time code to this address.</p>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="kyc-phone" class="block text-xs font-bold text-[#6B7280] mb-1">Phone number for account security and M-Pesa</label>
+                    <input id="kyc-phone" type="tel" autocomplete="tel" required placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                 </div>
-                <button type="button" id="request-institutional-otp-button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
-                <button type="button" id="manual-institution-review-button" class="hidden w-full py-3.5 rounded-xl border border-[#c7d1dc] bg-white text-xs font-bold text-[#344b62]" onclick="requestManualInstitutionReview()">Continue with manual institution review</button>
+                <button type="button" id="request-institutional-otp-button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Continue and verify institutional email</button>
               </div>
 
               <!-- Step 2: Institutional email verification -->
@@ -1315,10 +1324,10 @@
                 <div>
                   <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Six-digit verification code</label>
                   <input id="kyc-email-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-4 rounded-xl bg-[#F3F4F6] text-lg tracking-[.35em] font-bold text-center" placeholder="000000">
-                  <p class="text-xs text-[#7b8490] mt-2">The code is sent to the institutional email you entered. It expires after 10 minutes.</p>
+                  <p class="text-xs text-[#7b8490] mt-2">We sent a six-digit code to <strong id="signup-email-display" class="text-[#344b62]"></strong>. It expires after 10 minutes.</p>
                 </div>
                 <button type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify institutional email</button>
-                <button type="button" onclick="goSignupStep(1)" class="w-full py-3 text-xs font-bold text-[#6B7280]">Back to details</button>
+                <button type="button" onclick="goSignupStep(1)" class="w-full py-3 text-xs font-bold text-[#6B7280]">Back to your details</button>
               </div>
 
               <!-- Step 3: KYC -->
@@ -1348,20 +1357,45 @@
                 </div>
                 <label class="flex items-start gap-2.5 text-xs text-[#111827] font-semibold cursor-pointer">
                   <input id="kyc-consent" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
-                  <span>I have read the Meza verification privacy notice and consent to the stated document processing and retention period.</span>
+                  <span>I have read the Meza verification privacy notice and consent to the stated document processing, secure review and retention period.</span>
                 </label>
                 <label class="flex items-start gap-2.5 text-xs text-[#111827] font-semibold cursor-pointer">
                   <input id="kyc-adult" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
-                  <span>I confirm that I am 18 years of age or older. Meza's current verification pilot cannot process under-18 applicants.</span>
+                  <span>I confirm that the age I entered is accurate and that I am at least 18 years old.</span>
                 </label>
+                <div>
+                  <label for="kyc-password" class="block text-xs font-bold text-[#6B7280] mb-1">Create login password</label>
+                  <input id="kyc-password" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="At least 8 characters" />
+                </div>
+                <div>
+                  <label for="kyc-password-confirm" class="block text-xs font-bold text-[#6B7280] mb-1">Confirm password</label>
+                  <input id="kyc-password-confirm" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Enter the same password again" />
+                </div>
                 <div class="flex gap-3">
                   <button type="button" onclick="goSignupStep(3)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
-                  <button type="button" onclick="completeKycRegistration()" class="w-2/3 py-3.5 btn-mpesa text-sm">Create Account</button>
+                  <button type="button" onclick="completeKycRegistration()" class="w-2/3 py-3.5 btn-mpesa text-sm">Continue to phone verification</button>
                 </div>
               </div>
 
-              <!-- Step 5: Success Confirmation -->
-              <div id="signup-step-5" class="hidden text-center space-y-4 py-4">
+              <!-- Step 5: Firebase phone verification -->
+              <div id="signup-step-5" class="hidden space-y-4">
+                <div>
+                  <h3 class="text-lg font-extrabold text-[#111827]">Verify your phone number</h3>
+                  <p class="text-xs text-[#6B7280] mt-1">Firebase will send a one-time SMS code to <strong id="signup-phone-display"></strong>. Enter the code to finish securing your account.</p>
+                </div>
+                <div id="signup-recaptcha-container" class="flex justify-center py-2"></div>
+                <div>
+                  <label for="kyc-phone-otp" class="block text-xs font-bold text-[#6B7280] mb-1.5">Six-digit SMS code</label>
+                  <input id="kyc-phone-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-4 rounded-xl bg-[#F3F4F6] text-lg tracking-[.35em] font-bold text-center" placeholder="000000" />
+                </div>
+                <button type="button" id="confirm-signup-phone-button" onclick="confirmSignupPhoneOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify phone and finish signup</button>
+                <button type="button" onclick="resendSignupPhoneOtp()" class="w-full py-2 text-xs font-bold text-[#2e568f] underline underline-offset-4">Resend SMS code</button>
+                <button type="button" onclick="goSignupStep(4)" class="w-full py-2 text-xs font-bold text-[#6B7280]">Back to password setup</button>
+                <p id="signup-phone-status" class="text-[11px] text-[#7b8490]" role="status" aria-live="polite">Your phone is not verified until the SMS code is confirmed.</p>
+              </div>
+
+              <!-- Step 6: Success Confirmation -->
+              <div id="signup-step-6" class="hidden text-center space-y-4 py-4">
                 <div class="w-16 h-16 mx-auto rounded-full bg-green-100 text-[#16A34A] flex items-center justify-center">
                   <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
