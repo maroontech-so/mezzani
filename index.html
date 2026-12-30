@@ -45,7 +45,7 @@
     .hero-photo-bg {
       background:
         linear-gradient(115deg, rgba(14, 9, 38, 0.88) 0%, rgba(32, 18, 92, 0.72) 55%, rgba(17, 24, 39, 0.55) 100%),
-        url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
+        url('/assets/images/students.webp') center/cover no-repeat;
       color: #FFFFFF;
     }
 
@@ -705,6 +705,8 @@
     #platform-status[data-state="ready"] .preview-dot { background:#16864b; }
     #platform-status[data-state="warning"] .preview-dot { background:#b7791f; }
     #platform-status[data-state="error"] .preview-dot { background:#b42318; }
+    .hero-photo-bg { background-image:linear-gradient(115deg,rgba(14,9,38,.88) 0%,rgba(32,18,92,.72) 55%,rgba(17,24,39,.55) 100%),url('/assets/images/students.webp')!important; }
+    .aura-hero { background-image:linear-gradient(120deg,rgba(14,9,38,.65),rgba(32,18,92,.35)),url('/assets/images/students.webp')!important;background-position:center;background-size:cover; }
     #institution-domain-note[data-state="unavailable"] { color:#a16207; }
     #institution-domain-note[data-state="ready"] { color:#187847; }
     @media(max-width:720px) { .landing-hero { min-height:650px; padding:72px 22px 58px; background-position:center,center,58% center; } .landing-hero h1 { font-size:clamp(45px,12vw,64px); letter-spacing:-1.6px; } .landing-hero-meta { display:grid; grid-template-columns:1fr; gap:8px; } .donation-success { align-items:flex-start; padding-top:45px; } .donation-receipt { padding:18px 17px; } }
@@ -941,7 +943,7 @@
           <div class="landing-footer-top">
             <div>
               <div class="footer-wordmark">meza.</div>
-              <p class="footer-note">A student meal-support network being developed around privacy, fair allocation and financial accountability.</p>
+              <p class="footer-note">A Kenyan student meal-support network built around privacy, fair allocation and financial accountability.</p>
             </div>
             <div class="footer-links">
               <button onclick="switchView('home')">Home</button>
@@ -964,11 +966,11 @@
       <div class="info-page">
         <div class="info-page-kicker">About Meza</div>
         <h1 class="info-page-title" id="about-page-title">Support should reach a student without putting them on display.</h1>
-        <p class="info-page-lead">Meza is a Kenyan student meal-support network being developed to connect people who can contribute with university and college students who need help meeting the everyday cost of a meal. The work is built around three responsibilities: protect the student's dignity, explain how support is allocated and account for every shilling.</p>
+        <p class="info-page-lead">Meza connects contributors with eligible university and college students who need help meeting the everyday cost of a meal. The programme is designed to protect student dignity, document how support is allocated and account for every shilling.</p>
 
         <div class="info-image-pair">
           <figure>
-            <img src="./students%20image.jpeg" alt="Students gathered in a learning environment" loading="lazy">
+            <img src="/assets/images/students.webp" alt="Students gathered in a learning environment" width="512" height="384" loading="lazy" decoding="async">
             <figcaption>Student life is about learning, participation and belonging — not having to explain private hardship in public.</figcaption>
           </figure>
           <figure>
@@ -1090,7 +1092,7 @@
           <div class="faq-list">
             <details class="faq-item">
               <summary>What is Meza?</summary>
-              <p>Meza is a Kenyan student meal-support network being developed to connect contributors with university and college students who need help with the cost of meals. Its intended approach combines protected student verification, documented allocation rules and public financial reporting.</p>
+              <p>Meza is a Kenyan student meal-support network connecting contributors with eligible university and college students. Its operating model combines protected student verification, documented allocation rules and financial reporting based on reconciled transactions.</p>
             </details>
             <details class="faq-item">
               <summary>Can I make a real donation through this website now?</summary>
@@ -1235,11 +1237,11 @@
         <!-- AUTH GATE -->
         <div id="comrade-auth-gate" class="meza-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
           <!-- Left Visual Brand Panel -->
-          <div class="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-10 text-white" style="background: linear-gradient(160deg, rgba(14,9,38,0.88), rgba(79,70,229,0.78)), url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80') center/cover;">
+          <div class="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-10 text-white" style="background: linear-gradient(160deg, rgba(14,9,38,0.88), rgba(79,70,229,0.78)), url('/assets/images/students.webp') center/cover;">
             <div>
               <div class="text-xs font-bold uppercase tracking-wider text-white/75">For University Students</div>
               <h2 class="text-3xl font-extrabold leading-tight mt-2">Private support when you need it most.</h2>
-              <p class="text-sm text-white/80 mt-3 leading-relaxed">Sign in with your phone number or register once with your student details. Your name stays private—always.</p>
+              <p class="text-sm text-white/80 mt-3 leading-relaxed">Sign in with your Firebase email or Google account, then complete student verification. Your identity is kept private and is not displayed in public reports.</p>
             </div>
             <div class="space-y-3 text-xs text-white/85">
               <div class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Direct M-Pesa payouts (min. KES 100)</div>
@@ -1267,9 +1269,8 @@
             <div id="auth-flow-login" class="space-y-4">
               <div id="login-step-phone" class="space-y-4">
                 <!-- Sign-in method selector -->
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-login-method="email" onclick="setLoginMethod('email')" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-[#4F46E5] bg-indigo-50 text-[#4F46E5] text-xs font-bold transition">Email</button>
-                  <button type="button" disabled aria-disabled="true" title="Phone authentication is not enabled" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] text-[#A0A8B1] text-xs font-bold">Phone</button>
                   <button type="button" data-login-method="google" onclick="triggerGoogleSignIn()" class="py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -1288,10 +1289,6 @@
                   <input id="login-password" type="password" autocomplete="current-password" minlength="8" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-semibold focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="Your password" />
                 </div>
 
-                <div id="login-input-phone-wrap" class="hidden">
-                  <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Phone Number (M-Pesa)</label>
-                  <input id="login-phone" type="tel" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold tabular focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="+254 7XX XXX XXX" />
-                </div>
 
                 <button onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
                 <button onclick="registerEmailAccount()" class="w-full py-3.5 bg-white border border-[#cbd1d6] text-[#344257] text-sm font-bold rounded-xl">Create email account</button>
