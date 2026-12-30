@@ -1825,8 +1825,9 @@
           showToast('Please enter your M-Pesa phone number'); return;
         }
       }
-      if (step === 3 && !state.institutionalEmailVerified) {
-        showToast('Please verify your institutional email first'); return;
+      const manualReviewAllowed = typeof window.isManualInstitutionReviewRequested === 'function' && window.isManualInstitutionReviewRequested();
+      if (step === 3 && !state.institutionalEmailVerified && !manualReviewAllowed) {
+        showToast('Verify your institutional email or choose the manual institution-review route first'); return;
       }
       if (step === 4 && !document.getElementById('kyc-student-id').value.trim()) {
         showToast('Please enter your Student ID number'); return;
@@ -1852,36 +1853,20 @@
     }
 
     function verifyOtpLogin() {
-      state.comradeAuthenticated = true;
-      const me = state.comrades.find(c => c.isCurrent);
-      document.getElementById('nav-account-label').textContent = me.handle;
-      syncComradeGate();
-      renderAll();
-      showToast(`Signed in as ${me.handle}`);
+      showToast('Use your Firebase email and password or Google account to sign in.');
     }
 
     function completeKycRegistration() {
-      const campus = document.getElementById('kyc-campus').value;
-      if (!document.getElementById('kyc-consent').checked) {
-        showToast('Please agree to the Terms & Privacy Consent'); return;
-      }
-
-      const handle = 'c-' + Math.floor(1000 + Math.random() * 9000);
-      state.comrades.forEach(c => c.isCurrent = false);
-      state.comrades.unshift({
-        handle, campus, daysWaiting: 14, helbDelayed: true, cookingBan: false, integrity: 90, wallet: 0, isCurrent: true
-      });
-      document.getElementById('new-handle-display').textContent = handle;
-      document.getElementById('nav-account-label').textContent = handle;
-      state.signupStep = 5;
-      updateSignupStepUI();
-      showToast(`Account ${handle} created!`);
+      showToast('Secure student verification is still loading. Refresh the page and try again.');
     }
 
     function enterNewDashboard() {
-      state.comradeAuthenticated = true;
-      syncComradeGate();
-      renderAll();
+      showToast('Checking your student account and verification status…');
+      if (typeof window.enterNewDashboard === 'function' && window.enterNewDashboard !== enterNewDashboard) {
+        window.enterNewDashboard();
+      } else {
+        showToast('Secure sign-in is not ready. Refresh the page and sign in again.');
+      }
     }
 
     function logoutComrade() {
@@ -1893,20 +1878,21 @@
     }
 
     function recomputeComradeUI() {
-      const me = state.comrades.find(c => c.isCurrent);
-      me.helbDelayed = document.getElementById('flag-helb').checked;
-      me.cookingBan = document.getElementById('flag-cooking').checked;
-      renderAll();
+      showToast('Saving your student-support preferences…');
+      if (typeof window.recomputeComradeUI === 'function' && window.recomputeComradeUI !== recomputeComradeUI) {
+        window.recomputeComradeUI();
+      } else {
+        showToast('Student account services are unavailable. Refresh the page and try again.');
+      }
     }
 
     function withdrawComradeB2C() {
-      const me = state.comrades.find(c => c.isCurrent);
-      if (me.wallet < 100) { showToast('Minimum withdrawal is KES 100'); return; }
-      const amt = me.wallet;
-      me.wallet = 0;
-      state.comradeHistory.unshift({ time: 'Just now', label: 'M-Pesa Withdrawal', amount: `KES ${amt}`, status: 'Paid' });
-      showToast(`KES ${amt} sent to your M-Pesa`);
-      renderAll();
+      showToast('Submitting a secure student payout request…');
+      if (typeof window.withdrawComradeB2C === 'function' && window.withdrawComradeB2C !== withdrawComradeB2C) {
+        window.withdrawComradeB2C();
+      } else {
+        showToast('Payout services are unavailable. Refresh the page and try again.');
+      }
     }
 
 
