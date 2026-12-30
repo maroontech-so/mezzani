@@ -619,6 +619,10 @@ window.requestManualInstitutionReview = async function () {
   if (typeof window.goSignupStep === "function") window.goSignupStep(3);
 };
 
+window.isManualInstitutionReviewRequested = function () {
+  return manualInstitutionReviewRequested;
+};
+
 window.backFromStudentEvidence = function () {
   if (manualInstitutionReviewRequested) {
     manualInstitutionReviewRequested = false;
@@ -739,6 +743,24 @@ window.logoutComrade = async function () {
   const label = document.getElementById("nav-account-label");
   if (label) label.textContent = "Comrade Login";
   if (typeof window.showToast === "function") window.showToast("Signed out.");
+};
+
+window.enterNewDashboard = async function () {
+  if (!auth?.currentUser) return notify("Sign in with your Firebase account before opening your student wallet.", "error");
+  setProcessing(true, "Checking student account…", "Meza is confirming your current student-approval status with the server.");
+  try {
+    await activateUser(auth.currentUser, false);
+    if (!state()?.comradeAuthenticated) {
+      notify("Your student verification is not yet approved. The wallet remains locked until an authorised reviewer approves your application.", "warning");
+      return;
+    }
+    if (typeof window.switchView === "function") window.switchView("comrade");
+    notify("Your verified student wallet is ready.", "success");
+  } catch (error) {
+    notify(errorMessage(error), "error");
+  } finally {
+    setProcessing(false);
+  }
 };
 
 window.executeDonation = async function (rail) {
