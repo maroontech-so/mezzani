@@ -84,6 +84,15 @@ function errorMessage(error) {
   const messages = {
     PAYMENTS_DISABLED: "M-Pesa contributions are temporarily unavailable. Please try again later.",
     PAYLIX_NOT_CONFIGURED: "M-Pesa payments are not configured yet. No payment has been requested.",
+  INSTITUTION_REGISTER_INCOMPLETE: "The institution register could not be validated. Refresh the page or contact Meza support.",
+  INVALID_INSTITUTIONAL_EMAIL: "Enter a valid institutional email address.",
+  PUBLIC_EMAIL_NOT_ALLOWED: "Use the email address issued by your university or college.",
+  INSTITUTION_EMAIL_DOMAIN_NOT_ALLOWED: "This email domain is not approved for the selected institution. Check your official student email address.",
+  ACCOUNT_EMAIL_UNVERIFIED: "Verify the email address on your Meza account before requesting manual institution review.",
+  KYC_STORAGE_NOT_DURABLE: "Student document storage is not durably configured. Meza cannot accept identity documents until persistent encrypted storage is available.",
+  EMAIL_NOT_CONFIGURED: "Student email verification is not available until a verified email-sending provider is configured.",
+  EMAIL_DELIVERY_FAILED: "Meza could not deliver the verification code. Check the address or contact support.",
+  AUTH_NOT_CONFIGURED: "Account sign-in is temporarily unavailable. The administrator must complete Firebase configuration.",
     INVALID_MPESA_PHONE: "Enter a valid Kenyan Safaricom number, for example 0712 345 678.",
     RATE_LIMITED: "Too many attempts. Wait a few minutes before trying again.",
     VALIDATION_ERROR: error?.message || "Some submitted information is invalid. Check the highlighted fields.",
@@ -218,6 +227,12 @@ function setDonationButton(button, loading, text) {
   button.setAttribute("aria-busy", loading ? "true" : "false");
   if (loading) button.innerHTML = '<span class="button-spinner" aria-hidden="true"></span>' + text;
   else button.textContent = text;
+}
+
+async function hashDonationPhone(phone) {
+  const data = new TextEncoder().encode(String(phone || "").replace(/\s+/g, ""));
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function pendingDonationStore() {
@@ -664,9 +679,18 @@ window.executeDonation = async function (rail) {
   const button = document.getElementById("donation-submit");
   const log = document.getElementById("last-allocation-log");
   const pending = pendingDonationStore();
+  const amount = Math.floor(Number(state()?.amount || document.getElementById("custom-amount")?.value || 0));
+  const phone = document.getElementById("mpesa-phone")?.value.trim() || "";
+  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.", "error");
+  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.", "error");
+  if (!platformHealth?.donationsAvailable) return notify("M-Pesa collections are not available yet. The payment provider has not passed the server readiness check.", "error");
+  const phoneHash = await hashDonationPhone(phone);
+
   if (pending) {
-    const sameAmount = Math.floor(Number(document.getElementById("custom-amount")?.value || state()?.amount || 0)) === pending.amount;
-    const samePhone = String(document.getElementById("mpesa-phone")?.value || "").trim() === pending.phoneInput;
+    const sameAmount = amount === pending.amount;
+    const samePhone = pending.phoneHash
+      ? phoneHash === pending.phoneHash
+      : phone === pending.phoneInput;
     if (!sameAmount || !samePhone) {
       notify("A previous M-Pesa request is still pending for different details. Check that existing payment before starting another one.", "warning");
       const check = document.getElementById("check-donation-status");
@@ -675,18 +699,14 @@ window.executeDonation = async function (rail) {
     }
   }
 
-  const amount = Math.floor(Number(state()?.amount || document.getElementById("custom-amount")?.value || 0));
-  const phone = document.getElementById("mpesa-phone")?.value.trim() || "";
-  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.", "error");
-  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.", "error");
-  if (!platformHealth?.donationsAvailable) return notify("M-Pesa collections are not available yet. The payment provider has not passed the server readiness check.", "error");
-
-  let requestState = pending || {
-    key: crypto.randomUUID(),
-    donationId: null,
-    amount,
-    phoneInput: phone
-  };
+  let requestState = pending
+    ? { key: pending.key, donationId: pending.donationId || null, amount: pending.amount, phoneHash }
+    : {
+        key: crypto.randomUUID(),
+        donationId: null,
+        amount,
+        phoneHash
+      };
   savePendingDonation(requestState);
   pollingDonation = true;
   setDonationButton(button, true, "Requesting M-Pesa prompt…");
