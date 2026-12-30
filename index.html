@@ -271,10 +271,6 @@
     .site-header-actions .primary { background:#2e568f; border-color:#2e568f; color:#fff; }
     .site-header-actions button:hover { filter:brightness(.96); }
 
-    .preview-notice { background:#f0f2f4; border-bottom:1px solid #e2e5e8; color:#56616b; padding:9px 28px; font-size:11px; line-height:1.5; }
-    .preview-notice-inner { max-width:1192px; margin:0 auto; display:flex; align-items:center; gap:9px; }
-    .preview-dot { width:7px; height:7px; border-radius:50%; background:#c15b42; flex:none; }
-
     #view-landing { color:#20252b; }
     #view-landing > * { margin-top:0; }
     #view-landing .landing-wrap { max-width:1192px; margin:0 auto; padding:0 28px; }
@@ -361,7 +357,7 @@
     .report-row { display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center; padding:15px 0; border-bottom:1px solid #dfe3e5; }
     .report-row strong { color:#2b333b; font-size:12px; }
     .report-row span { color:#7b858e; font-size:10px; text-align:right; }
-    .preview-disclosure { margin-top:18px; padding:13px 15px; border-left:2px solid #c15b42; background:#f3f3f1; color:#616c76; font-size:10px; line-height:1.7; }
+    .payment-note { margin-top:18px; padding:13px 15px; border-left:2px solid #c15b42; background:#f3f3f1; color:#616c76; font-size:10px; line-height:1.7; }
 
     .student-invite { display:grid; grid-template-columns:1fr auto; gap:30px; align-items:center; padding:34px 0; border-top:1px solid #dfe3e5; border-bottom:1px solid #dfe3e5; }
     .student-invite h2 { max-width:680px; margin-top:12px; font-family:'Newsreader', Georgia, serif; font-size:clamp(33px,4vw,47px); line-height:1.08; letter-spacing:-1.1px; font-weight:400; }
@@ -376,7 +372,7 @@
     .footer-links button { background:none; border:0; color:#e0e5e9; font-size:11px; cursor:pointer; }
     .footer-bottom { display:flex; justify-content:space-between; gap:20px; padding-top:18px; color:#9da7af; font-size:9px; line-height:1.6; }
 
-    /* Keep the other prototype views usable without their old floating navigation. */
+    /* Shared visual primitives for the other application views. */
     .floating-nav { border-radius:6px; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 0 0 1px #dfe3e5; }
     .btn-gradient { background:#2e568f; border-radius:4px; box-shadow:none; }
     .btn-gradient:hover { box-shadow:none; background:#244575; }
@@ -395,9 +391,7 @@
       .site-header-inner { min-height:70px; gap:12px; }
       .site-nav { display:none; }
       .site-header-actions { gap:7px; }
-      .site-header-actions button { min-height:37px; padding:0 10px; font-size:10px; }
-      .preview-notice { padding:9px 18px; }
-      #view-landing .landing-wrap { padding-left:20px; padding-right:20px; }
+      .site-header-actions button { min-height:37px; padding:0 10px; font-size:10px; }#view-landing .landing-wrap { padding-left:20px; padding-right:20px; }
       .landing-hero { display:flex; flex-direction:column; align-items:stretch; padding:48px 20px 54px; gap:32px; }
       .landing-hero h1 { font-size:clamp(46px,12vw,62px); letter-spacing:-1.8px; }
       .landing-hero-copy > p { font-size:14px; }
@@ -536,7 +530,7 @@
     .student-dashboard-heading h2 { margin:7px 0 3px; color:#202a3c; font-size:25px; line-height:1.15; font-weight:700; letter-spacing:-.7px; }
     .student-dashboard-heading p { margin:0; color:#7b8490; font-size:11px; line-height:1.6; }
     .student-dashboard-heading-actions { display:flex; align-items:center; gap:10px; }
-    .student-preview-tag { padding:7px 10px; background:#e9eef5; color:#52647b; font-size:9px; font-weight:700; letter-spacing:.45px; text-transform:uppercase; }
+    .student-account-tag { padding:7px 10px; background:#e9eef5; color:#52647b; font-size:9px; font-weight:700; letter-spacing:.45px; text-transform:uppercase; }
     .student-signout { min-height:34px; padding:0 12px; border:1px solid #d6dce2; background:#fff; color:#515d69; font-size:10px; font-weight:700; cursor:pointer; }
     .student-signout:hover { border-color:#9ba9b8; color:#233b62; }
 
@@ -623,7 +617,7 @@
       .student-dashboard-heading { align-items:flex-start; }
       .student-dashboard-heading h2 { font-size:23px; }
       .student-dashboard-heading-actions { flex-direction:column-reverse; align-items:flex-end; gap:6px; }
-      .student-preview-tag { font-size:7px; padding:6px 7px; }
+      .student-account-tag { font-size:7px; padding:6px 7px; }
       .student-signout { min-height:31px; padding:0 9px; }
       .student-balance-panel { grid-template-columns:45px minmax(0,1fr); gap:12px; padding:17px 15px; }
       .student-balance-icon { width:43px; height:43px; }
@@ -958,7 +952,7 @@
           </figure>
           <figure>
             <img src="/assets/images/food.webp" alt="A shared, freshly prepared meal" loading="lazy" decoding="async">
-            <figcaption>Meal support is intended to address a practical, immediate part of campus life.</figcaption>
+            <figcaption>Meal support addresses a practical, immediate part of campus life.</figcaption>
           </figure>
         </div>
 
@@ -969,7 +963,7 @@
           </div>
           <div>
             <p>University and college students balance fees, transport, rent, learning materials and food on limited budgets. When money is short, meals can be one of the first costs to be postponed. Meza is being designed as a structured way for contributors to help with that everyday need.</p>
-            <p class="mt-4">The platform is not intended to turn students' personal circumstances into fundraising stories. Eligibility information belongs in a protected verification process; public communication should focus on the programme, its rules and its aggregate results.</p>
+            <p class="mt-4">The platform does not turn students' personal circumstances into fundraising stories. Eligibility information belongs in a protected verification process; public communication should focus on the programme, its rules and its aggregate results.</p>
           </div>
         </section>
 
@@ -1093,7 +1087,7 @@
             </details>
             <details class="faq-item">
               <summary>Can I pay by card or PayPal?</summary>
-              <p>Meza's integrated contribution checkout currently uses M-Pesa Express. Other payment methods are not offered as active options.</p>
+              <p>Meza's integrated contribution checkout uses M-Pesa Express. Other payment methods are not offered as active options.</p>
             </details>
           </div>
         </div>
@@ -1111,7 +1105,7 @@
             <span class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5]">Make a contribution</span>
             <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#111827] mt-1">Support a student's meal</h2>
             <p class="text-sm text-[#6B7280] mt-1">Choose an amount and approve the M-Pesa request on your Safaricom phone.</p>
-            <div class="preview-disclosure mt-4"><strong>Secure M-Pesa checkout.</strong> Your contribution enters the shared meal-support fund only after Paylix verifies the M-Pesa transaction. Student allocations are recorded separately.</div>
+            <div class="payment-note mt-4"><strong>Secure M-Pesa checkout.</strong> Your contribution enters the shared meal-support fund only after Paylix verifies the M-Pesa transaction. Student allocations are recorded separately.</div>
           </div>
           <button onclick="switchView('landing')" class="self-start sm:self-auto text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Back to Overview</button>
         </div>
@@ -1386,7 +1380,7 @@
               <p>Your meal-support balance and account activity.</p>
             </div>
             <div class="student-dashboard-heading-actions">
-              <span class="student-preview-tag">PRIVATE ACCOUNT</span>
+              <span class="student-account-tag">PRIVATE ACCOUNT</span>
               <button type="button" onclick="logoutComrade()" class="student-signout">Sign out</button>
             </div>
           </div>
@@ -1411,7 +1405,7 @@
             </div>
             <div class="student-balance-action">
               <span>Available balance</span>
-              <button type="button" onclick="withdrawComradeB2C()">
+              <button id="btn-student-payout" type="button" onclick="withdrawComradeB2C()">
                 Withdraw to M-Pesa <span aria-hidden="true">↗</span>
               </button>
               <small>Minimum withdrawal: KES 10</small>
@@ -1485,7 +1479,7 @@
               <div class="student-panel-heading">
                 <div>
                   <h3 id="student-situation-heading">Your current situation</h3>
-                  <p>Optional information used in the proposed priority model.</p>
+                  <p>Information used in your support-priority assessment.</p>
                 </div>
               </div>
               <div class="student-setting-row">
@@ -1509,7 +1503,7 @@
               <div class="student-panel-heading student-priority-heading">
                 <div>
                   <h3 id="student-priority-heading">Fair priority score</h3>
-                  <p>How the proposed model assesses support priority.</p>
+                  <p>How Meza assesses support priority.</p>
                 </div>
                 <div id="comrade-priority-total" class="student-priority-total">—</div>
               </div>
@@ -1852,20 +1846,11 @@
     }
 
     function recomputeComradeUI() {
-      const me = state.comrades.find(c => c.isCurrent);
-      me.helbDelayed = document.getElementById('flag-helb').checked;
-      me.cookingBan = document.getElementById('flag-cooking').checked;
-      renderAll();
+      showToast('Student preferences are being connected. Please try again shortly.', 'info');
     }
 
     function withdrawComradeB2C() {
-      const me = state.comrades.find(c => c.isCurrent);
-      if (me.wallet < 100) { showToast('Minimum withdrawal is KES 100'); return; }
-      const amt = me.wallet;
-      me.wallet = 0;
-      state.comradeHistory.unshift({ time: 'Just now', label: 'M-Pesa Withdrawal', amount: `KES ${amt}`, status: 'Paid' });
-      showToast(`KES ${amt} sent to your M-Pesa`);
-      renderAll();
+      showToast('The secure payout service is loading. Please try again.', 'info');
     }
 
 
