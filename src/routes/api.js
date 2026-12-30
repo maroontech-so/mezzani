@@ -739,6 +739,79 @@ router.get("/donations/:id", async (req, res) => {
   res.json(publicDonation(result.rows[0]));
 });
 
+router.post("/feedback", async (req, res) => {
+  const body = z.object({
+    category: z.enum(["general","contribution","student","institution","feedback","privacy"]),
+    name: z.string().trim().max(100).optional().default(""),
+    email: z.union([z.string().trim().email().max(254), z.literal("")]).optional().default(""),
+    message: z.string().trim().min(10).max(3000),
+    page: z.string().trim().max(120).optional().default("/")
+  }).parse(req.body);
+
+  const id = crypto.randomUUID();
+  const reference = "MZ-FB-" + id.replace(/-/g,"").slice(0,10).toUpperCase();
+  const payload = {
+    category: body.category,
+    name: body.name || null,
+    email: body.email || null,
+    message: body.message,
+    page: body.page || "/"
+  };
+  await query(
+    "INSERT INTO feedback_submissions(id,public_reference,payload_ciphertext) VALUES($1,$2,$3)",
+    [id, reference, encryptPII(JSON.stringify(payload))]
+  );
+  res.status(201).json({ received: true, reference });
+});
+
+router.get("/admin/feedback", requireAuth, requireAdmin, async (req, res) => {
+  const status = String(req.query.status || "all");
+  const allowed = new Set(["all","new","in_review","resolved","closed"]);
+  if (!allowed.has(status)) return res.status(400).json({ error: "INVALID_FEEDBACK_STATUS", message: "Choose a valid feedback status." });
+  const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
+  const result = await query(
+    "SELECT id,public_reference,payload_ciphertext,status,admin_note_ciphertext,submitted_by_firebase_uid,created_at,updated_at FROM feedback_submissions WHERE ($1='all' OR status=$1) ORDER BY created_at DESC LIMIT $2",
+    [status, limit]
+  );
+  const items = result.rows.map((row) => {
+    let payload = {};
+    let adminNote = null;
+    try { payload = JSON.parse(decryptPII(row.payload_ciphertext) || "{}"); }
+    catch { payload = { message: "[This encrypted feedback record could not be opened. Check the encryption key and audit the record.]" }; }
+    try { adminNote = row.admin_note_ciphertext ? decryptPII(row.admin_note_ciphertext) : null; }
+    catch { adminNote = "[Unable to decrypt admin note]"; }
+    return {
+      id: row.id,
+      reference: row.public_reference,
+      category: payload.category || "general",
+      name: payload.name || null,
+      email: payload.email || null,
+      message: payload.message || "",
+      page: payload.page || "/",
+      status: row.status,
+      adminNote,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    };
+  });
+  res.json({ feedback: items });
+});
+
+router.patch("/admin/feedback/:id", requireAuth, requireAdmin, async (req, res) => {
+  const body = z.object({
+    status: z.enum(["new","in_review","resolved","closed"]),
+    adminNote: z.string().trim().max(1000).optional().default("")
+  }).parse(req.body);
+  const adminNote = body.adminNote ? encryptPII(body.adminNote) : null;
+  const result = await query(
+    "UPDATE feedback_submissions SET status=$1,admin_note_ciphertext=$2,updated_at=NOW() WHERE id=$3 RETURNING id,public_reference,status,updated_at",
+    [body.status, adminNote, req.params.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "FEEDBACK_NOT_FOUND", message: "Feedback record not found." });
+  await audit(req, "feedback.updated", "feedback", req.params.id, { status: body.status });
+  res.json({ updated: true, reference: result.rows[0].public_reference, status: result.rows[0].status });
+});
+
 router.get("/admin/verifications", requireAuth, requireAdmin, async (req, res) => {
   res.json({ reviews: await listVerificationReviews() });
 });
