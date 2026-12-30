@@ -21,9 +21,30 @@ if (initialized) {
   provider.setCustomParameters({ prompt: "select_account" });
 }
 
-function notify(message) {
-  if (typeof window.showToast === "function") window.showToast(message);
-  else console.info("[Meza]", message);
+function notify(message, type = "info") {
+  if (typeof window.showToast === "function") window.showToast(message, type);
+  else console[type === "error" ? "error" : "info"]("[Meza]", message);
+}
+
+async function withButtonLoading(button, label, task) {
+  if (typeof task !== "function") return;
+  if (!button) return task();
+  if (button.dataset.loading === "true") return;
+  const original = button.innerHTML;
+  button.dataset.loading = "true";
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.innerHTML = '<span class="meza-inline-spinner" aria-hidden="true"></span><span>' +
+    String(label).replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]) +
+    '</span>';
+  try {
+    return await task();
+  } finally {
+    button.innerHTML = original;
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    delete button.dataset.loading;
+  }
 }
 
 function state() {
@@ -54,15 +75,61 @@ async function api(path, options = {}) {
 }
 
 function institutionCode() {
-  const value = document.getElementById("kyc-campus")?.value || "";
-  const mapping = {
-    "UON-MAIN": "uon",
-    "KU-MAIN": "ku",
-    "MKU-PKL": "mku",
-    "TUK-CBD": "tuk",
-    "JKUAT-MAIN": "jkuat"
-  };
-  return mapping[value] || value.toLowerCase();
+  return String(document.getElementById("kyc-campus")?.value || "").trim().toLowerCase();
+}
+
+async function loadInstitutions() {
+  const input = document.getElementById("kyc-campus-search");
+  const select = document.getElementById("kyc-campus");
+  const datalist = document.getElementById("kyc-campus-options");
+  const feedback = document.getElementById("kyc-campus-feedback");
+  if (!input || !select || !datalist) return;
+
+  input.disabled = true;
+  if (feedback) feedback.textContent = "Loading recognised universities…";
+
+  try {
+    const data = await api("/public/institutions");
+    const institutions = Array.isArray(data.institutions) ? data.institutions : [];
+    if (!institutions.length) throw new Error("The university directory is currently unavailable.");
+
+    const byName = new Map();
+    const options = document.createDocumentFragment();
+    const selectOptions = document.createDocumentFragment();
+    selectOptions.append(new Option("Select a university", ""));
+    for (const institution of institutions) {
+      const code = String(institution.code || "").trim().toLowerCase();
+      const name = String(institution.name || "").trim();
+      if (!code || !name) continue;
+      const canonical = name.toLocaleLowerCase("en-KE");
+      byName.set(canonical, { code, name });
+      options.append(new Option(name));
+      selectOptions.append(new Option(name, code));
+    }
+    datalist.replaceChildren(options);
+    select.replaceChildren(selectOptions);
+
+    const syncSelection = () => {
+      const typed = input.value.trim().toLocaleLowerCase("en-KE");
+      const selected = byName.get(typed);
+      select.value = selected?.code || "";
+      input.setCustomValidity(selected ? "" : "Choose a university from the recognised list.");
+      if (feedback) {
+        feedback.textContent = selected
+          ? selected.name + " selected."
+          : (typed ? "Choose an exact match from the recognised university list." : institutions.length + " CUE-chartered universities available.");
+      }
+    };
+
+    input.addEventListener("input", syncSelection);
+    input.addEventListener("change", syncSelection);
+    input.disabled = false;
+    syncSelection();
+  } catch (error) {
+    input.disabled = true;
+    if (feedback) feedback.textContent = "The university directory could not be loaded. Refresh the page or try again.";
+    notify(error.message || "Unable to load the university directory.", "error");
+  }
 }
 
 function formatKes(amount) {
@@ -160,7 +227,7 @@ async function activateUser(user, navigate = true) {
 
     if (verified) {
       await loadStudentOverview();
-      notify("Signed in. Your student account is verified.");
+      notify("Signed in. Your student account is verified.", "success");
     } else {
       if (typeof window.switchAuthTab === "function") window.switchAuthTab("kyc");
       if (profile.verificationStatus === "pending_manual_review" || profile.verificationStatus === "document_submitted") {
@@ -177,7 +244,7 @@ async function activateUser(user, navigate = true) {
       notify("Signed in. Complete or check your student verification.");
     }
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 }
 
@@ -220,15 +287,15 @@ async function emailRegister() {
   try {
     const result = await createUserWithEmailAndPassword(auth, email, password);
     await activateUser(result.user, true);
-    notify("Account created. Continue with student verification.");
+    notify("Account created. Continue with student verification.", "success");
   } catch (error) {
     notify(error.message);
   }
 }
 
-window.triggerGoogleSignIn = googleSignIn;
-window.sendOtp = emailSignIn;
-window.registerEmailAccount = emailRegister;
+window.triggerGoogleSignIn = () => withButtonLoading(document.getElementById("btn-login-google"), "Connecting to Google…", googleSignIn);
+window.sendOtp = () => withButtonLoading(document.getElementById("btn-login-email"), "Signing in…", emailSignIn);
+window.registerEmailAccount = () => withButtonLoading(document.getElementById("btn-register-email"), "Creating account…", emailRegister);
 
 window.syncComradeGate = function () {
   updateDashboardGate();
@@ -277,7 +344,7 @@ window.confirmInstitutionalOtp = async function () {
     institutionalEmailVerified = true;
     const s = state();
     if (s) s.institutionalEmailVerified = true;
-    notify("Institutional email verified.");
+    notify("Institutional email verified.", "success");
     if (typeof window.goSignupStep === "function") window.goSignupStep(3);
   } catch (error) {
     notify(error.message);
@@ -318,7 +385,7 @@ window.completeKycRegistration = async function () {
       : "Your document has been received for private review. Meza will update your verification status when a reviewer makes a decision.";
     const handle = document.getElementById("new-handle-display");
     if (handle) handle.textContent = currentProfile?.user?.handle || auth.currentUser.uid.slice(0, 6);
-    notify(result.status === "approved" ? "Student verification approved." : "Verification submitted for review.");
+    notify(result.status === "approved" ? "Student verification approved." : "Verification submitted for review.", "success");
     await activateUser(auth.currentUser, false);
   } catch (error) {
     notify(error.message);
@@ -364,16 +431,48 @@ window.logoutComrade = async function () {
   if (typeof window.showToast === "function") window.showToast("Signed out.");
 };
 
+function showDonationSuccess(amount, receipt) {
+  const overlay = document.getElementById("donation-success-overlay");
+  const amountNode = document.getElementById("donation-success-amount");
+  const receiptNode = document.getElementById("donation-success-receipt");
+  if (amountNode) amountNode.textContent = formatKes(amount);
+  if (receiptNode) receiptNode.textContent = receipt ? "M-Pesa receipt: " + receipt : "Your payment has been confirmed by the payment provider.";
+  if (!overlay) {
+    notify("Your donation has been confirmed. Thank you for supporting students.", "success");
+    return;
+  }
+  overlay.hidden = false;
+  overlay.setAttribute("aria-hidden", "false");
+  document.body.classList.add("donation-success-open");
+  window.setTimeout(() => document.getElementById("donation-success-close")?.focus(), 250);
+  loadPublicSummary().catch(() => {});
+}
+
+window.closeDonationSuccess = function () {
+  const overlay = document.getElementById("donation-success-overlay");
+  if (!overlay) return;
+  overlay.hidden = true;
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("donation-success-open");
+};
+
 window.executeDonation = async function (rail) {
-  if (rail && rail !== "mpesa") return notify("Only M-Pesa STK Push is currently connected. Card and PayPal are not activated.");
+  if (rail && rail !== "mpesa") return notify("Select M-Pesa to make a contribution.", "error");
   const s = state();
   const amount = Math.floor(Number(s?.amount || document.getElementById("custom-amount")?.value || 0));
   const phone = document.getElementById("mpesa-phone")?.value.trim();
   if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.");
   if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.");
 
-  const button = document.querySelector("#panel-mpesa button[onclick*='executeDonation']");
-  if (button) { button.disabled = true; button.textContent = "Requesting M-Pesa prompt…"; }
+  const button = document.getElementById("btn-donation-submit") || document.querySelector("#panel-mpesa button[onclick*='executeDonation']");
+  if (button?.dataset.loading === "true") return;
+  const originalButton = button?.innerHTML;
+  if (button) {
+    button.dataset.loading = "true";
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.innerHTML = '<span class="meza-inline-spinner" aria-hidden="true"></span><span>Connecting to M-Pesa…</span>';
+  }
   const log = document.getElementById("last-allocation-log");
   if (log) log.textContent = "Connecting securely to Paylix. No money is recorded until M-Pesa confirms the payment.";
   try {
@@ -382,33 +481,47 @@ window.executeDonation = async function (rail) {
       body: JSON.stringify({ amount, phone, allocationPreference: s?.mode === "weighted_random" ? "weighted_random" : "equal_pool" })
     });
     if (log) log.textContent = "M-Pesa prompt requested. Check your phone and enter your PIN. Donation status: " + (result.status || "pending") + ".";
-    notify("M-Pesa prompt requested. Approve it on your phone.");
+    notify("M-Pesa prompt requested. Approve it on your phone.", "success");
+    if (log) log.textContent = "M-Pesa prompt sent. Approve the request on your phone. We will show confirmation only after Paylix verifies the payment.";
     pollingDonation = true;
+    let finalStatus = "pending";
     for (let attempt = 0; attempt < 24 && pollingDonation; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
       const status = await api("/donations/" + encodeURIComponent(result.donation));
-      if (status.status === "completed") {
-        if (log) log.textContent = "Payment confirmed by Paylix. Receipt: " + (status.receipt || "confirmation recorded") + ". Thank you for supporting Meza.";
-        notify("Donation confirmed. Thank you.");
+      finalStatus = String(status.status || "pending").toLowerCase();
+      if (finalStatus === "completed") {
+        const receipt = status.receipt || status.mpesaReceipt || status.receiptNumber || "";
+        if (log) log.textContent = "Payment confirmed by Paylix. Receipt: " + (receipt || "confirmation recorded") + ". Thank you for supporting Meza.";
+        showDonationSuccess(amount, receipt);
         break;
       }
-      if (["failed","cancelled","reversed"].includes(status.status)) {
-        if (log) log.textContent = "The donation status is " + status.status + ". No student allocation was created.";
-        notify("Payment " + status.status + ".");
+      if (["failed","cancelled","reversed"].includes(finalStatus)) {
+        if (log) log.textContent = "The payment was " + finalStatus + ". No donation credit was recorded.";
+        notify("Payment " + finalStatus + ". No donation was recorded.", "error");
         break;
       }
-      if (log) log.textContent = "Waiting for Paylix confirmation. Current status: " + status.status + ".";
+      if (log) log.textContent = "Waiting for provider confirmation. Current payment status: " + finalStatus + ".";
+    }
+    if (finalStatus !== "completed" && !["failed","cancelled","reversed"].includes(finalStatus)) {
+      if (log) log.textContent = "Your payment is still awaiting provider confirmation. Do not send another payment for the same request. Check this donation again later.";
+      notify("Your payment is still pending confirmation. Do not repeat the payment yet.", "info");
     }
   } catch (error) {
     if (log) log.textContent = "Payment request could not be completed: " + error.message;
     notify(error.message);
   } finally {
     pollingDonation = false;
-    if (button) { button.disabled = false; button.textContent = "Request M-Pesa prompt"; }
+    if (button) {
+      button.innerHTML = originalButton;
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      delete button.dataset.loading;
+    }
   }
 };
 
 loadPublicSummary();
+loadInstitutions();
 if (auth) {
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
