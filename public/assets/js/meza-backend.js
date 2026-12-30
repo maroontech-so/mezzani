@@ -389,7 +389,7 @@ window.completeKycRegistration = async function () {
   const declaredName = document.getElementById("kyc-declared-name")?.value.trim() || currentProfile?.user?.displayName || auth.currentUser.displayName || "";
   if (!institution) return notify("Choose a recognised university from the list.", "error");
   if (!registrationNumber || !declaredName || !file || !phone) return notify("Provide your full name, registration number, M-Pesa number and one student proof image.", "error");
-  if (!/^image\\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return notify("Upload a JPG, PNG or WebP student document no larger than 5 MB.", "error");
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return notify("Upload a JPG, PNG or WebP student document no larger than 5 MB.", "error");
 
   const body = new FormData();
   body.set("institution_code", institution);
