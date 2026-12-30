@@ -1204,7 +1204,9 @@
   {
     "code": "iuk",
     "name": "Islamic University of Kenya",
-    "domains": [],
+    "domains": [
+      "iuk.ac.ke"
+    ],
     "aliases": [
       "islamic university of kenya",
       "iuk"
@@ -1215,7 +1217,7 @@
     "verificationValidityMonths": 6,
     "kind": "private_chartered",
     "recognitionStatus": "chartered",
-    "officialWebsite": null,
+    "officialWebsite": "https://iuk.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1278,7 +1280,11 @@
   {
     "code": "amref",
     "name": "Amref International University",
-    "domains": [],
+    "domains": [
+      "amref.ac.ke",
+      "mcampus.amref.ac.ke",
+      "amref.org"
+    ],
     "aliases": [
       "amref international university",
       "amref"
@@ -1289,7 +1295,7 @@
     "verificationValidityMonths": 6,
     "kind": "private_chartered",
     "recognitionStatus": "chartered",
-    "officialWebsite": null,
+    "officialWebsite": "https://amref.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1314,7 +1320,9 @@
   {
     "code": "ndu",
     "name": "National Defence University-Kenya",
-    "domains": [],
+    "domains": [
+      "ndu.ac.ke"
+    ],
     "aliases": [
       "national defence university-kenya",
       "ndu"
@@ -1325,7 +1333,7 @@
     "verificationValidityMonths": 6,
     "kind": "specialized_public",
     "recognitionStatus": "specialized_degree_awarding",
-    "officialWebsite": null,
+    "officialWebsite": "https://ndu.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1350,7 +1358,9 @@
   {
     "code": "niru",
     "name": "National Intelligence Research University",
-    "domains": [],
+    "domains": [
+      "niru.ac.ke"
+    ],
     "aliases": [
       "national intelligence research university",
       "niru"
@@ -1361,13 +1371,15 @@
     "verificationValidityMonths": 6,
     "kind": "specialized_public",
     "recognitionStatus": "specialized_degree_awarding",
-    "officialWebsite": null,
+    "officialWebsite": "https://niru.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
     "code": "kaist",
     "name": "Kenya Advanced Institute of Science and Technology",
-    "domains": [],
+    "domains": [
+      "kenya-aist.ac.ke"
+    ],
     "aliases": [
       "kenya advanced institute of science and technology",
       "kaist"
@@ -1378,7 +1390,7 @@
     "verificationValidityMonths": 6,
     "kind": "specialized_public",
     "recognitionStatus": "specialized_degree_awarding",
-    "officialWebsite": null,
+    "officialWebsite": "https://kenya-aist.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1477,7 +1489,9 @@
   {
     "code": "kabarnet",
     "name": "Kabarnet University College",
-    "domains": [],
+    "domains": [
+      "unika.ac.ke"
+    ],
     "aliases": [
       "kabarnet university college",
       "kabarnet"
@@ -1488,13 +1502,15 @@
     "verificationValidityMonths": 6,
     "kind": "public_constituent_college",
     "recognitionStatus": "constituent_college",
-    "officialWebsite": null,
+    "officialWebsite": "https://unika.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
     "code": "makueni",
     "name": "Makueni University College",
-    "domains": [],
+    "domains": [
+      "muco.ac.ke"
+    ],
     "aliases": [
       "makueni university college",
       "makueni"
@@ -1505,7 +1521,7 @@
     "verificationValidityMonths": 6,
     "kind": "public_constituent_college",
     "recognitionStatus": "constituent_college",
-    "officialWebsite": null,
+    "officialWebsite": "https://www.muco.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1528,7 +1544,9 @@
   {
     "code": "hekima",
     "name": "Hekima University College",
-    "domains": [],
+    "domains": [
+      "hekima.ac.ke"
+    ],
     "aliases": [
       "hekima university college",
       "hekima"
@@ -1539,7 +1557,7 @@
     "verificationValidityMonths": 6,
     "kind": "private_constituent_college",
     "recognitionStatus": "constituent_college",
-    "officialWebsite": null,
+    "officialWebsite": "https://hekima.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1583,7 +1601,9 @@
   {
     "code": "ciu",
     "name": "Consolata International University",
-    "domains": [],
+    "domains": [
+      "ciu.ac.ke"
+    ],
     "aliases": [
       "consolata international university",
       "ciu"
@@ -1594,13 +1614,15 @@
     "verificationValidityMonths": 6,
     "kind": "letter_of_interim_authority",
     "recognitionStatus": "interim_authority",
-    "officialWebsite": null,
+    "officialWebsite": "https://ciu.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
     "code": "ogu",
     "name": "Outspan Global University",
-    "domains": [],
+    "domains": [
+      "ogu.ac.ke"
+    ],
     "aliases": [
       "outspan global university",
       "ogu"
@@ -1611,13 +1633,15 @@
     "verificationValidityMonths": 6,
     "kind": "letter_of_interim_authority",
     "recognitionStatus": "interim_authority",
-    "officialWebsite": null,
+    "officialWebsite": "https://ogu.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
     "code": "atu",
     "name": "The African Talent University",
-    "domains": [],
+    "domains": [
+      "tatu.ac.ke"
+    ],
     "aliases": [
       "the african talent university",
       "atu"
@@ -1628,7 +1652,7 @@
     "verificationValidityMonths": 6,
     "kind": "letter_of_interim_authority",
     "recognitionStatus": "interim_authority",
-    "officialWebsite": null,
+    "officialWebsite": "https://www.tatu.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   },
   {
@@ -1651,7 +1675,9 @@
   {
     "code": "kamagambo",
     "name": "Kamagambo University",
-    "domains": [],
+    "domains": [
+      "kamagambo.ac.ke"
+    ],
     "aliases": [
       "kamagambo university",
       "kamagambo"
@@ -1662,7 +1688,7 @@
     "verificationValidityMonths": 6,
     "kind": "letter_of_interim_authority",
     "recognitionStatus": "interim_authority",
-    "officialWebsite": null,
+    "officialWebsite": "https://kamagambo.ac.ke",
     "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
   }
 ]
