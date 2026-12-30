@@ -4,8 +4,14 @@ import {
   createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-const configResponse = await fetch("/api/config", { cache: "no-store" });
-const configData = await configResponse.json().catch(() => ({}));
+let configData = {};
+try {
+  const configResponse = await fetch("/api/config", { cache: "no-store" });
+  if (!configResponse.ok) throw new Error("Service configuration is unavailable.");
+  configData = await configResponse.json();
+} catch (error) {
+  console.error("Meza configuration could not be loaded:", error.message);
+}
 const firebaseConfig = configData.firebase || {};
 let auth = null;
 let provider = null;
@@ -21,9 +27,9 @@ if (initialized) {
   provider.setCustomParameters({ prompt: "select_account" });
 }
 
-function notify(message) {
-  if (typeof window.showToast === "function") window.showToast(message);
-  else console.info("[Meza]", message);
+function notify(message, type = "info") {
+  if (typeof window.showToast === "function") window.showToast(message, type);
+  else console.warn("[Meza]", message);
 }
 
 function state() {
@@ -39,30 +45,279 @@ function updateDashboardGate() {
 }
 
 async function api(path, options = {}) {
+  const controller = new AbortController();
+  const timeoutMs = Number(options.timeoutMs || 15000);
   const headers = new Headers(options.headers || {});
   if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (auth?.currentUser) headers.set("Authorization", "Bearer " + await auth.currentUser.getIdToken());
-  const response = await fetch("/api" + path, { ...options, headers });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(payload.message || "The request could not be completed.");
-    error.status = response.status;
-    error.code = payload.error;
+  const { timeoutMs: ignoredTimeout, ...fetchOptions } = options;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch("/api" + path, {
+      ...fetchOptions,
+      headers,
+      signal: controller.signal,
+      cache: fetchOptions.method && fetchOptions.method !== "GET" ? fetchOptions.cache : (fetchOptions.cache || "no-store")
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(payload.message || "The request could not be completed.");
+      error.status = response.status;
+      error.code = payload.error || "REQUEST_FAILED";
+      throw error;
+    }
+    return payload;
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw Object.assign(new Error("The server took too long to respond. Check the existing request before trying again."), { code: "REQUEST_TIMEOUT", status: 408 });
+    }
+    if (error instanceof TypeError) {
+      throw Object.assign(new Error("A network connection could not be established. Check your connection and retry the same request."), { code: "NETWORK_UNAVAILABLE", status: 0 });
+    }
     throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-  return payload;
+}
+
+function errorMessage(error) {
+  const messages = {
+    PAYMENTS_DISABLED: "M-Pesa contributions are temporarily unavailable. Please try again later.",
+    PAYLIX_NOT_CONFIGURED: "M-Pesa payments are not configured yet. No payment has been requested.",
+    INVALID_MPESA_PHONE: "Enter a valid Kenyan Safaricom number, for example 0712 345 678.",
+    RATE_LIMITED: "Too many attempts. Wait a few minutes before trying again.",
+    VALIDATION_ERROR: error?.message || "Some submitted information is invalid. Check the highlighted fields.",
+    IDEMPOTENCY_CONFLICT: "This payment reference is already linked to different details. Check the pending payment before starting another one.",
+    REQUEST_TIMEOUT: "The server response timed out. Check the same payment again; do not submit a second payment.",
+    NETWORK_UNAVAILABLE: "The network connection failed. Your request may still be processing. Check the same payment before trying again.",
+    INTERNAL_ERROR: "Meza could not complete the request due to a server error. No success has been assumed."
+  };
+  if (error?.code && messages[error.code]) return messages[error.code];
+  if (error?.status === 401) return "Your sign-in session has expired. Sign in again and retry.";
+  if (error?.status === 403) return "Your account is not authorised to perform this action.";
+  if (error?.status === 404) return "The requested record could not be found.";
+  if (error?.status === 429) return messages.RATE_LIMITED;
+  return error?.message || "An unexpected error occurred. Please try again.";
 }
 
 function institutionCode() {
-  const value = document.getElementById("kyc-campus")?.value || "";
-  const mapping = {
-    "UON-MAIN": "uon",
-    "KU-MAIN": "ku",
-    "MKU-PKL": "mku",
-    "TUK-CBD": "tuk",
-    "JKUAT-MAIN": "jkuat"
+  return document.getElementById("kyc-campus")?.value || "";
+}
+
+const institutionState = { items: [], loaded: false, failed: false };
+
+const institutionLabels = {
+  public_chartered: "Public chartered universities",
+  private_chartered: "Private chartered universities",
+  specialized_public: "Specialized degree-awarding institutions",
+  public_constituent_college: "Public constituent colleges",
+  private_constituent_college: "Private constituent colleges",
+  letter_of_interim_authority: "Institutions with interim authority"
+};
+
+async function loadInstitutionRegister() {
+  const select = document.getElementById("kyc-campus");
+  const search = document.getElementById("kyc-institution-search");
+  const note = document.getElementById("institution-domain-note");
+  if (!select) return;
+  const setNote = (message, stateName = "") => {
+    if (!note) return;
+    note.textContent = message;
+    if (stateName) note.dataset.state = stateName;
+    else delete note.dataset.state;
   };
-  return mapping[value] || value.toLowerCase();
+  const render = (filter = "") => {
+    const needle = String(filter || "").trim().toLowerCase();
+    const prior = select.value;
+    const visible = institutionState.items.filter((item) =>
+      !needle || [item.name, item.code, item.kind, item.recognition_status].some((value) => String(value || "").toLowerCase().includes(needle))
+    );
+    const groups = new Map();
+    visible.forEach((item) => {
+      if (!groups.has(item.kind)) groups.set(item.kind, []);
+      groups.get(item.kind).push(item);
+    });
+    select.replaceChildren(new Option(visible.length ? "Choose your institution" : "No matching institutions", ""));
+    groups.forEach((items, kind) => {
+      const group = document.createElement("optgroup");
+      group.label = institutionLabels[kind] || "Other recognised institutions";
+      items.forEach((item) => {
+        const option = new Option(item.name, item.code);
+        option.dataset.emailEnabled = item.institutional_email_enabled ? "true" : "false";
+        option.dataset.recognition = item.recognition_status || "";
+        group.appendChild(option);
+      });
+      select.appendChild(group);
+    });
+    if (prior && visible.some((item) => item.code === prior)) select.value = prior;
+    updateInstitutionDomainNote();
+  };
+  try {
+    const result = await api("/institutions", { timeoutMs: 15000 });
+    if (!Array.isArray(result.institutions) || result.institutions.length < 50) {
+      throw Object.assign(new Error("The official institution register is incomplete."), { code: "INSTITUTION_REGISTER_INCOMPLETE" });
+    }
+    institutionState.items = result.institutions;
+    institutionState.loaded = true;
+    institutionState.failed = false;
+    render(search?.value || "");
+    if (search && !search.dataset.bound) {
+      search.addEventListener("input", () => render(search.value));
+      search.dataset.bound = "true";
+    }
+    select.addEventListener("change", updateInstitutionDomainNote);
+    setNote("Choose your institution. Institutional email verification is enabled only where a verified institution domain is on file.", "ready");
+  } catch (error) {
+    institutionState.failed = true;
+    select.replaceChildren(new Option("Institution register unavailable — retry page", ""));
+    setNote("The institution register could not be loaded. Refresh the page before submitting student verification.", "unavailable");
+    notify(errorMessage(error), "error");
+  }
+}
+
+function updateInstitutionDomainNote() {
+  const select = document.getElementById("kyc-campus");
+  const note = document.getElementById("institution-domain-note");
+  if (!select || !note) return;
+  const option = select.selectedOptions?.[0];
+  if (!option || !option.value) {
+    note.textContent = "Select your institution to check whether institutional email verification is supported.";
+    delete note.dataset.state;
+    return;
+  }
+  if (option.dataset.emailEnabled === "true") {
+    note.textContent = "Institutional email verification is available for the institution's verified email domain.";
+    note.dataset.state = "ready";
+  } else {
+    note.textContent = "An official email domain is not yet verified for this institution. Online institutional email verification cannot proceed; contact Meza support for an alternative review route.";
+    note.dataset.state = "unavailable";
+  }
+}
+
+function setProcessing(active, title = "", description = "", reference = "") {
+  const modal = document.getElementById("proc-modal");
+  if (!modal) return;
+  const titleEl = document.getElementById("proc-title");
+  const descEl = document.getElementById("proc-desc");
+  const refEl = document.getElementById("proc-reference");
+  if (titleEl && title) titleEl.textContent = title;
+  if (descEl && description) descEl.textContent = description;
+  if (refEl) refEl.textContent = reference ? "Meza reference: " + reference : "";
+  modal.classList.toggle("hidden", !active);
+  modal.classList.toggle("flex", Boolean(active));
+  document.body.classList.toggle("overflow-hidden", Boolean(active));
+}
+
+function setDonationButton(button, loading, text) {
+  if (!button) return;
+  button.disabled = Boolean(loading);
+  button.setAttribute("aria-busy", loading ? "true" : "false");
+  if (loading) button.innerHTML = '<span class="button-spinner" aria-hidden="true"></span>' + text;
+  else button.textContent = text;
+}
+
+function pendingDonationStore() {
+  try {
+    const raw = sessionStorage.getItem("meza.pendingDonation");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePendingDonation(value) {
+  try { sessionStorage.setItem("meza.pendingDonation", JSON.stringify(value)); }
+  catch { /* Session storage may be unavailable; the current page still tracks the request. */ }
+}
+
+function clearPendingDonation() {
+  try { sessionStorage.removeItem("meza.pendingDonation"); }
+  catch { /* Nothing else is required. */ }
+  const checkButton = document.getElementById("check-donation-status");
+  if (checkButton) checkButton.classList.add("hidden");
+}
+
+function showDonationSuccess(receipt) {
+  const setText = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = String(value ?? "—");
+  };
+  setText("receipt-amount", formatKes(receipt.amount));
+  setText("receipt-reference", receipt.externalReference || receipt.id || "—");
+  setText("receipt-mpesa", receipt.receipt || "Provider confirmed; M-Pesa receipt unavailable");
+  setText("receipt-transaction", receipt.providerTransactionId || "—");
+  setText("receipt-date", receipt.completedAt ? new Date(receipt.completedAt).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : new Date().toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }));
+  const panel = document.getElementById("donation-success");
+  if (panel) {
+    panel.classList.remove("hidden");
+    document.body.classList.add("overflow-hidden");
+  }
+  notify("Your M-Pesa contribution has been confirmed. Thank you.", "success");
+}
+
+window.printDonationReceipt = function () { window.print(); };
+window.dismissDonationSuccess = function () {
+  document.getElementById("donation-success")?.classList.add("hidden");
+  document.body.classList.remove("overflow-hidden");
+  if (typeof window.switchView === "function") window.switchView("home");
+};
+
+async function checkDonationStatus(donationId, timeoutCount = 24) {
+  if (!donationId) return null;
+  for (let attempt = 0; attempt < timeoutCount; attempt += 1) {
+    let status;
+    try {
+      status = await api("/donations/" + encodeURIComponent(donationId), { timeoutMs: 10000 });
+    } catch (error) {
+      if (attempt === timeoutCount - 1) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      continue;
+    }
+    if (status.status === "completed") {
+      clearPendingDonation();
+      showDonationSuccess(status);
+      const log = document.getElementById("last-allocation-log");
+      if (log) log.textContent = "Payment confirmed by Paylix. Receipt: " + (status.receipt || status.providerTransactionId || "confirmed") + ". Thank you for supporting Meza.";
+      return status;
+    }
+    if (["failed", "cancelled", "reversed"].includes(status.status)) {
+      clearPendingDonation();
+      notify(status.status === "reversed" ? "This payment was reversed by the provider. It has not been counted as a successful contribution." : "This M-Pesa request was " + status.status + ". No student allocation was created.", "error");
+      const log = document.getElementById("last-allocation-log");
+      if (log) log.textContent = status.providerMessage || ("Payment status: " + status.status + ".");
+      return status;
+    }
+    const description = status.status === "pending_review"
+      ? "Paylix has placed this payment under review. Meza is waiting for the provider's final confirmation."
+      : "Waiting for Paylix to confirm the payment. Do not initiate a second payment.";
+    const log = document.getElementById("last-allocation-log");
+    if (log) log.textContent = description + " Current status: " + status.status + ".";
+    if (attempt < timeoutCount - 1) await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  const checkButton = document.getElementById("check-donation-status");
+  if (checkButton) checkButton.classList.remove("hidden");
+  notify("Your payment is still awaiting provider confirmation. Check this same payment again; do not submit a new donation.", "warning");
+  return null;
+}
+
+window.checkLastDonationStatus = async function () {
+  const pending = pendingDonationStore();
+  if (!pending?.donationId) {
+    notify("There is no saved payment reference to check.", "warning");
+    return;
+  }
+  setProcessing(true, "Checking your payment…", "Checking the existing Paylix transaction. No new M-Pesa request will be sent.", pending.donationId);
+  try {
+    await checkDonationStatus(pending.donationId, 1);
+  } catch (error) {
+    notify(errorMessage(error), "error");
+  } finally {
+    setProcessing(false);
+  }
+}
+
+function institutionCode() {
+  return document.getElementById("kyc-campus")?.value || "";
 }
 
 function formatKes(amount) {
@@ -365,49 +620,152 @@ window.logoutComrade = async function () {
 };
 
 window.executeDonation = async function (rail) {
-  if (rail && rail !== "mpesa") return notify("Only M-Pesa STK Push is currently connected. Card and PayPal are not activated.");
-  const s = state();
-  const amount = Math.floor(Number(s?.amount || document.getElementById("custom-amount")?.value || 0));
-  const phone = document.getElementById("mpesa-phone")?.value.trim();
-  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.");
-  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.");
-
-  const button = document.querySelector("#panel-mpesa button[onclick*='executeDonation']");
-  if (button) { button.disabled = true; button.textContent = "Requesting M-Pesa prompt…"; }
+  if (rail && rail !== "mpesa") return notify("Only M-Pesa STK Push is available for this checkout.", "warning");
+  if (pollingDonation) return;
+  const button = document.getElementById("donation-submit");
   const log = document.getElementById("last-allocation-log");
-  if (log) log.textContent = "Connecting securely to Paylix. No money is recorded until M-Pesa confirms the payment.";
+  const pending = pendingDonationStore();
+  if (pending) {
+    const sameAmount = Math.floor(Number(document.getElementById("custom-amount")?.value || state()?.amount || 0)) === pending.amount;
+    const samePhone = String(document.getElementById("mpesa-phone")?.value || "").trim() === pending.phoneInput;
+    if (!sameAmount || !samePhone) {
+      notify("A previous M-Pesa request is still pending for different details. Check that existing payment before starting another one.", "warning");
+      const check = document.getElementById("check-donation-status");
+      if (check) check.classList.remove("hidden");
+      return;
+    }
+  }
+
+  const amount = Math.floor(Number(state()?.amount || document.getElementById("custom-amount")?.value || 0));
+  const phone = document.getElementById("mpesa-phone")?.value.trim() || "";
+  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.", "error");
+  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.", "error");
+  if (!platformHealth?.donationsAvailable) return notify("M-Pesa collections are not available yet. The payment provider has not passed the server readiness check.", "error");
+
+  let requestState = pending || {
+    key: crypto.randomUUID(),
+    donationId: null,
+    amount,
+    phoneInput: phone
+  };
+  savePendingDonation(requestState);
+  pollingDonation = true;
+  setDonationButton(button, true, "Requesting M-Pesa prompt…");
+  setProcessing(true, requestState.donationId ? "Checking payment status…" : "Sending M-Pesa prompt…",
+    "Meza is communicating with Paylix. No contribution is recorded until the provider confirms it.",
+    requestState.donationId || requestState.key);
+  if (log) log.textContent = "Securely submitting your M-Pesa request. Approve only the exact amount shown on your phone.";
+
   try {
     const result = await api("/donations/stk", {
       method: "POST",
-      body: JSON.stringify({ amount, phone, allocationPreference: s?.mode === "weighted_random" ? "weighted_random" : "equal_pool" })
+      timeoutMs: 30000,
+      body: JSON.stringify({
+        amount,
+        phone,
+        idempotencyKey: requestState.key,
+        allocationPreference: state()?.mode === "weighted_random" ? "weighted_random" : "equal_pool"
+      })
     });
-    if (log) log.textContent = "M-Pesa prompt requested. Check your phone and enter your PIN. Donation status: " + (result.status || "pending") + ".";
-    notify("M-Pesa prompt requested. Approve it on your phone.");
-    pollingDonation = true;
-    for (let attempt = 0; attempt < 24 && pollingDonation; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
-      const status = await api("/donations/" + encodeURIComponent(result.donation));
-      if (status.status === "completed") {
-        if (log) log.textContent = "Payment confirmed by Paylix. Receipt: " + (status.receipt || "confirmation recorded") + ". Thank you for supporting Meza.";
-        notify("Donation confirmed. Thank you.");
-        break;
-      }
-      if (["failed","cancelled","reversed"].includes(status.status)) {
-        if (log) log.textContent = "The donation status is " + status.status + ". No student allocation was created.";
-        notify("Payment " + status.status + ".");
-        break;
-      }
-      if (log) log.textContent = "Waiting for Paylix confirmation. Current status: " + status.status + ".";
-    }
+    requestState.donationId = result.donation || requestState.donationId;
+    savePendingDonation(requestState);
+    const checkButton = document.getElementById("check-donation-status");
+    if (checkButton) checkButton.classList.remove("hidden");
+    if (log) log.textContent = result.message || "M-Pesa request submitted. Approve the prompt on your phone.";
+    setProcessing(true, "M-Pesa request submitted", "Check your phone and approve the exact amount using your M-Pesa PIN. Meza will wait for Paylix's signed confirmation.", result.donation);
+    notify("M-Pesa prompt requested. Approve it on your phone.", "success");
+    await checkDonationStatus(result.donation, 24);
   } catch (error) {
-    if (log) log.textContent = "Payment request could not be completed: " + error.message;
-    notify(error.message);
+    if (log) log.textContent = errorMessage(error);
+    notify(errorMessage(error), error.status >= 400 && error.status < 500 ? "warning" : "error");
+    if (requestState.donationId || ["REQUEST_TIMEOUT", "NETWORK_UNAVAILABLE"].includes(error.code)) {
+      savePendingDonation(requestState);
+      const checkButton = document.getElementById("check-donation-status");
+      if (checkButton) checkButton.classList.remove("hidden");
+    } else if (error.code !== "INTERNAL_ERROR") {
+      // Preserve the idempotency key so a safe retry cannot create a second STK request.
+      savePendingDonation(requestState);
+    }
   } finally {
     pollingDonation = false;
-    if (button) { button.disabled = false; button.textContent = "Request M-Pesa prompt"; }
+    setProcessing(false);
+    if (!pendingDonationStore()) setDonationButton(button, false, "Request M-Pesa prompt");
+    else setDonationButton(button, false, "Check existing payment");
   }
 };
 
+let platformHealth = null;
+
+async function loadPlatformHealth() {
+  const banner = document.getElementById("platform-status");
+  const bannerText = document.getElementById("platform-status-text");
+  const paymentNote = document.getElementById("donation-payment-status");
+  const paymentButton = document.getElementById("donation-submit");
+  try {
+    platformHealth = await api("/health", { timeoutMs: 12000 });
+    const paymentsReady = Boolean(platformHealth.donationsAvailable);
+    if (banner) banner.dataset.state = paymentsReady ? "ready" : "warning";
+    if (bannerText) bannerText.textContent = paymentsReady
+      ? "M-Pesa collection service is connected. Transactions are recorded only after Paylix confirmation."
+      : "M-Pesa collection is not yet available. Checkout will remain disabled until the provider and security checks are complete.";
+    if (paymentNote) paymentNote.textContent = paymentsReady
+      ? "M-Pesa STK Push is available. Your contribution enters the meal-support fund only after Paylix's signed callback confirms payment."
+      : "M-Pesa is not ready on this server. No payment request can be submitted until Paylix and server-side security configuration are complete.";
+    if (paymentButton) {
+      paymentButton.disabled = !paymentsReady;
+      paymentButton.title = paymentsReady ? "Request a secure M-Pesa STK prompt" : "M-Pesa collection is not configured";
+    }
+  } catch (error) {
+    platformHealth = { donationsAvailable: false };
+    if (banner) banner.dataset.state = "error";
+    if (bannerText) bannerText.textContent = "Meza could not verify service readiness. Payment checkout is disabled.";
+    if (paymentNote) paymentNote.textContent = "Service status could not be checked. Refresh the page before attempting a payment.";
+    if (paymentButton) paymentButton.disabled = true;
+  }
+}
+
+async function submitFeedback(event) {
+  event.preventDefault();
+  const form = document.getElementById("meza-feedback-form");
+  const button = document.getElementById("feedback-submit");
+  const status = document.getElementById("feedback-status");
+  const category = document.getElementById("feedback-category")?.value;
+  const name = document.getElementById("feedback-name")?.value.trim();
+  const email = document.getElementById("feedback-email")?.value.trim();
+  const message = document.getElementById("feedback-message")?.value.trim();
+  if (!message || message.length < 10) return notify("Please enter a message of at least 10 characters.", "error");
+  if (button) { button.disabled = true; button.textContent = "Sending message…"; }
+  if (status) status.textContent = "Sending securely…";
+  try {
+    const result = await api("/feedback", {
+      method: "POST",
+      body: JSON.stringify({ category, name, email, message, page: window.location.pathname })
+    });
+    form.reset();
+    if (status) status.textContent = "Your message has been received. Reference: " + result.reference;
+    notify("Thank you. Your message has been received.", "success");
+  } catch (error) {
+    if (status) status.textContent = errorMessage(error);
+    notify(errorMessage(error), "error");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Send message ↗"; }
+  }
+}
+
+document.getElementById("meza-feedback-form")?.addEventListener("submit", submitFeedback);
+document.getElementById("kyc-institution-search")?.addEventListener("input", () => {
+  if (institutionState.loaded) loadInstitutionRegister();
+});
+
+loadInstitutionRegister();
+loadPlatformHealth();
+const savedDonation = pendingDonationStore();
+if (savedDonation?.donationId) {
+  const checkButton = document.getElementById("check-donation-status");
+  const paymentButton = document.getElementById("donation-submit");
+  if (checkButton) checkButton.classList.remove("hidden");
+  if (paymentButton) setDonationButton(paymentButton, false, "Check existing payment");
+}
 loadPublicSummary();
 if (auth) {
   onAuthStateChanged(auth, async (user) => {
