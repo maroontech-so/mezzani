@@ -5,7 +5,7 @@ import express from "express";
 import multer from "multer";
 import { z } from "zod";
 import { query, withTransaction } from "../db/index.js";
-import { requireAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
+import { requireAuth, optionalAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
 import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, normalizeInstitutionalEmail, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
 import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
 import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
@@ -349,7 +349,7 @@ router.get("/institutions", async (req, res) => {
 });
 
 
-router.post("/signup/institutional-email/request-otp", async (req, res) => {
+router.post("/signup/institutional-email/request-otp", optionalAuth, async (req, res) => {
   const body = z.object({
     institutionalEmail: z.string().trim().email().max(254),
     institutionCode: z.string().trim().min(2).max(80),
@@ -363,14 +363,14 @@ router.post("/signup/institutional-email/request-otp", async (req, res) => {
   if (!institution) return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution from the official Meza register." });
   const normalized = normalizeInstitutionalEmail(body.institutionalEmail, institution);
   const result = await sendStudentSignupOtp(
-    { ...body, institutionalEmail: normalized.normalized },
+    { ...body, institutionalEmail: normalized.normalized, firebaseUid: req.firebaseUser?.uid || null },
     institution,
     { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, "signup-ip:" + (req.ip || "")) }
   );
   res.status(202).json(result);
 });
 
-router.post("/signup/institutional-email/confirm-otp", async (req, res) => {
+router.post("/signup/institutional-email/confirm-otp", optionalAuth, async (req, res) => {
   const body = z.object({
     signupToken: z.string().min(40).max(160),
     otp: z.string().regex(/^\\d{6}$/)
