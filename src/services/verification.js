@@ -170,12 +170,22 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   if (!isSupportedImage(file.buffer)) throw Object.assign(new Error("Only genuine JPEG, PNG or WebP images are accepted."), { status: 400 });
   if (String(input.consent_accepted) !== "true") throw Object.assign(new Error("You must accept the document-processing privacy notice before uploading."), { status: 400 });
   if (String(input.is_adult) !== "true") throw Object.assign(new Error("Applicants under 18 cannot be processed until Meza has a verified guardian-consent workflow."), { status: 403 });
-  if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before submitting student evidence."), { status: 409 });
-  if (String(user.institution_code) !== String(input.institution_code)) throw Object.assign(new Error("The institution must match the verified institutional email."), { status: 400 });
   if (!["student_id","portal_header"].includes(input.document_type)) throw Object.assign(new Error("Choose a supported document type."), { status: 400 });
 
   const institution = await getInstitution(input.institution_code);
   if (!institution) throw Object.assign(new Error("The selected institution is not recognised."), { status: 400 });
+  const manualReview = String(input.manual_email_review) === "true";
+  if (manualReview) {
+    if ((institution.domains || []).length > 0) {
+      throw Object.assign(new Error("This institution has a verified email domain. Complete institutional email verification instead."), { status: 403 });
+    }
+    if (user.institutional_email_verified_at && String(user.institution_code) !== String(input.institution_code)) {
+      throw Object.assign(new Error("Your existing verified institution does not match this application."), { status: 409 });
+    }
+  } else {
+    if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before submitting student evidence."), { status: 409 });
+    if (String(user.institution_code) !== String(input.institution_code)) throw Object.assign(new Error("The institution must match the verified institutional email."), { status: 400 });
+  }
   const registrationNumber = String(input.registration_number || "").trim();
   const declaredName = String(input.declared_name || user.display_name || "").trim();
   if (registrationNumber.length < 4 || registrationNumber.length > 80) throw Object.assign(new Error("Enter a valid registration number."), { status: 400 });
@@ -215,7 +225,8 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   const encryptedDocument = encryptPII(processed.toString("base64"));
   await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
 
-  const autoApprove = process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const autoApprove = !manualReview && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const verificationMethod = manualReview ? "manual_institution_review" : "institutional_email_otp";
   const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
   const verifiedUntil = new Date();
   verifiedUntil.setMonth(verifiedUntil.getMonth() + Math.max(1, Math.min(12, validityMonths)));
@@ -225,8 +236,8 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   try {
     requestId = await withTransaction(async (client) => {
       const inserted = await client.query(
-        "INSERT INTO verification_requests(user_id,institution_code,identity_fingerprint,declared_name,document_type,status,ocr_outcome,ocr_confidence,ocr_reason_codes,consent_policy_version,consent_accepted_at,is_adult,verified_until,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW(),TRUE,$11,CASE WHEN $6='approved' THEN NOW() ELSE NULL END) RETURNING id",
-        [user.id, institution.code, fingerprint, declaredName, input.document_type, status, ocrOutcome.outcome, ocrOutcome.confidence, JSON.stringify(ocrOutcome.reasons), input.consent_version || "meza-privacy-v1", autoApprove ? verifiedUntil : null]
+        "INSERT INTO verification_requests(user_id,institution_code,identity_fingerprint,declared_name,document_type,verification_method,status,ocr_outcome,ocr_confidence,ocr_reason_codes,consent_policy_version,consent_accepted_at,is_adult,verified_until,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),TRUE,$12,CASE WHEN $7='approved' THEN NOW() ELSE NULL END) RETURNING id",
+        [user.id, institution.code, fingerprint, declaredName, input.document_type, verificationMethod, status, ocrOutcome.outcome, ocrOutcome.confidence, JSON.stringify(ocrOutcome.reasons), input.consent_version || "meza-privacy-v1", autoApprove ? verifiedUntil : null]
       );
       const id = inserted.rows[0].id;
       await client.query(
@@ -258,6 +269,7 @@ export async function submitStudentVerification(user, input, file, requestMeta =
     ocrOutcome: ocrOutcome.outcome,
     confidence: ocrOutcome.confidence,
     reasons: ocrOutcome.reasons,
+    verificationMethod,
     verifiedUntil: autoApprove ? verifiedUntil.toISOString() : null
   };
 }
