@@ -874,7 +874,7 @@
           <div>
             <div class="landing-kicker">For students</div>
             <h2 id="student-invite-heading">You should be able to ask for support without being put on display.</h2>
-            <p>Meza is being designed for university and college students who need help with a meal. Registration, eligibility checks and support status are intended to remain private.</p>
+            <p>Meza supports university and college students who need help with a meal. Registration, eligibility checks and support status remain private.</p>
           </div>
           <button onclick="switchView('comrade')" class="landing-button">Student access <span aria-hidden="true">↗</span></button>
         </div>
@@ -1060,7 +1060,7 @@
             </details>
             <details class="faq-item">
               <summary>How will Meza protect students' identities?</summary>
-              <p>Meza is being designed to keep student identity and verification evidence out of public pages and donor-facing reports. Authorised staff will have access only where needed for eligibility, support administration and accountability. The privacy notice and retention rules will be available before real applications are collected.</p>
+              <p>Meza keeps student identity and verification evidence out of public pages and donor-facing reports. Authorised staff receive access only where needed for eligibility, support administration and accountability. Students see the retention period and privacy notice before submitting evidence.</p>
             </details>
             <details class="faq-item">
               <summary>How will contributions be allocated?</summary>
@@ -1290,6 +1290,7 @@
                       <option value="">Loading CUE institution register…</option>
                     </select>
                     <p id="institution-domain-note" class="mt-2 text-[11px] leading-relaxed text-[#6B7280]" aria-live="polite">Institutional email eligibility will be checked against verified institution domains.</p>
+                    <p id="student-verification-readiness" class="mt-2 text-[11px] leading-relaxed text-[#7b8490]" role="status" aria-live="polite">Checking secure student-verification availability…</p>
                     <p class="mt-1 text-[10px] text-[#7b8490]">Register source: Commission for University Education, 5 November 2026. Institutions keep their official recognition category.</p>
                   </div>
                   <div class="sm:col-span-2">
@@ -1305,7 +1306,7 @@
                     <input id="kyc-phone" type="tel" placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                 </div>
-                <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
+                <button type="button" id="request-institutional-otp-button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
                 <button type="button" id="manual-institution-review-button" class="hidden w-full py-3.5 rounded-xl border border-[#c7d1dc] bg-white text-xs font-bold text-[#344b62]" onclick="requestManualInstitutionReview()">Continue with manual institution review</button>
               </div>
 
@@ -2092,7 +2093,7 @@
       if (!container) return;
       const data = state.impactSeries;
       if (!Array.isArray(data) || data.length < 2) {
-        container.textContent = 'Verified contribution history will appear here when live operations begin.';
+        container.textContent = 'No confirmed contribution history is available for this reporting period.'
         return;
       }
       const width = 820, height = 240, padX = 48, padTop = 28, padBottom = 38;
