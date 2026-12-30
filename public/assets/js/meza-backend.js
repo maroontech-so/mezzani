@@ -1,0 +1,373 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const configResponse = await fetch("/api/config", { cache: "no-store" });
+const configData = await configResponse.json().catch(() => ({}));
+const firebaseConfig = configData.firebase || {};
+let auth = null;
+let provider = null;
+let currentProfile = null;
+let institutionalEmailVerified = false;
+let pollingDonation = false;
+
+const initialized = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
+if (initialized) {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+}
+
+function notify(message) {
+  if (typeof window.showToast === "function") window.showToast(message);
+  else console.info("[Meza]", message);
+}
+
+function state() {
+  return window.MezaState || null;
+}
+
+function updateDashboardGate() {
+  const s = state();
+  const gate = document.getElementById("comrade-auth-gate");
+  const dashboard = document.getElementById("comrade-dashboard");
+  if (gate) gate.classList.toggle("hidden", Boolean(s?.comradeAuthenticated));
+  if (dashboard) dashboard.classList.toggle("hidden", !s?.comradeAuthenticated);
+}
+
+async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  if (auth?.currentUser) headers.set("Authorization", "Bearer " + await auth.currentUser.getIdToken());
+  const response = await fetch("/api" + path, { ...options, headers });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(payload.message || "The request could not be completed.");
+    error.status = response.status;
+    error.code = payload.error;
+    throw error;
+  }
+  return payload;
+}
+
+function institutionCode() {
+  const value = document.getElementById("kyc-campus")?.value || "";
+  const mapping = {
+    "UON-MAIN": "uon",
+    "KU-MAIN": "ku",
+    "MKU-PKL": "mku",
+    "TUK-CBD": "tuk",
+    "JKUAT-MAIN": "jkuat"
+  };
+  return mapping[value] || value.toLowerCase();
+}
+
+function formatKes(amount) {
+  return "KES " + Number(amount || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function loadStudentOverview() {
+  if (!auth?.currentUser) return null;
+  const data = await api("/student/overview");
+  const s = state();
+  if (!s) return data;
+
+  const user = data.user || {};
+  const wallet = data.wallet || {};
+  const daysWaiting = currentProfile?.supportRequestedAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(currentProfile.supportRequestedAt).getTime()) / 86400000))
+    : 1;
+
+  s.comrades = [{
+    handle: user.handle || currentProfile?.handle || "student",
+    campus: user.institutionCode || "Pending verification",
+    daysWaiting,
+    helbDelayed: Boolean(user.helbDelayed),
+    cookingBan: Boolean(user.cookingRestricted),
+    integrity: user.status === "approved" ? 100 : 0,
+    wallet: Number(wallet.balanceKes || 0),
+    isCurrent: true
+  }];
+
+  s.comradeHistory = (data.transactions || []).map((item) => ({
+    time: new Date(item.date).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }),
+    label: item.label,
+    amount: String(item.amount).startsWith("-") ? "KES " + String(item.amount).slice(1) : "+KES " + String(item.amount).replace(/^+/, ""),
+    status: item.status
+  }));
+
+  const handle = user.handle || currentProfile?.handle || "student";
+  const navLabel = document.getElementById("nav-account-label");
+  if (navLabel) navLabel.textContent = handle;
+  const campus = document.getElementById("comrade-campus-badge");
+  if (campus) campus.textContent = (user.status === "approved" ? "Verified · " : "Verification · ") + (user.institutionCode || "Pending review");
+  const balance = document.getElementById("comrade-balance");
+  if (balance) balance.textContent = formatKes(wallet.balanceKes);
+  const priority = document.getElementById("comrade-priority-total");
+  if (priority) priority.textContent = Number(data.priority?.total || 0).toFixed(1);
+  const helb = document.getElementById("flag-helb");
+  const cooking = document.getElementById("flag-cooking");
+  if (helb) helb.checked = Boolean(user.helbDelayed);
+  if (cooking) cooking.checked = Boolean(user.cookingRestricted);
+
+  if (typeof window.renderAll === "function") window.renderAll();
+  return data;
+}
+
+async function activateUser(user, navigate = true) {
+  try {
+    currentProfile = await api("/me");
+    const s = state();
+    if (s) s.comradeAuthenticated = true;
+    updateDashboardGate();
+    const navLabel = document.getElementById("nav-account-label");
+    if (navLabel) navLabel.textContent = currentProfile.user?.handle || "My account";
+    await loadStudentOverview().catch((error) => {
+      if (error.status !== 403) notify(error.message);
+    });
+    if (navigate && typeof window.switchView === "function") window.switchView("comrade");
+    notify("Signed in successfully.");
+  } catch (error) {
+    notify(error.message);
+  }
+}
+
+async function googleSignIn() {
+  if (!auth || !provider) {
+    notify("Firebase is not configured. Add the Firebase web configuration in Render.");
+    return;
+  }
+  try {
+    const result = await signInWithPopup(auth, provider);
+    await activateUser(result.user, true);
+  } catch (error) {
+    console.error("Google sign-in failed:", error);
+    notify(error.code === "auth/unauthorized-domain"
+      ? "Add this Render hostname to Firebase Authentication's authorised domains."
+      : error.message || "Google sign-in failed.");
+  }
+}
+
+async function emailSignIn() {
+  if (!auth) return notify("Firebase is not configured.");
+  const email = document.getElementById("login-email")?.value.trim();
+  const password = document.getElementById("login-password")?.value || "";
+  if (!email || password.length < 6) return notify("Enter your email and password (at least 6 characters).");
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    await activateUser(result.user, true);
+  } catch (error) {
+    notify(error.code === "auth/invalid-credential"
+      ? "Email or password is incorrect. Use Google sign-in or create an email account."
+      : error.message);
+  }
+}
+
+async function emailRegister() {
+  if (!auth) return notify("Firebase is not configured.");
+  const email = document.getElementById("login-email")?.value.trim();
+  const password = document.getElementById("login-password")?.value || "";
+  if (!email || password.length < 8) return notify("Enter your email and a password of at least 8 characters.");
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    await activateUser(result.user, true);
+    notify("Account created. Continue with student verification.");
+  } catch (error) {
+    notify(error.message);
+  }
+}
+
+window.triggerGoogleSignIn = googleSignIn;
+window.sendOtp = emailSignIn;
+window.registerEmailAccount = emailRegister;
+
+window.syncComradeGate = function () {
+  updateDashboardGate();
+  if (auth?.currentUser && state()?.comradeAuthenticated) {
+    loadStudentOverview().catch((error) => notify(error.message));
+  }
+};
+
+window.verifyOtpLogin = function () {
+  notify("The demonstration OTP has been removed. Sign in using Google or your Firebase email/password account.");
+};
+
+window.resetOtpStep = function () {
+  document.getElementById("login-step-phone")?.classList.remove("hidden");
+  document.getElementById("login-step-otp")?.classList.add("hidden");
+};
+
+window.requestInstitutionalOtp = async function () {
+  if (!auth?.currentUser) return notify("Sign in with Google or email before starting student verification.");
+  const email = document.getElementById("kyc-email")?.value.trim();
+  const code = institutionCode();
+  if (!email) return notify("Enter your institutional email address.");
+  try {
+    const result = await api("/verification/email/request-otp", {
+      method: "POST",
+      body: JSON.stringify({ institutionalEmail: email, institutionCode: code })
+    });
+    notify("Verification code sent to " + result.email + ".");
+    const s = state();
+    if (typeof window.goSignupStep === "function") window.goSignupStep(2);
+  } catch (error) {
+    notify(error.message);
+  }
+};
+
+window.confirmInstitutionalOtp = async function () {
+  if (!auth?.currentUser) return notify("Sign in before verifying your institution email.");
+  const email = document.getElementById("kyc-email")?.value.trim();
+  const otp = document.getElementById("kyc-email-otp")?.value.trim();
+  if (!/^d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
+  try {
+    await api("/verification/email/confirm-otp", {
+      method: "POST",
+      body: JSON.stringify({ institutionalEmail: email, institutionCode: institutionCode(), otp })
+    });
+    institutionalEmailVerified = true;
+    const s = state();
+    if (s) s.biometricsVerified = true;
+    notify("Institutional email verified.");
+    if (typeof window.goSignupStep === "function") window.goSignupStep(3);
+  } catch (error) {
+    notify(error.message);
+  }
+};
+
+window.completeKycRegistration = async function () {
+  if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.");
+  if (!institutionalEmailVerified && !state()?.biometricsVerified) return notify("Verify your institutional email first.");
+  if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.");
+  if (!document.getElementById("kyc-adult")?.checked) return notify("Meza's current verification pilot is limited to applicants aged 18 and above.");
+  const registrationNumber = document.getElementById("kyc-student-id")?.value.trim();
+  const file = document.getElementById("kyc-document")?.files?.[0];
+  const phone = document.getElementById("kyc-phone")?.value.trim();
+  if (!registrationNumber || !file || !phone) return notify("Provide your registration number, M-Pesa number and one student proof image.");
+
+  const body = new FormData();
+  body.set("institution_code", institutionCode());
+  body.set("registration_number", registrationNumber);
+  body.set("declared_name", document.getElementById("kyc-declared-name")?.value.trim() || currentProfile?.user?.displayName || auth.currentUser.displayName || "");
+  body.set("document_type", "student_id");
+  body.set("consent_accepted", "true");
+  body.set("consent_version", "meza-privacy-v1");
+  body.set("is_adult", "true");
+  body.set("phone", phone);
+  body.set("document", file);
+
+  try {
+    const result = await api("/student/verification/submit", { method: "POST", body });
+    const s = state();
+    if (s) s.signupStep = 5;
+    if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
+    const headline = document.querySelector("#signup-step-5 h3");
+    const paragraph = document.querySelector("#signup-step-5 p");
+    if (headline) headline.textContent = result.status === "approved" ? "Student verification approved" : "Verification submitted";
+    if (paragraph) paragraph.textContent = result.status === "approved"
+      ? "Your student status has been verified. Your private student handle is shown below."
+      : "Your document has been received for private review. Meza will update your verification status when a reviewer makes a decision.";
+    const handle = document.getElementById("new-handle-display");
+    if (handle) handle.textContent = currentProfile?.user?.handle || auth.currentUser.uid.slice(0, 6);
+    notify(result.status === "approved" ? "Student verification approved." : "Verification submitted for review.");
+    await activateUser(auth.currentUser, false);
+  } catch (error) {
+    notify(error.message);
+  }
+};
+
+window.recomputeComradeUI = async function () {
+  const helb = Boolean(document.getElementById("flag-helb")?.checked);
+  const cooking = Boolean(document.getElementById("flag-cooking")?.checked);
+  try {
+    await api("/student/preferences", {
+      method: "PATCH",
+      body: JSON.stringify({ helbDelayed: helb, cookingRestricted: cooking })
+    });
+    await loadStudentOverview();
+  } catch (error) {
+    notify(error.message);
+  }
+};
+
+window.withdrawComradeB2C = async function () {
+  if (!auth?.currentUser) return notify("Sign in to request a student payout.");
+  try {
+    const overview = await loadStudentOverview();
+    const amount = Math.floor(Number(overview?.wallet?.balanceKes || 0));
+    if (amount < 10) return notify("Your available balance is below the Paylix M-Pesa payout minimum of KES 10.");
+    const result = await api("/student/payouts", { method: "POST", body: JSON.stringify({ amount }) });
+    notify(result.message || "Payout request submitted. Waiting for Paylix confirmation.");
+    await loadStudentOverview();
+  } catch (error) {
+    notify(error.message);
+  }
+};
+
+window.logoutComrade = async function () {
+  if (auth) await signOut(auth).catch(() => {});
+  const s = state();
+  if (s) s.comradeAuthenticated = false;
+  currentProfile = null;
+  updateDashboardGate();
+  const label = document.getElementById("nav-account-label");
+  if (label) label.textContent = "Comrade Login";
+  if (typeof window.showToast === "function") window.showToast("Signed out.");
+};
+
+window.executeDonation = async function (rail) {
+  if (rail && rail !== "mpesa") return notify("Only M-Pesa STK Push is currently connected. Card and PayPal are not activated.");
+  const s = state();
+  const amount = Math.floor(Number(s?.amount || document.getElementById("custom-amount")?.value || 0));
+  const phone = document.getElementById("mpesa-phone")?.value.trim();
+  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.");
+  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.");
+
+  const button = document.querySelector("#panel-mpesa button[onclick*='executeDonation']");
+  if (button) { button.disabled = true; button.textContent = "Requesting M-Pesa prompt…"; }
+  const log = document.getElementById("last-allocation-log");
+  if (log) log.textContent = "Connecting securely to Paylix. No money is recorded until M-Pesa confirms the payment.";
+  try {
+    const result = await api("/donations/stk", {
+      method: "POST",
+      body: JSON.stringify({ amount, phone, allocationPreference: "equal_pool" })
+    });
+    if (log) log.textContent = "M-Pesa prompt requested. Check your phone and enter your PIN. Donation status: " + (result.status || "pending") + ".";
+    notify("M-Pesa prompt requested. Approve it on your phone.");
+    pollingDonation = true;
+    for (let attempt = 0; attempt < 24 && pollingDonation; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      const status = await api("/donations/" + encodeURIComponent(result.donation));
+      if (status.status === "completed") {
+        if (log) log.textContent = "Payment confirmed by Paylix. Receipt: " + (status.receipt || "confirmation recorded") + ". Thank you for supporting Meza.";
+        notify("Donation confirmed. Thank you.");
+        break;
+      }
+      if (["failed","cancelled","reversed"].includes(status.status)) {
+        if (log) log.textContent = "The donation status is " + status.status + ". No student allocation was created.";
+        notify("Payment " + status.status + ".");
+        break;
+      }
+      if (log) log.textContent = "Waiting for Paylix confirmation. Current status: " + status.status + ".";
+    }
+  } catch (error) {
+    if (log) log.textContent = "Payment request could not be completed: " + error.message;
+    notify(error.message);
+  } finally {
+    pollingDonation = false;
+    if (button) { button.disabled = false; button.textContent = "Request M-Pesa prompt"; }
+  }
+};
+
+onAuthStateChanged(auth || { onAuthStateChanged() {} }, async (user) => {
+  if (!user) {
+    const s = state();
+    if (s) s.comradeAuthenticated = false;
+    updateDashboardGate();
+    return;
+  }
+  await activateUser(user, false);
+});
