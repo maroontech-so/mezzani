@@ -45,8 +45,13 @@
     <div class="brand-mark">meza.</div>
     <div class="eyebrow">Private administration</div>
     <h1>Control room</h1>
-    <p>Sign in with the Google account authorised to administer Meza.</p>
+    <p>Sign in with the Firebase account authorised to administer Meza.</p>
     <button class="btn primary" id="sign-in">Continue with Google</button>
+    <div style="display:grid;gap:8px;text-align:left;margin-top:18px">
+      <div class="field"><label for="admin-email">Administrator email</label><input id="admin-email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+      <div class="field"><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" placeholder="Firebase password"></div>
+      <button class="btn" id="sign-in-email">Sign in with email</button>
+    </div>
     <div class="notice" style="margin-top:18px">Access is restricted to Firebase UIDs listed in the server's ADMIN_FIREBASE_UIDS setting.</div>
   </div>
 

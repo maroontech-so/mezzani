@@ -424,6 +424,7 @@ router.get("/student/overview", requireAuth, async (req, res) => {
       handle: req.user.public_handle,
       institutionCode: req.user.institution_code,
       status: req.user.verification_status,
+      daysWaiting: accountAgeDays,
       verifiedUntil: req.user.verified_until,
       helbDelayed: req.user.helb_delayed,
       cookingRestricted: req.user.cooking_restricted

@@ -97,9 +97,7 @@ async function loadStudentOverview() {
 
   const user = data.user || {};
   const wallet = data.wallet || {};
-  const daysWaiting = currentProfile?.supportRequestedAt
-    ? Math.max(0, Math.floor((Date.now() - new Date(currentProfile.supportRequestedAt).getTime()) / 86400000))
-    : 1;
+  const daysWaiting = Math.max(0, Number(user.daysWaiting || 0));
 
   s.comrades = [{
     handle: user.handle || currentProfile?.handle || "student",
@@ -115,7 +113,7 @@ async function loadStudentOverview() {
   s.comradeHistory = (data.transactions || []).map((item) => ({
     time: new Date(item.date).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }),
     label: item.label,
-    amount: String(item.amount).startsWith("-") ? "KES " + String(item.amount).slice(1) : "+KES " + String(item.amount).replace(/^+/, ""),
+    amount: String(item.amount).startsWith("-") ? "KES " + String(item.amount).slice(1) : "+KES " + String(item.amount).replace(/^\+/, ""),
     status: item.status
   }));
 

@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const $ = (id) => document.getElementById(id);
 const money = (value) => "KES " + Number(value || 0).toLocaleString("en-KE");
@@ -454,6 +454,21 @@ $("sign-in").addEventListener("click",async () => {
   if (!auth || !provider) return showToast("Firebase Web configuration is missing on the server.");
   try { await signInWithPopup(auth,provider); }
   catch (error) { showToast(error.code === "auth/unauthorized-domain" ? "Add this hostname to Firebase Authentication's authorised domains." : error.message); }
+});
+$("sign-in-email").addEventListener("click",async () => {
+  if (!auth) return showToast("Firebase Web configuration is missing on the server.");
+  const email = $("admin-email").value.trim();
+  const password = $("admin-password").value;
+  if (!email || !password) return showToast("Enter the administrator email and password.");
+  const button = $("sign-in-email");
+  button.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth,email,password);
+  } catch (error) {
+    showToast(error.code === "auth/invalid-credential" ? "The administrator email or password is incorrect." : error.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 $("sign-out").addEventListener("click",() => signOut(auth));
 
