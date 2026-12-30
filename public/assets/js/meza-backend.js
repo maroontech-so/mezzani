@@ -715,6 +715,11 @@ window.requestInstitutionalOtp = async function () {
   if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) return notify("Select your current year of study.", "error");
   if (!phone) return notify("Enter the phone number you will verify with an SMS code.", "error");
   if (!email) return notify("Enter your institutional email address.", "error");
+  try {
+    toE164KenyanPhone(phone);
+  } catch (error) {
+    return notify(error.message, "error");
+  }
 
   signupSessionToken = "";
   setProcessing(true, "Verifying your institution…", "Meza is checking the email domain and sending a one-time code to your institutional inbox.");
