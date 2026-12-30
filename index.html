@@ -1043,15 +1043,31 @@
 
         <section class="info-page-section info-two-col">
           <div>
-            <div class="info-page-kicker">For this preview</div>
+            <div class="info-page-kicker">Contact and feedback</div>
             <h2>Share feedback on the website.</h2>
           </div>
           <div>
-            <p>For issues with this public website, broken links or suggestions about the prototype, use the project's public issue tracker. Do not submit student identification documents, registration numbers, phone numbers or other sensitive personal information through GitHub.</p>
-            <div class="contact-followup">
-              <p>Official email and telephone contact details will be added when Meza has monitored channels ready to receive enquiries.</p>
-              <a href="https://github.com/maroontech-so/mezzani/issues/new" target="_blank" rel="noopener noreferrer">Give website feedback ↗</a>
-            </div>
+            <form id="meza-feedback-form" class="meza-feedback-form space-y-3" novalidate>
+              <div>
+                <label for="feedback-category" class="block text-xs font-bold text-[#6B7280] mb-1">What is this about?</label>
+                <select id="feedback-category" required class="w-full px-4 py-3 rounded-xl border border-[#d9dfe5] bg-white text-sm">
+                  <option value="general">General enquiry</option>
+                  <option value="contribution">Donation or payment</option>
+                  <option value="student">Student verification or account</option>
+                  <option value="institution">Institution or partnership</option>
+                  <option value="feedback">Website feedback</option>
+                  <option value="privacy">Privacy or data request</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label for="feedback-name" class="block text-xs font-bold text-[#6B7280] mb-1">Name (optional)</label><input id="feedback-name" maxlength="100" class="w-full px-4 py-3 rounded-xl border border-[#d9dfe5] bg-white text-sm" autocomplete="name" /></div>
+                <div><label for="feedback-email" class="block text-xs font-bold text-[#6B7280] mb-1">Email (optional)</label><input id="feedback-email" type="email" maxlength="254" class="w-full px-4 py-3 rounded-xl border border-[#d9dfe5] bg-white text-sm" autocomplete="email" /></div>
+              </div>
+              <div><label for="feedback-message" class="block text-xs font-bold text-[#6B7280] mb-1">Your message</label><textarea id="feedback-message" rows="5" minlength="10" maxlength="3000" required class="w-full px-4 py-3 rounded-xl border border-[#d9dfe5] bg-white text-sm" placeholder="Describe your question or feedback. Do not include an M-Pesa PIN, password or one-time code."></textarea></div>
+              <p class="text-[10px] text-[#7b8490]">Please do not submit student ID documents, passwords, M-Pesa PINs or one-time verification codes through this form.</p>
+              <button id="feedback-submit" type="submit" class="landing-button">Send message <span aria-hidden="true">↗</span></button>
+              <p id="feedback-status" class="text-xs text-[#52647b]" role="status" aria-live="polite"></p>
+            </form>
           </div>
         </section>
       </div>
@@ -1197,7 +1213,7 @@
                 <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Safaricom Phone Number</label>
                 <input id="mpesa-phone" type="tel" autocomplete="tel" class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-[#43B02A]/30 text-sm font-bold tabular text-[#111827] focus:outline-none focus:border-[#43B02A]" placeholder="07XX XXX XXX" />
               </div>
-              <button onclick="executeDonation('mpesa')" class="w-full py-4 btn-mpesa text-sm">
+              <button id="donation-submit" onclick="executeDonation('mpesa')" class="w-full py-4 btn-mpesa text-sm" aria-live="polite">
                 Request M-Pesa prompt
               </button>
             </div>
@@ -1283,7 +1299,7 @@
               </div>
 
               <div id="login-step-otp" class="hidden space-y-4">
-                <p class="text-xs text-[#6B7280]">The old demonstration OTP flow has been retired. Sign in with your Firebase account to continue.</p>
+                <p class="text-xs text-[#6B7280]">Use your Firebase email and password or Google account to sign in. Institutional email verification is a separate step during student registration.</p>
                 <button onclick="resetOtpStep()" class="w-full text-xs font-bold text-[#6B7280]">Back to sign in</button>
               </div>
             </div>
@@ -1746,52 +1762,17 @@
     }
 
     function setRail(rail) {
-      state.rail = rail;
-      document.querySelectorAll('.rail-btn').forEach(btn => {
-        const r = btn.getAttribute('data-rail');
-        const active = r === rail;
-        if (r === 'mpesa') {
-          btn.className = active
-            ? 'rail-btn p-3.5 rounded-2xl border-2 border-[#43B02A] bg-[#43B02A]/10 flex flex-col items-center justify-center gap-1 transition'
-            : 'rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition';
-        } else if (r === 'paypal') {
-          btn.className = active
-            ? 'rail-btn p-3.5 rounded-2xl border-2 border-[#0079C1] bg-[#0079C1]/10 flex flex-col items-center justify-center gap-1 transition'
-            : 'rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition';
-        } else {
-          btn.className = active
-            ? 'rail-btn p-3.5 rounded-2xl border-2 border-[#4F46E5] bg-indigo-50 flex flex-col items-center justify-center gap-1 transition'
-            : 'rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition';
-        }
+      if (rail !== "mpesa") {
+        showToast("Only the configured M-Pesa payment method is available.", "warning");
+        return;
+      }
+      state.rail = "mpesa";
+      document.querySelectorAll(".rail-btn").forEach((button) => {
+        const active = button.dataset.rail === "mpesa";
+        button.classList.toggle("border-[#43B02A]", active);
+        button.classList.toggle("bg-[#43B02A]/10", active);
       });
-      document.getElementById('panel-mpesa').classList.toggle('hidden', rail !== 'mpesa');
-      document.getElementById('panel-card').classList.toggle('hidden', rail !== 'card');
-      document.getElementById('panel-paypal').classList.toggle('hidden', rail !== 'paypal');
-    }
-
-    function flipCard(flipped) {
-      document.getElementById('card-3d').classList.toggle('is-flipped', flipped);
-    }
-
-    function formatCardNumber(input) {
-      const digits = input.value.replace(/\D/g, '').slice(0, 16);
-      const formatted = digits.replace(/(.{4})/g, '$1 ').trim();
-      input.value = formatted;
-      document.getElementById('card-preview-num').textContent = formatted || '4532 •••• •••• 8910';
-    }
-
-    function formatCardExp(input) {
-      let digits = input.value.replace(/\D/g, '').slice(0, 4);
-      if (digits.length >= 3) digits = digits.slice(0, 2) + '/' + digits.slice(2);
-      input.value = digits;
-      document.getElementById('card-preview-exp').textContent = digits || '09/29';
-    }
-
-    function updateCardPreview() {
-      const name = document.getElementById('card-input-name').value.trim().toUpperCase();
-      const cvv = document.getElementById('card-input-cvv').value.trim();
-      document.getElementById('card-preview-name').textContent = name || 'ANONYMOUS DONOR';
-      document.getElementById('card-preview-cvv').textContent = cvv ? '•'.repeat(cvv.length) : '•••';
+      document.getElementById("panel-mpesa")?.classList.remove("hidden");
     }
 
     function updateCheckoutSummary() {
@@ -1803,10 +1784,9 @@
       }
 
       const pool = amount;
-      const feeDisplay = 'Paylix tariff';
       const total = amount;
       const meals = Math.floor(amount / 100);
-      const mealLabel = meals > 0 ? meals + ' meal units' : 'Contribution preview';
+      const mealLabel = meals > 0 ? meals + ' meal units' : 'Contribution amount';
 
       const setText = (id, value) => {
         const element = document.getElementById(id);
@@ -1815,72 +1795,11 @@
       setText('recipient-count-label', slider ? slider.value : '—');
       setText('meal-unit-preview', mealLabel);
       setText('sum-pool', 'KES ' + pool.toLocaleString());
-      setText('sum-fee', 'Paid by Meza');
+      setText('sum-fee', 'Provider fee handled separately');
       setText('sum-total', 'KES ' + total.toLocaleString());
       setText('sum-recipients', 'Assigned after confirmation');
       setText('sum-each', 'Under Meza allocation rules');
     }
-
-    function executeDonation() {
-      showToast('Use the secure M-Pesa request flow connected to Paylix.');
-    }
-
-    function finalizeAllocation() {
-      throw new Error('Local demo allocation is disabled. Confirmed donations must be allocated through the server ledger.');
-    }
-
-    /*
-    function legacyFinalizeAllocation(rail) {
-      const coverFee = document.getElementById('cover-fee').checked;
-      const fee = Math.round(state.amount * 0.03);
-      const netPool = coverFee ? state.amount : Math.max(100, state.amount - fee);
-      const maxSlots = Math.min(state.comrades.length, Math.max(1, Math.floor(netPool / 100)));
-      const n = state.mode === 'equal_pool' ? maxSlots : Number(document.getElementById('recipient-slider').value);
-      const perComrade = Math.floor(netPool / n);
-
-      let selected = [];
-      if (state.mode === 'equal_pool') {
-        selected = [...state.comrades].sort((a, b) => calcPriority(b).total - calcPriority(a).total).slice(0, n);
-      } else {
-        const pool = state.comrades.map(c => ({ c, w: calcPriority(c).total }));
-        for (let i = 0; i < n && pool.length > 0; i++) {
-          const sumW = pool.reduce((s, x) => s + x.w, 0);
-          let r = Math.random() * sumW;
-          let idx = 0;
-          for (let j = 0; j < pool.length; j++) {
-            r -= pool[j].w;
-            if (r <= 0) { idx = j; break; }
-          }
-          selected.push(pool.splice(idx, 1)[0].c);
-        }
-      }
-
-      selected.forEach(c => {
-        c.wallet += perComrade;
-        c.daysWaiting = 0;
-        if (c.isCurrent) {
-          state.comradeHistory.unshift({
-            time: 'Just now',
-            label: state.mode === 'equal_pool' ? 'Equal Share Credit' : 'Random Draw Credit',
-            amount: `+KES ${perComrade}`,
-            status: 'Received'
-          });
-        }
-      });
-
-      state.lunchesShared += Math.floor(netPool / 100);
-      state.totalDisbursedKes += netPool;
-      state.impactSeries[state.impactSeries.length - 1].kes = state.totalDisbursedKes;
-
-      document.getElementById('last-allocation-log').innerHTML =
-        `<span class="text-[#16A34A] font-extrabold">Thank you! Confirmed via ${rail.toUpperCase()}.</span> ` +
-        `Shared <span class="text-[#111827] font-bold tabular">KES ${perComrade}</span> each with ` +
-        `<span class="text-[#111827] font-bold">${selected.length} verified students</span>.`;
-
-      showToast('Local allocation simulation disabled.');
-      renderAll();
-    }
-    */
 
     function syncComradeGate() {
       document.getElementById('comrade-auth-gate').classList.toggle('hidden', state.comradeAuthenticated);
@@ -2307,11 +2226,14 @@
     }
 
     window.addEventListener('popstate', () => {
-      window.MezaState = state;
-    window.MezaState = state;
-    switchView(resolveInitialMezaRoute(), { updateHistory: false });
+      switchView(resolveInitialMezaRoute(), { updateHistory: false });
     });
 
+    window.MezaState = state;
+    window.switchView = switchView;
+    window.renderAll = renderAll;
+    window.goSignupStep = goSignupStep;
+    window.updateSignupStepUI = updateSignupStepUI;
     switchView(resolveInitialMezaRoute(), { updateHistory: false });
     updateCheckoutSummary();
   </script>
