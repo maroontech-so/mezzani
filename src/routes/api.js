@@ -559,8 +559,8 @@ router.patch("/student/preferences", requireAuth, async (req, res) => {
 });
 
 router.post("/student/payouts", requireAuth, async (req, res) => {
-  if (process.env.PAYOUTS_ENABLED === "false") return res.status(503).json({ error: "PAYOUTS_DISABLED", message: "Student payouts are temporarily disabled." });
-  if (!process.env.PAYLIX_API_KEY || !process.env.PAYLIX_CALLBACK_SECRET) return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa payouts are not configured yet." });
+  if (process.env.PAYOUTS_ENABLED !== "true") return res.status(503).json({ error: "PAYOUTS_DISABLED", message: "Student payouts are temporarily disabled until the Paylix payout channel, callback and financial controls pass production checks." });
+  if (!paylixConfigured() || !process.env.PII_ENCRYPTION_KEY) return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa payouts are not configured safely on this server." });
   const body = payoutSchema.parse(req.body);
   let payout;
 
@@ -664,11 +664,15 @@ router.get("/student/payouts/:id", requireAuth, async (req, res) => {
 });
 
 router.post("/donations/stk", async (req, res) => {
-  if (process.env.PAYMENTS_ENABLED === "false") {
-    return res.status(503).json({ error: "PAYMENTS_DISABLED", message: "M-Pesa donations are temporarily unavailable. Please try again later." });
+  if (process.env.PAYMENTS_ENABLED !== "true") {
+    return res.status(503).json({ error: "PAYMENTS_DISABLED", message: "M-Pesa donations are temporarily unavailable until the collection channel and payment controls are approved." });
   }
-  if (!paylixConfigured()) {
-    return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa collection is not ready. The payment team must finish the Paylix configuration before donations can be accepted." });
+  if (!paylixConfigured() || !process.env.PII_ENCRYPTION_KEY) {
+    return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa collection is not safely configured on this server." });
+  }
+  const channel = await checkPaylixCollectionChannel();
+  if (!channel.ready) {
+    return res.status(503).json({ error: "PAYLIX_CHANNEL_NOT_READY", message: "The Paylix collection channel is not active and verified. No M-Pesa prompt has been sent." });
   }
 
   const body = donationSchema.parse(req.body);
@@ -925,6 +929,12 @@ router.post("/admin/allocations", requireAuth, requireAdmin, async (req, res) =>
 });
 
 router.post("/admin/paylix/payout-wallet/topups", requireAuth, requireAdmin, async (req, res) => {
+  if (process.env.PAYOUTS_ENABLED !== "true") {
+    return res.status(503).json({ error: "PAYOUTS_DISABLED", message: "Provider wallet funding is disabled until the payout operation is activated." });
+  }
+  if (!process.env.PII_ENCRYPTION_KEY) {
+    return res.status(503).json({ error: "PII_ENCRYPTION_NOT_CONFIGURED", message: "Secure phone-number storage is not configured." });
+  }
   const body = z.object({
     amount: z.number().int().min(10).max(250000),
     phone: z.string().min(9).max(20),
