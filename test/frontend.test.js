@@ -67,3 +67,54 @@ test("institution register loads independently of Firebase and exposes retry on 
   const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
   assert.doesNotMatch(backendSource, /\nloadInstitutionRegister\(\);/);
 });
+
+
+test("institution selector filters as the user types and requires one selected result", () => {
+  assert.match(html, /role="combobox"/);
+  assert.match(html, /aria-controls="kyc-institution-options"/);
+  assert.match(html, /id="kyc-institution-options" role="listbox"/);
+  assert.match(html, /id="kyc-campus"[^>]*class="hidden"/);
+  assert.match(institutionScript, /input\.addEventListener\("input"/);
+  assert.match(institutionScript, /button\.setAttribute\("role", "option"\)/);
+  assert.match(institutionScript, /selectInstitution\(record\.item\)/);
+});
+
+test("student signup collects the required student profile and identity evidence", () => {
+  for (const id of [
+    "kyc-institution-search", "kyc-declared-name", "kyc-age", "kyc-location",
+    "kyc-year-of-study", "kyc-phone", "kyc-email", "kyc-email-otp",
+    "kyc-student-id", "kyc-document", "kyc-consent", "kyc-password",
+    "kyc-password-confirm", "kyc-phone-otp"
+  ]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /signup-step-6/);
+  assert.match(html, /signup-recaptcha-container/);
+});
+
+test("Firebase email, Google and phone providers are implemented in login and signup", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.match(html, /data-login-method="email"/);
+  assert.match(html, /data-login-method="google"/);
+  assert.match(html, /data-login-method="phone"/);
+  assert.match(html, /login-input-phone-wrap/);
+  assert.match(backendSource, /signInWithEmailAndPassword/);
+  assert.match(backendSource, /signInWithPopup/);
+  assert.match(backendSource, /signInWithPhoneNumber/);
+  assert.match(backendSource, /linkWithPhoneNumber/);
+  assert.match(backendSource, /confirmSignupPhoneOtp/);
+  assert.match(backendSource, /SIGNUP_EMAIL_MISMATCH/);
+  assert.match(backendSource, /SIGNUP_PHONE_NOT_VERIFIED/);
+});
+
+test("signup email OTP and verified profile are enforced by the server", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "008_student_signup_sessions.sql"), "utf8");
+  assert.match(apiSource, /\/signup\/institutional-email\/request-otp/);
+  assert.match(apiSource, /\/signup\/institutional-email\/confirm-otp/);
+  assert.match(apiSource, /getVerifiedStudentSignupSession/);
+  assert.match(verificationSource, /normalizeInstitutionalEmail|institutionalEmail/);
+  assert.match(verificationSource, /firebaseUser\.phone_number/);
+  assert.match(migration, /student_signup_challenges/);
+  assert.match(migration, /phone_verified_at/);
+  assert.match(migration, /year_of_study/);
+});
