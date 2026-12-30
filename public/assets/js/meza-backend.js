@@ -263,7 +263,7 @@ window.confirmInstitutionalOtp = async function () {
   if (!auth?.currentUser) return notify("Sign in before verifying your institution email.");
   const email = document.getElementById("kyc-email")?.value.trim();
   const otp = document.getElementById("kyc-email-otp")?.value.trim();
-  if (!/^\\d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
+  if (!/^\d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
   try {
     await api("/verification/email/confirm-otp", {
       method: "POST",
