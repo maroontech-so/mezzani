@@ -10,13 +10,17 @@
     letter_of_interim_authority: "Institutions with interim authority"
   };
 
+  const input = document.getElementById("kyc-institution-search");
   const select = document.getElementById("kyc-campus");
-  const search = document.getElementById("kyc-institution-search");
+  const listbox = document.getElementById("kyc-institution-options");
   const note = document.getElementById("institution-domain-note");
-  if (!select) return;
+  if (!input || !select || !listbox) return;
 
   let institutions = [];
   let requestInProgress = false;
+  let activeIndex = -1;
+  let visibleItems = [];
+  let selectedName = "";
 
   function setNote(message, state) {
     if (!note) return;
@@ -25,43 +29,98 @@
     else delete note.dataset.state;
   }
 
+  function closeList() {
+    listbox.classList.add("hidden");
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    activeIndex = -1;
+  }
+
+  function openList() {
+    if (select.disabled || !institutions.length) return;
+    listbox.classList.remove("hidden");
+    input.setAttribute("aria-expanded", "true");
+  }
+
+  function selectInstitution(item) {
+    const option = new Option(item.name, item.code);
+    option.dataset.emailEnabled = item.institutional_email_enabled ? "true" : "false";
+    option.dataset.recognition = item.recognition_status || "";
+    select.replaceChildren(new Option("Choose your institution", ""), option);
+    select.value = item.code;
+    selectedName = item.name;
+    input.value = item.name;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    closeList();
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    input.setCustomValidity("");
+  }
+
   function render(filter) {
     const term = String(filter || "").trim().toLocaleLowerCase();
-    const previous = select.value;
-    const visible = institutions.filter((item) =>
+    visibleItems = institutions.filter((item) =>
       [item.name, item.code, item.kind, item.recognition_status]
         .some((value) => String(value || "").toLocaleLowerCase().includes(term))
     );
-    const groups = new Map();
-    visible.forEach((item) => {
+    activeIndex = -1;
+    listbox.replaceChildren();
+
+    if (!visibleItems.length) {
+      const empty = document.createElement("div");
+      empty.className = "px-4 py-3 text-xs text-[#6B7280]";
+      empty.textContent = "No institutions match that search. Check the spelling or try the official name.";
+      listbox.appendChild(empty);
+      openList();
+      return;
+    }
+
+    const grouped = new Map();
+    visibleItems.forEach((item, index) => {
       const kind = item.kind || "other";
-      if (!groups.has(kind)) groups.set(kind, []);
-      groups.get(kind).push(item);
+      if (!grouped.has(kind)) grouped.set(kind, []);
+      grouped.get(kind).push({ item, index });
     });
 
-    const fragment = document.createDocumentFragment();
-    fragment.appendChild(new Option(visible.length ? "Choose your institution" : "No matching institutions", ""));
-    for (const [kind, items] of groups) {
-      const group = document.createElement("optgroup");
-      group.label = labels[kind] || "Other recognised institutions";
-      for (const item of items) {
-        const option = new Option(item.name, item.code);
-        option.dataset.emailEnabled = item.institutional_email_enabled ? "true" : "false";
-        option.dataset.recognition = item.recognition_status || "";
-        group.appendChild(option);
+    for (const [kind, records] of grouped) {
+      const heading = document.createElement("div");
+      heading.className = "sticky top-0 z-10 bg-[#f4f6f8] px-4 py-2 text-[9px] font-extrabold uppercase tracking-[.08em] text-[#637083]";
+      heading.textContent = labels[kind] || "Other recognised institutions";
+      listbox.appendChild(heading);
+
+      for (const record of records) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = "institution-option-" + record.index;
+        button.className = "w-full px-4 py-3 text-left text-xs font-semibold text-[#253142] hover:bg-[#eef3f8] focus:bg-[#eef3f8] focus:outline-none border-b border-[#edf0f3]";
+        button.setAttribute("role", "option");
+        button.setAttribute("aria-selected", "false");
+        button.textContent = record.item.name;
+        button.addEventListener("click", () => selectInstitution(record.item));
+        listbox.appendChild(button);
       }
-      fragment.appendChild(group);
     }
-    select.replaceChildren(fragment);
-    if (previous && visible.some((item) => item.code === previous)) select.value = previous;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-    if (!select.value) {
-      setNote("Choose your institution. Institutional email verification is enabled only where a verified institution domain is on file.", "ready");
-    }
+    openList();
+  }
+
+  function setActive(index) {
+    const buttons = [...listbox.querySelectorAll('button[role="option"]')];
+    if (!buttons.length) return;
+    activeIndex = Math.max(0, Math.min(index, buttons.length - 1));
+    buttons.forEach((button, i) => {
+      const active = i === activeIndex;
+      button.setAttribute("aria-selected", active ? "true" : "false");
+      button.classList.toggle("bg-[#eef3f8]", active);
+    });
+    const active = buttons[activeIndex];
+    input.setAttribute("aria-activedescendant", active.id);
+    active.scrollIntoView({ block: "nearest" });
   }
 
   function showRetry(message) {
-    select.replaceChildren(new Option("Institution register unavailable — retry", ""));
+    select.replaceChildren(new Option("Choose your institution", ""));
+    select.disabled = true;
+    input.disabled = true;
     setNote(message, "unavailable");
     let retry = document.getElementById("retry-institution-register");
     if (!retry) {
@@ -89,7 +148,7 @@
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        const error = new Error(payload?.message || "The server returned HTTP " + response.status + ".");
+        const error = new Error(payload?.message || "The institution service returned HTTP " + response.status + ".");
         error.status = response.status;
         throw error;
       }
@@ -114,34 +173,36 @@
       retry.textContent = "Loading…";
     }
     select.disabled = true;
-    select.replaceChildren(new Option("Loading institution register…", ""));
-    setNote("Connecting to the official institution register…", "loading");
+    input.disabled = true;
+    input.placeholder = "Loading the official institution register…";
+    listbox.replaceChildren();
+    closeList();
+    setNote("Loading the official institution register…", "loading");
 
     let lastError;
     try {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
           institutions = await requestRegister();
-          render(search?.value || "");
+          select.replaceChildren(new Option("Choose your institution", ""));
           select.disabled = false;
-          setNote("Choose your institution. Institutional email verification is enabled only where a verified institution domain is on file.", "ready");
+          input.disabled = false;
+          input.placeholder = "Start typing your institution name…";
+          setNote("Type your university or college name, then select the exact match from the results.", "ready");
           const retryButton = document.getElementById("retry-institution-register");
           if (retryButton) retryButton.hidden = true;
-          if (search && !search.dataset.institutionRegisterBound) {
-            search.addEventListener("input", () => render(search.value));
-            search.dataset.institutionRegisterBound = "true";
-          }
+          if (selectedName && select.value) input.value = selectedName;
           requestInProgress = false;
           return;
         } catch (error) {
           lastError = error;
-          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 650 * (attempt + 1)));
         }
       }
       const detail = lastError?.name === "AbortError"
         ? "The institution service timed out."
         : lastError?.status === 404
-          ? "This deployment does not yet have the institution-register API. The latest application release must be deployed."
+          ? "This deployment does not yet have the institution-register API. Deploy the latest application release."
           : lastError?.status >= 500
             ? "The institution service is temporarily unavailable (server error)."
             : lastError?.message || "A network error prevented the institution register from loading.";
@@ -157,6 +218,60 @@
       }
     }
   }
+
+  input.addEventListener("focus", () => {
+    if (!select.value) render(input.value);
+  });
+  input.addEventListener("input", () => {
+    if (select.value && input.value.trim() !== selectedName) {
+      select.replaceChildren(new Option("Choose your institution", ""));
+      selectedName = "";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    render(input.value);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      openList();
+      setActive(activeIndex + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(activeIndex < 0 ? 0 : activeIndex - 1);
+    } else if (event.key === "Enter" && !listbox.classList.contains("hidden")) {
+      event.preventDefault();
+      const active = listbox.querySelectorAll('button[role="option"]')[activeIndex];
+      if (active) active.click();
+    } else if (event.key === "Escape") {
+      closeList();
+    }
+  });
+  input.addEventListener("blur", () => {
+    window.setTimeout(closeList, 120);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!listbox.contains(event.target) && event.target !== input) closeList();
+  });
+  select.addEventListener("change", () => {
+    const option = select.selectedOptions?.[0];
+    const manualButton = document.getElementById("manual-institution-review-button");
+    const otpButton = document.getElementById("request-institutional-otp-button");
+    if (manualButton) manualButton.classList.add("hidden");
+    if (!option?.value) {
+      setNote("Choose your institution to check its approved student-email domain.", "");
+      return;
+    }
+    const item = institutions.find((entry) => entry.code === option.value);
+    if (!item) return;
+    const hasDomain = Boolean(item.institutional_email_enabled);
+    if (otpButton) otpButton.disabled = !hasDomain;
+    setNote(
+      hasDomain
+        ? "This institution has an approved email domain. Your address will be checked before an OTP is sent."
+        : "Meza does not yet have a verified institutional email domain for this institution. Contact support for an assisted verification route.",
+      hasDomain ? "ready" : "unavailable"
+    );
+  });
 
   load(false);
 })();
