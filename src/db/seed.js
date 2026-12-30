@@ -6,7 +6,7 @@ import { query, closePool } from "./index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-async function seed() {
+export async function seedInstitutions() {
   const institutions = JSON.parse(await fs.readFile(path.join(__dirname, "../config/institutions.json"), "utf8"));
   for (const item of institutions) {
     await query(
@@ -17,7 +17,9 @@ async function seed() {
   console.log("Seeded " + institutions.length + " institutions.");
 }
 
-seed().catch((error) => {
-  console.error("Database seed failed:", error);
-  process.exitCode = 1;
-}).finally(() => closePool());
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  seedInstitutions().catch((error) => {
+    console.error("Database seed failed:", error);
+    process.exitCode = 1;
+  }).finally(() => closePool());
+}
