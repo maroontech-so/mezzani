@@ -1312,7 +1312,7 @@
                 <!-- Sign-in method selector -->
                 <div class="grid grid-cols-3 gap-2">
                   <button type="button" data-login-method="email" onclick="setLoginMethod('email')" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-[#4F46E5] bg-indigo-50 text-[#4F46E5] text-xs font-bold transition">Email</button>
-                  <button type="button" data-login-method="phone" onclick="setLoginMethod('phone')" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] text-[#6B7280] text-xs font-bold transition">Phone</button>
+                  <button type="button" disabled aria-disabled="true" title="Phone authentication is not enabled" class="login-method-btn py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] text-[#A0A8B1] text-xs font-bold">Phone</button>
                   <button type="button" data-login-method="google" onclick="triggerGoogleSignIn()" class="py-2.5 px-2 rounded-xl border-2 border-transparent bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -1470,7 +1470,7 @@
               <p>Your meal-support balance and account activity.</p>
             </div>
             <div class="student-dashboard-heading-actions">
-              <span class="student-preview-tag">Preview account</span>
+              <span class="student-preview-tag">PRIVATE ACCOUNT</span>
               <button type="button" onclick="logoutComrade()" class="student-signout">Sign out</button>
             </div>
           </div>
@@ -1498,7 +1498,7 @@
               <button type="button" onclick="withdrawComradeB2C()">
                 Withdraw to M-Pesa <span aria-hidden="true">↗</span>
               </button>
-              <small>Minimum withdrawal: KES 100</small>
+              <small>Minimum withdrawal: KES 10</small>
             </div>
           </section>
 
@@ -1586,7 +1586,7 @@
                 </div>
                 <label class="switch"><input id="flag-cooking" type="checkbox" onchange="recomputeComradeUI()" /><span class="slider"></span></label>
               </div>
-              <p class="student-private-note">These responses are part of the preview experience. A production system must explain how each response is used and who can access it.</p>
+              <p class="student-private-note">You can update these details at any time. They are stored in your private account and are not shown in public reports.</p>
             </section>
 
             <section class="student-panel student-priority-panel" aria-labelledby="student-priority-heading">
@@ -1615,7 +1615,7 @@
                   <div class="student-priority-track"><i id="bar-rotation" style="width:100%"></i></div>
                 </div>
               </div>
-              <p class="student-private-note">The priority score shown here is illustrative. Final eligibility and allocation rules will be determined and published before live support begins.</p>
+              <p class="student-private-note">This score is calculated from your current account information. Published priority rules govern how support is assigned.</p>
             </section>
           </div>
         </div>
@@ -1655,7 +1655,7 @@
       rail: 'mpesa',
       loginMethod: 'email',
       signupStep: 1,
-      biometricsVerified: false,
+      institutionalEmailVerified: false,
       comradeAuthenticated: false,
       showAllComradeTransactions: false,
       lunchesShared: 0,
@@ -1982,8 +1982,8 @@
           showToast('Please enter your M-Pesa phone number'); return;
         }
       }
-      if (step === 3 && !state.biometricsVerified) {
-        showToast('Please complete the biometric scan first'); return;
+      if (step === 3 && !state.institutionalEmailVerified) {
+        showToast('Please verify your institutional email first'); return;
       }
       if (step === 4 && !document.getElementById('kyc-student-id').value.trim()) {
         showToast('Please enter your Student ID number'); return;
@@ -2002,21 +2002,6 @@
         const dot = document.getElementById('step-dot-' + i);
         if (dot) dot.className = 'h-1.5 rounded-full transition-all ' + (i <= state.signupStep ? 'bg-[#4F46E5]' : 'bg-gray-200');
       });
-    }
-
-    function simulateBiometricScan() {
-      const btn = document.getElementById('bio-scan-btn');
-      btn.textContent = 'Scanning...';
-      btn.disabled = true;
-      setTimeout(() => {
-        state.biometricsVerified = true;
-        document.getElementById('bio-icon-wrap').className = 'w-16 h-16 mx-auto rounded-2xl bg-green-100 text-[#16A34A] flex items-center justify-center';
-        document.getElementById('bio-status-title').textContent = 'Biometrics Verified';
-        document.getElementById('bio-status-desc').textContent = 'Face ID / Fingerprint confirmed for this device.';
-        btn.textContent = 'Verified';
-        btn.className = 'px-5 py-2.5 rounded-full bg-[#16A34A] text-white text-xs font-bold';
-        showToast('Biometric check complete');
-      }, 900);
     }
 
     function otpNext(el) {
