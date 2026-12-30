@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta name="description" content="Meza connects anonymous donors with verified Kenyan university students who need meal support.">
+  <title>Meza — Student meal support network</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #202426; background: #f7f7f5; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 520px); }
+    .wordmark { font-size: 30px; font-weight: 750; letter-spacing: -.07em; }
+    .line { width: 42px; height: 3px; background: #4168aa; margin: 28px 0 20px; }
+    h1 { font-size: clamp(25px, 5vw, 36px); line-height: 1.12; letter-spacing: -.045em; margin: 0 0 12px; }
+    p { color: #626a6d; line-height: 1.6; margin: 0; }
+    .status { margin-top: 30px; font-size: 13px; color: #596267; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4168aa; margin-right: 8px; }
+    .error { margin-top: 28px; padding: 15px; border: 1px solid #d6d8d8; background: #fff; font-size: 13px; }
+    a { color: #315b9e; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="wordmark">meza</div>
+    <div class="line"></div>
+    <h1>A meal should never stand between a student and their education.</h1>
+    <p>Opening the Meza homepage…</p>
+    <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span>Loading the published page</div>
+    <div class="error" id="error" hidden>
+      This browser could not open the compressed homepage automatically.
+      <a href="https://github.com/maroontech-so/mezzani">View the Meza source repository</a>.
+    </div>
+  </main>
+  <script>
+    (async function () {
+      const status = document.getElementById("status");
+      const errorBox = document.getElementById("error");
+      const parts = [
+        "homepage-01-04.gz.b64",
+        "homepage-03.gz.b64",
+        "homepage-04.gz.b64",
+        "homepage-05.gz.b64"
+      ];
+
+      try {
+        if (typeof DecompressionStream !== "function") {
+          throw new Error("This browser does not support gzip stream decompression.");
+        }
+
+        status.textContent = "Loading homepage source…";
+        const responses = await Promise.all(parts.map((part) =>
+          fetch(new URL(".source/" + part, window.location.href), { cache: "no-store" })
+        ));
+
+        for (const response of responses) {
+          if (!response.ok) throw new Error("Could not retrieve a homepage source segment.");
+        }
+
+        const encoded = (await Promise.all(responses.map((response) => response.text())))
+          .join("")
+          .replace(/\s/g, "");
+
+        const binary = atob(encoded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+
+        status.textContent = "Preparing Meza…";
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const html = await new Response(stream).text();
+
+        if (!/^\s*<!doctype html/i.test(html)) {
+          throw new Error("The restored homepage did not pass document validation.");
+        }
+
+        document.open();
+        document.write(html);
+        document.close();
+      } catch (error) {
+        status.hidden = true;
+        errorBox.hidden = false;
+        console.error("Meza homepage loader:", error);
+      }
+    })();
+  </script>
+</body>
+</html>
