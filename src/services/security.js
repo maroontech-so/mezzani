@@ -7,6 +7,19 @@ function decodeKey(value, label) {
   return key;
 }
 
+export function cryptoReadiness() {
+  let piiEncryptionConfigured = false;
+  try {
+    const value = String(process.env.PII_ENCRYPTION_KEY || "");
+    piiEncryptionConfigured = /^[A-Za-z0-9+/]+={0,2}$/.test(value) && decodeKey(value, "PII_ENCRYPTION_KEY").length === 32;
+  } catch {
+    piiEncryptionConfigured = false;
+  }
+  const otpHmacConfigured = String(process.env.OTP_HMAC_SECRET || "").length >= 32;
+  const identityHashConfigured = String(process.env.IDENTITY_HMAC_KEY || "").length >= 32;
+  return { piiEncryptionConfigured, otpHmacConfigured, identityHashConfigured };
+}
+
 export function hmacHex(secret, value) {
   if (!secret) throw new Error("A cryptographic HMAC secret is not configured.");
   return crypto.createHmac("sha256", secret).update(value, "utf8").digest("hex");
