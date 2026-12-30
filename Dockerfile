@@ -11,6 +11,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 COPY . .
+RUN node scripts/optimize-images.js
 
 EXPOSE 10000
 CMD ["npm", "start"]
