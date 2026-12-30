@@ -297,7 +297,7 @@ window.withdrawComradeB2C = async function () {
   if (!auth?.currentUser) return notify("Sign in to request a student payout.");
   try {
     const overview = await loadStudentOverview();
-    const amount = Math.floor(Number(overview?.wallet?.balanceKes || 0));
+    const amount = Math.min(70000, Math.floor(Number(overview?.wallet?.balanceKes || 0)));
     if (amount < 10) return notify("Your available balance is below the Paylix M-Pesa payout minimum of KES 10.");
     const result = await api("/student/payouts", { method: "POST", body: JSON.stringify({ amount }) });
     notify(result.message || "Payout request submitted. Waiting for Paylix confirmation.");
@@ -333,7 +333,7 @@ window.executeDonation = async function (rail) {
   try {
     const result = await api("/donations/stk", {
       method: "POST",
-      body: JSON.stringify({ amount, phone, allocationPreference: "equal_pool" })
+      body: JSON.stringify({ amount, phone, allocationPreference: s?.mode === "weighted_random" ? "weighted_random" : "equal_pool" })
     });
     if (log) log.textContent = "M-Pesa prompt requested. Check your phone and enter your PIN. Donation status: " + (result.status || "pending") + ".";
     notify("M-Pesa prompt requested. Approve it on your phone.");
@@ -362,12 +362,17 @@ window.executeDonation = async function (rail) {
   }
 };
 
-onAuthStateChanged(auth || { onAuthStateChanged() {} }, async (user) => {
-  if (!user) {
-    const s = state();
-    if (s) s.comradeAuthenticated = false;
-    updateDashboardGate();
-    return;
-  }
-  await activateUser(user, false);
-});
+if (auth) {
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      const s = state();
+      if (s) s.comradeAuthenticated = false;
+      currentProfile = null;
+      updateDashboardGate();
+      return;
+    }
+    await activateUser(user, false);
+  });
+} else {
+  updateDashboardGate();
+}

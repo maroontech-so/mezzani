@@ -16,6 +16,9 @@ export async function getInstitution(code) {
 }
 
 export async function sendInstitutionalOtp(user, email, institution) {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    throw Object.assign(new Error("Email delivery is not configured. Add SMTP settings in Render before requesting verification codes."), { status: 503 });
+  }
   const normalized = String(email || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
   const duplicate = await query("SELECT id FROM users WHERE institutional_email_hash=$1 AND id<>$2", [emailHash, user.id]);
@@ -38,10 +41,6 @@ export async function sendInstitutionalOtp(user, email, institution) {
     "INSERT INTO email_otp_challenges(user_id,email_hash,institution_code,otp_hmac,expires_at) VALUES($1,$2,$3,$4,NOW()+INTERVAL '10 minutes')",
     [user.id, emailHash, institution.code, otpHash]
   );
-
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw Object.assign(new Error("Email delivery is not configured. Add SMTP settings in Render before requesting verification codes."), { status: 503 });
-  }
 
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -129,6 +128,14 @@ async function runOcr(filePath) {
 }
 
 function evaluateOcr(text, declaredName, institution, registrationNumber) {
+  const rawText = String(text || "");
+  const normalizedText = rawText.toLowerCase();
+  const targetName = String(declaredName || "").trim();
+  const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const targetTokens = targetName.toLowerCase().split(/\s+/).filter((token) => token.length > 1);
+  const lineScore = lines.reduce((best, line) => Math.max(best, similarity(line, targetName)), 0);
+  const allNameTokensPresent = targetTokens.length >= 2 && targetTokens.every((token) =>
+    new RegExp("\\b" + token.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\function evaluateOcr(text, declaredName, institution, registrationNumber) {
   const normalizedText = String(text || "").toLowerCase();
   const nameScore = similarity(normalizedText, declaredName);
   const institutionFound = [institution.name, ...(institution.aliases || [])]
@@ -150,6 +157,30 @@ function evaluateOcr(text, declaredName, institution, registrationNumber) {
   return {
     outcome: reasons.length === 0 ? "likely_match" : "uncertain_match",
     confidence,
+    reasons,
+    passed: reasons.length === 0
+  };
+}") + "\\b", "i").test(rawText)
+  );
+  const nameScore = Math.max(lineScore, allNameTokensPresent ? 0.9 : 0);
+  const institutionFound = [institution.name, ...(institution.aliases || [])]
+    .some((alias) => normalizedText.includes(String(alias).toLowerCase()));
+  const registrationNormalized = String(registrationNumber || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const textNormalized = normalizedText.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const regPresent = registrationNormalized.length >= 4 && textNormalized.includes(registrationNormalized);
+  const patternFound = (institution.registration_patterns || []).some((pattern) => {
+    try { return new RegExp(pattern, "i").test(rawText); } catch { return false; }
+  });
+  const year = new Date().getFullYear();
+  const yearFound = normalizedText.includes(String(year)) || normalizedText.includes(String(year + 1));
+  const reasons = [];
+  if (nameScore < 0.72) reasons.push("name_not_confidently_matched");
+  if (!institutionFound) reasons.push("institution_name_not_found");
+  if (!regPresent || !patternFound) reasons.push("registration_number_not_confirmed");
+  if (!yearFound) reasons.push("current_academic_year_not_found");
+  return {
+    outcome: reasons.length === 0 ? "likely_match" : "uncertain_match",
+    confidence: Math.round(nameScore * 100),
     reasons,
     passed: reasons.length === 0
   };

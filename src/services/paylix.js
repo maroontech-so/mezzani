@@ -18,7 +18,7 @@ export async function paylixRequest(method, apiPath, body = null, idempotencyKey
   if (body !== null) headers["Content-Type"] = "application/json";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   if (process.env.PAYLIX_REQUEST_SIGNING_SECRET && idempotencyKey) {
-    headers["Paylix-Signature"] = signPaylixRequest(method, apiPath, idempotencyKey, rawBody, process.env.PAYLIX_REQUEST_SIGNING_SECRET);
+    headers["Paylix-Signature"] = signPaylixRequest(method, apiBase() + apiPath, idempotencyKey, rawBody, process.env.PAYLIX_REQUEST_SIGNING_SECRET);
   }
 
   const controller = new AbortController();

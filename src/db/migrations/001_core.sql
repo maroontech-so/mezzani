@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS ledger_accounts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   code TEXT NOT NULL UNIQUE,
   label TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('asset','liability','revenue','expense')),
+  kind TEXT NOT NULL CHECK (kind IN ('asset','liability','revenue','expense','equity')),
   owner_user_id UUID REFERENCES users(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
