@@ -481,7 +481,7 @@ async function emailRegister() {
     await activateUser(result.user, true);
     notify("Account created. Continue with student verification.");
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 }
 
@@ -492,7 +492,7 @@ window.registerEmailAccount = emailRegister;
 window.syncComradeGate = function () {
   updateDashboardGate();
   if (auth?.currentUser && state()?.comradeAuthenticated) {
-    loadStudentOverview().catch((error) => notify(error.message));
+    loadStudentOverview().catch((error) => notify(errorMessage(error), "error"));
   }
 };
 
@@ -525,7 +525,7 @@ window.requestInstitutionalOtp = async function () {
     const s = state();
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 };
 
@@ -568,7 +568,7 @@ window.confirmInstitutionalOtp = async function () {
     notify("Institutional email verified.");
     if (typeof window.goSignupStep === "function") window.goSignupStep(3);
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 };
 
@@ -615,7 +615,7 @@ window.completeKycRegistration = async function () {
     manualInstitutionReviewRequested = false;
     await activateUser(auth.currentUser, false);
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 };
 
@@ -629,7 +629,7 @@ window.recomputeComradeUI = async function () {
     });
     await loadStudentOverview();
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 };
 
@@ -643,7 +643,7 @@ window.withdrawComradeB2C = async function () {
     notify(result.message || "Payout request submitted. Waiting for Paylix confirmation.");
     await loadStudentOverview();
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 };
 
