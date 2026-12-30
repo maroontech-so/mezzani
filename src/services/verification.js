@@ -170,7 +170,15 @@ export async function getVerifiedStudentSignupSession(token, firebaseUser, body)
   }
   const details = JSON.parse(decryptPII(session.details_ciphertext));
   const authEmail = String(firebaseUser?.email || "").trim().toLowerCase();
-  const phone = normalizeKenyanPhone(firebaseUser?.phone_number || "");
+  if (!firebaseUser?.phone_number) {
+    throw Object.assign(new Error("Verify your phone number with the Firebase SMS code before submitting your student application."), { status: 403, code: "SIGNUP_PHONE_NOT_VERIFIED" });
+  }
+  let phone;
+  try {
+    phone = normalizeKenyanPhone(firebaseUser.phone_number);
+  } catch {
+    throw Object.assign(new Error("Firebase has not confirmed a valid mobile number for this account. Request a new SMS code."), { status: 403, code: "SIGNUP_PHONE_NOT_VERIFIED" });
+  }
   const submittedPhone = normalizeKenyanPhone(body.phone || "");
   const same = (left, right) => String(left ?? "").trim().toLowerCase() === String(right ?? "").trim().toLowerCase();
 
