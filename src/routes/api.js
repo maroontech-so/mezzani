@@ -373,7 +373,7 @@ router.post("/signup/institutional-email/request-otp", optionalAuth, async (req,
 router.post("/signup/institutional-email/confirm-otp", optionalAuth, async (req, res) => {
   const body = z.object({
     signupToken: z.string().min(40).max(160),
-    otp: z.string().regex(/^\\d{6}$/)
+    otp: z.string().regex(/^\d{6}$/)
   }).parse(req.body);
   const result = await confirmStudentSignupOtp(body.signupToken, body.otp);
   res.json(result);
