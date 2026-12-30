@@ -44,5 +44,6 @@ test("admin dashboard exposes operational modules and loads its script", () => {
 });
 
 test("browser integration validates a six-digit institutional OTP", () => {
-  assert.match(fs.readFileSync(path.join(root,"public","assets","js","meza-backend.js"),"utf8"), /\/\^\\d\{6\}\$\//);
+  const browserSource = fs.readFileSync(path.join(root,"public","assets","js","meza-backend.js"),"utf8");
+  assert.ok(browserSource.includes("!/^\\d{6}$/.test"), "The frontend must validate exactly six digits.");
 });
