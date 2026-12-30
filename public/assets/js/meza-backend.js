@@ -2,7 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/fireba
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendEmailVerification, signOut, onAuthStateChanged, updateProfile,
-  EmailAuthProvider, linkWithCredential, RecaptchaVerifier, linkWithPhoneNumber, signInWithPhoneNumber
+  EmailAuthProvider, linkWithCredential, reauthenticateWithCredential,
+  RecaptchaVerifier, linkWithPhoneNumber, signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 let configData = {};
@@ -522,6 +523,11 @@ function authErrorMessage(error) {
     "auth/unauthorized-domain": "Add this Render hostname to Firebase Authentication's authorised domains.",
     "auth/popup-closed-by-user": "The Google sign-in window was closed before completing.",
     "auth/operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable Email/Password, Phone and Google providers in the Firebase console.",
+    "auth/invalid-app-credential": "Firebase rejected the phone verification security challenge. Check the authorised domains and try again.",
+    "auth/captcha-check-failed": "The phone security check failed. Reload the page and request a new SMS code.",
+    "auth/missing-verification-code": "Enter the six-digit SMS code sent by Firebase.",
+    "auth/invalid-verification-id": "The phone verification session expired. Request a new SMS code.",
+    "auth/web-storage-unsupported": "This browser cannot store the secure sign-in session. Enable browser storage and try again.",
     "auth/admin-restricted-operation": "Firebase has restricted this sign-in operation. Check the enabled providers and project settings.",
     "auth/invalid-api-key": "The Firebase web API key is invalid. Check FIREBASE_WEB_API_KEY in Render.",
     "auth/auth-domain-config-required": "Firebase is missing its authentication domain. Configure FIREBASE_AUTH_DOMAIN in Render.",
@@ -550,7 +556,14 @@ async function emailSignIn() {
     await activateUser(result.user, true);
     notify("Signed in successfully.", "success");
   } catch (error) {
-    notify(authErrorMessage(error), "error");
+    if (error?.code === "auth/user-not-found") {
+      const emailField = document.getElementById("kyc-email");
+      if (emailField) emailField.value = email;
+      if (typeof window.switchAuthTab === "function") window.switchAuthTab("kyc");
+      notify("No account exists for that email yet. Complete the student signup to create one.", "info");
+    } else {
+      notify(authErrorMessage(error), "error");
+    }
   } finally {
     setProcessing(false);
   }
@@ -812,11 +825,15 @@ async function createOrLinkSignupPassword() {
     throw Object.assign(new Error("Your signed-in Firebase email must be the same institutional email address you just verified. Sign out and use the matching account."), { code: "SIGNUP_EMAIL_MISMATCH" });
   }
   const hasPassword = (current.providerData || []).some((providerData) => providerData.providerId === "password");
-  if (!hasPassword) {
-    const credential = EmailAuthProvider.credential(email, password);
+  const credential = EmailAuthProvider.credential(email, password);
+  if (hasPassword) {
+    await reauthenticateWithCredential(current, credential);
+  } else {
     await linkWithCredential(current, credential);
   }
+  await auth.currentUser.getIdToken(true);
   await updateProfile(auth.currentUser, { displayName: document.getElementById("kyc-declared-name")?.value.trim() || "" });
+  await auth.currentUser.getIdToken(true);
   currentProfile = await api("/me");
 }
 
@@ -827,6 +844,9 @@ async function sendSignupPhoneOtp() {
     signupPhoneConfirmation = null;
     notify("This phone number is already verified on your Firebase account.", "success");
     return true;
+  }
+  if (auth.currentUser.phoneNumber && auth.currentUser.phoneNumber !== phone) {
+    throw Object.assign(new Error("This Firebase account already has a different verified phone number. Sign in with the number you entered, or update the account phone before registering."), { code: "SIGNUP_PHONE_MISMATCH" });
   }
   if (signupPhoneRecaptcha) {
     signupPhoneRecaptcha.clear();
