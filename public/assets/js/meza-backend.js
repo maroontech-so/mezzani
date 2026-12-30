@@ -550,7 +550,7 @@ window.syncComradeGate = function () {
 };
 
 window.verifyOtpLogin = function () {
-  notify("The demonstration OTP has been removed. Sign in using Google or your Firebase email/password account.");
+  notify("Use Firebase email/password or Google sign-in. Institutional email codes are reserved for student eligibility verification.", "info");
 };
 
 window.resetOtpStep = function () {
