@@ -15,6 +15,14 @@ const jobs = [
     quality: 78
   },
   {
+    source: "students image.jpeg",
+    target: "students-hero-mobile.webp",
+    width: 900,
+    height: 1125,
+    quality: 74,
+    fit: "cover"
+  },
+  {
     source: "food.jpeg",
     target: "food.webp",
     width: 960,
@@ -62,7 +70,7 @@ for (const job of jobs) {
 
   await sharp(sourcePath, { failOn: "error" })
     .rotate()
-    .resize({ width: job.width, height: job.height, fit: "inside", withoutEnlargement: true })
+    .resize({ width: job.width, height: job.height, fit: job.fit || "inside", position: "attention", withoutEnlargement: true })
     .webp({ quality: job.quality, effort: 5, smartSubsample: true })
     .toFile(targetPath);
 
