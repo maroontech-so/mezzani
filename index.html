@@ -1870,11 +1870,7 @@
     }
 
     function logoutComrade() {
-      state.comradeAuthenticated = false;
-      state.biometricsVerified = false;
-      document.getElementById('nav-account-label').textContent = 'Comrade Login';
-      syncComradeGate();
-      showToast('Signed out');
+      showToast('Secure sign-out is still loading. Refresh the page and try again.');
     }
 
     function recomputeComradeUI() {
