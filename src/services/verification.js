@@ -16,8 +16,10 @@ export async function getInstitution(code) {
 }
 
 export async function sendInstitutionalOtp(user, email, institution) {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw Object.assign(new Error("Email delivery is not configured. Add SMTP settings in Render before requesting verification codes."), { status: 503 });
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  if (!resendConfigured && !smtpConfigured) {
+    throw Object.assign(new Error("Email delivery is not configured. Add a Resend API key and verified sender domain, or complete SMTP settings."), { status: 503, code: "EMAIL_NOT_CONFIGURED" });
   }
   const normalized = String(email || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
@@ -42,24 +44,38 @@ export async function sendInstitutionalOtp(user, email, institution) {
     [user.id, emailHash, institution.code, otpHash]
   );
 
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-  });
+  const mail = {
+    from: process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: "Your Meza student verification code",
+    text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
+    html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
+  };
 
   try {
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to: email,
-      subject: "Your Meza student verification code",
-      text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
-      html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
-    });
+    if (resendConfigured) {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(mail),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new Error("Resend returned HTTP " + response.status);
+    } else {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        connectionTimeout: 12000,
+        greetingTimeout: 12000,
+        socketTimeout: 15000
+      });
+      await transporter.sendMail(mail);
+    }
   } catch (error) {
-    console.error("SMTP delivery failed:", error.message);
-    throw Object.assign(new Error("We could not send the verification email. Check the address or try again later."), { status: 502 });
+    console.error("Institutional email delivery failed:", error.message);
+    throw Object.assign(new Error("We could not send the verification email. Confirm the verified sender domain and email provider configuration, then try again."), { status: 502, code: "EMAIL_DELIVERY_FAILED" });
   }
   return { sent: true, email: email.replace(/^(.).+(@.*)$/, "$1••••$2"), expiresInSeconds: 600 };
 }
