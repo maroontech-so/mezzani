@@ -957,7 +957,6 @@ async function submitFeedback(event) {
 
 document.getElementById("meza-feedback-form")?.addEventListener("submit", submitFeedback);
 
-loadInstitutionRegister();
 loadPlatformHealth();
 const savedDonation = pendingDonationStore();
 if (savedDonation?.donationId) {
