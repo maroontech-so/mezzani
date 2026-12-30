@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile
+  createUserWithEmailAndPassword, sendEmailVerification, signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 let configData = {};
@@ -471,34 +471,70 @@ async function googleSignIn() {
   }
 }
 
+function authErrorMessage(error) {
+  const messages = {
+    "auth/invalid-credential": "The email or password is incorrect.",
+    "auth/user-not-found": "No account exists for this email. Create an account or use Google sign-in.",
+    "auth/email-already-in-use": "An account already exists for this email. Sign in instead.",
+    "auth/weak-password": "Choose a stronger password with at least eight characters.",
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/too-many-requests": "Firebase has temporarily limited sign-in attempts. Wait before trying again.",
+    "auth/network-request-failed": "Firebase could not be reached. Check your internet connection.",
+    "auth/unauthorized-domain": "Add this Render hostname to Firebase Authentication's authorised domains.",
+    "auth/popup-closed-by-user": "The Google sign-in window was closed before completing."
+  };
+  return messages[error?.code] || errorMessage(error);
+}
+
 async function emailSignIn() {
-  if (!auth) return notify("Firebase is not configured.");
+  if (!auth) return notify("Firebase is not configured.", "error");
   const email = document.getElementById("login-email")?.value.trim();
   const password = document.getElementById("login-password")?.value || "";
-  if (!email || password.length < 6) return notify("Enter your email and password (at least 6 characters).");
+  if (!email || password.length < 8) return notify("Enter your email and password (at least eight characters).", "error");
+  setProcessing(true, "Signing in…", "Firebase is securely verifying your account.");
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
     await activateUser(result.user, true);
+    notify("Signed in successfully.", "success");
   } catch (error) {
-    notify(error.code === "auth/invalid-credential"
-      ? "Email or password is incorrect. Use Google sign-in or create an email account."
-      : error.message);
+    notify(authErrorMessage(error), "error");
+  } finally {
+    setProcessing(false);
   }
 }
 
 async function emailRegister() {
-  if (!auth) return notify("Firebase is not configured.");
+  if (!auth) return notify("Firebase is not configured.", "error");
   const email = document.getElementById("login-email")?.value.trim();
   const password = document.getElementById("login-password")?.value || "";
-  if (!email || password.length < 8) return notify("Enter your email and a password of at least 8 characters.");
+  if (!email || password.length < 8) return notify("Enter your email and a password of at least eight characters.", "error");
+  setProcessing(true, "Creating your account…", "Firebase is creating your secure Meza account and sending an email-verification link.");
   try {
     const result = await createUserWithEmailAndPassword(auth, email, password);
+    await sendEmailVerification(result.user);
     await activateUser(result.user, true);
-    notify("Account created. Continue with student verification.");
+    notify("Account created. Open the verification link sent to your email before requesting manual institution review.", "success");
   } catch (error) {
-    notify(errorMessage(error), "error");
+    notify(authErrorMessage(error), "error");
+  } finally {
+    setProcessing(false);
   }
 }
+
+window.resendAccountVerification = async function () {
+  if (!auth?.currentUser) return notify("Sign in to your Meza account first.", "error");
+  try {
+    await auth.currentUser.reload();
+    if (auth.currentUser.emailVerified) {
+      await auth.currentUser.getIdToken(true);
+      return notify("Your account email is already verified.", "success");
+    }
+    await sendEmailVerification(auth.currentUser);
+    notify("A new verification link has been sent to your Meza account email.", "success");
+  } catch (error) {
+    notify(authErrorMessage(error), "error");
+  }
+};
 
 window.triggerGoogleSignIn = googleSignIn;
 window.sendOtp = emailSignIn;
@@ -544,17 +580,25 @@ window.requestInstitutionalOtp = async function () {
   }
 };
 
-window.requestManualInstitutionReview = function () {
+window.requestManualInstitutionReview = async function () {
   if (!auth?.currentUser) return notify("Sign in with Firebase before requesting manual student review.", "error");
   const option = document.getElementById("kyc-campus")?.selectedOptions?.[0];
   if (!option?.value) return notify("Select your university or college first.", "error");
   if (option.dataset.emailEnabled === "true") return notify("This institution supports verified institutional email. Use the standard email verification route.", "warning");
-  if (auth.currentUser.emailVerified !== true) return notify("Verify the email address on your Meza account before requesting manual institution review.", "error");
+  try {
+    await auth.currentUser.reload();
+    if (auth.currentUser.emailVerified !== true) {
+      return notify("Verify your Meza account email first. Use the verification link sent during account creation, or resend it below.", "warning");
+    }
+    await auth.currentUser.getIdToken(true);
+  } catch (error) {
+    return notify(authErrorMessage(error), "error");
+  }
   manualInstitutionReviewRequested = true;
   institutionalEmailVerified = false;
   const s = state();
   if (s) s.institutionalEmailVerified = false;
-  notify("Manual institution review selected. Your student evidence will be reviewed by an authorised person; it cannot be automatically approved.", "info");
+  notify("Manual institution review selected. Your evidence will be checked by an authorised reviewer and cannot be automatically approved.", "info");
   if (typeof window.goSignupStep === "function") window.goSignupStep(3);
 };
 
