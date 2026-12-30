@@ -226,11 +226,11 @@ function updateInstitutionDomainNote() {
   const hasDomain = option.dataset.emailEnabled === "true";
   if (manualButton) {
     manualButton.classList.toggle("hidden", hasDomain);
-    manualButton.disabled = !platformHealth?.kycSubmissionsAvailable;
+    manualButton.disabled = !platformHealth?.authConfigured || !platformHealth?.kycSubmissionsAvailable;
   }
   if (otpButton) {
     otpButton.classList.toggle("hidden", !hasDomain);
-    otpButton.disabled = !hasDomain || !platformHealth?.kycSubmissionsAvailable || !platformHealth?.institutionalOtpAvailable;
+    otpButton.disabled = !hasDomain || !platformHealth?.authConfigured || !platformHealth?.institutionalOtpAvailable;
   }
   if (hasDomain) {
     note.textContent = "Institutional email verification is available for the institution's verified email domain.";
@@ -705,7 +705,7 @@ window.requestInstitutionalOtp = async function () {
   const location = document.getElementById("kyc-location")?.value.trim();
   const yearOfStudy = Number(document.getElementById("kyc-year-of-study")?.value);
   const phone = document.getElementById("kyc-phone")?.value.trim();
-  if (!platformHealth?.kycSubmissionsAvailable) return notify("Student registration is temporarily unavailable because private, durable document storage has not passed the server readiness check.", "error");
+  if (!platformHealth?.authConfigured) return notify("Student registration is unavailable because Firebase Authentication is not ready.", "error");
   if (!platformHealth?.institutionalOtpAvailable) return notify("Institutional email verification is not ready. Meza needs a verified email sender, OTP signing key and Firebase configuration.", "error");
   if (!code || !institutionOption?.value) return notify("Start typing your institution name and select the exact institution from the dropdown.", "error");
   if (institutionOption.dataset.emailEnabled !== "true") return notify("This institution does not yet have a verified email domain in Meza's register. Contact support for an assisted verification route.", "warning");
@@ -887,6 +887,7 @@ async function sendSignupPhoneOtp() {
 }
 
 window.completeKycRegistration = async function () {
+  if (!platformHealth?.kycSubmissionsAvailable) return notify("Your institutional email is verified, but student registration is paused until secure, durable document storage is configured. Your account has not been created. Please try again later.", "error");
   if (!signupSessionToken || !institutionalEmailVerified) return notify("Verify your institutional email before continuing.", "error");
   if (!document.getElementById("kyc-student-id")?.value.trim()) return notify("Enter your student registration or ID number.", "error");
   const file = document.getElementById("kyc-document")?.files?.[0];
@@ -1192,16 +1193,21 @@ async function loadPlatformHealth() {
     const verificationNote = document.getElementById("student-verification-readiness");
     const otpButton = document.getElementById("request-institutional-otp-button");
     const manualButton = document.getElementById("manual-institution-review-button");
+    const storageWarning = document.getElementById("signup-storage-warning");
     if (verificationNote) {
       verificationNote.textContent = !authReady
         ? "Student verification is unavailable because Firebase Authentication is not configured."
-        : !kycReady
-          ? "Student applications are temporarily paused. This deployment does not have verified durable private document storage and the required encryption configuration."
-          : !emailReady
-            ? "Institutional email codes are unavailable. An email provider must be configured before standard student verification can proceed."
+        : !emailReady
+          ? "Institutional email codes are unavailable. Configure a verified email sender and the required OTP signing keys."
+          : !kycReady
+            ? "Institutional email verification is available. Student document submission and account creation remain paused until secure, durable document storage is configured."
             : "Secure student verification is available. Select your institution to see its approved verification route.";
     }
-    if (otpButton) otpButton.disabled = !authReady || !kycReady || !emailReady;
+    if (storageWarning) storageWarning.classList.toggle("hidden", kycReady);
+    if (otpButton) {
+      otpButton.disabled = !authReady || !emailReady;
+      otpButton.title = !authReady ? "Firebase Authentication is not configured" : !emailReady ? "Institutional email delivery is not configured" : "Send a verification code to your institutional email";
+    }
     if (manualButton) manualButton.disabled = !authReady || !kycReady;
     updateInstitutionDomainNote();
   } catch (error) {
