@@ -8,6 +8,7 @@ import { rateLimit } from "express-rate-limit";
 import { fileURLToPath } from "node:url";
 import apiRouter, { processPaylixCallback } from "./routes/api.js";
 import { migrateDatabase } from "./db/migrate.js";
+import { seedInstitutions } from "./db/seed.js";
 import { getPool, query, closePool } from "./db/index.js";
 import { ensureSystemAccounts } from "./services/ledger.js";
 import { initializeFirebase } from "./middleware/auth.js";
@@ -83,6 +84,7 @@ app.use((error, req, res, next) => {
 
 async function start() {
   await migrateDatabase();
+  await seedInstitutions();
   await ensureSystemAccounts();
   await fs.mkdir(process.env.KYC_STORAGE_DIR || path.resolve(root, ".private/kyc"), { recursive: true, mode: 0o700 });
   initializeFirebase();
