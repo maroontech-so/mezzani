@@ -11,6 +11,8 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 COPY . .
+RUN npm run assets:optimize \
+    && rm -f "students image.jpeg" food.jpeg food-clean.jpeg
 
 EXPOSE 10000
 CMD ["npm", "start"]
