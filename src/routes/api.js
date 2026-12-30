@@ -461,12 +461,14 @@ router.get("/student/overview", requireAuth, async (req, res) => {
   const priority = 0.4 * wait + 0.25 * need + 0.2 * integrity + 0.15 * rotation;
 
   const transactions = [
-    ...overview.entries.map((entry) => ({
-      date: entry.created_at,
-      label: entry.description,
-      amount: (entry.side === "credit" ? "+" : "-") + Number(entry.amount_kes),
-      status: "Posted"
-    })),
+    ...overview.entries
+      .filter((entry) => !["student_payout_reserved","payout_reservation_released"].includes(entry.event_type))
+      .map((entry) => ({
+        date: entry.created_at,
+        label: entry.description,
+        amount: (entry.side === "credit" ? "+" : "-") + Number(entry.amount_kes),
+        status: "Posted"
+      })),
     ...overview.payouts.map((payout) => ({
       date: payout.created_at,
       label: "M-Pesa withdrawal",
