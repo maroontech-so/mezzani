@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/fireba
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendEmailVerification, signOut, onAuthStateChanged, updateProfile,
-  EmailAuthProvider, linkWithCredential, RecaptchaVerifier, linkWithPhoneNumber
+  EmailAuthProvider, linkWithCredential, RecaptchaVerifier, linkWithPhoneNumber, signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 let configData = {};
@@ -22,6 +22,8 @@ let pollingDonation = false;
 let signupSessionToken = "";
 let signupPhoneRecaptcha = null;
 let signupPhoneConfirmation = null;
+let loginPhoneRecaptcha = null;
+let loginPhoneConfirmation = null;
 let signupFlowInProgress = false;
 
 const initialized = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -498,7 +500,11 @@ async function googleSignIn() {
       message: error?.message || "No provider message",
       customData: error?.customData || null
     });
-    notify(authErrorMessage(error), "error");
+    const code = String(error?.code || "");
+    const detail = code === "auth/invalid-credential"
+      ? "Google rejected the OAuth credential. Confirm Google is enabled in Firebase, a support email is selected, and this Render hostname is listed under Authentication authorised domains."
+      : authErrorMessage(error);
+    notify(detail, "error");
   } finally {
     setProcessing(false);
   }
@@ -580,6 +586,65 @@ window.resendAccountVerification = async function () {
     notify("A new verification link has been sent to your Meza account email.", "success");
   } catch (error) {
     notify(authErrorMessage(error), "error");
+  }
+};
+
+function normalizePhoneForFirebase(value) {
+  return toE164KenyanPhone(value);
+}
+
+window.sendPhoneSignInOtp = async function () {
+  if (!auth) return notify("Firebase Authentication is not configured.", "error");
+  let phone;
+  try {
+    phone = normalizePhoneForFirebase(document.getElementById("login-phone")?.value);
+  } catch (error) {
+    return notify(error.message, "error");
+  }
+  setProcessing(true, "Sending phone sign-in code…", "Firebase is verifying your phone number and preparing an SMS code.");
+  try {
+    if (loginPhoneRecaptcha) {
+      loginPhoneRecaptcha.clear();
+      loginPhoneRecaptcha = null;
+    }
+    const target = document.getElementById("login-phone-recaptcha");
+    if (!target) throw new Error("The phone security challenge is not available. Refresh the page.");
+    target.replaceChildren();
+    loginPhoneRecaptcha = new RecaptchaVerifier(auth, target, { size: "normal" });
+    await loginPhoneRecaptcha.render();
+    loginPhoneConfirmation = await signInWithPhoneNumber(auth, phone, loginPhoneRecaptcha);
+    const wrap = document.getElementById("login-phone-otp-wrap");
+    if (wrap) wrap.classList.remove("hidden");
+    const status = document.getElementById("login-phone-status");
+    if (status) status.textContent = "A six-digit SMS code was sent to " + phone + ".";
+    notify("Phone sign-in code sent.", "success");
+  } catch (error) {
+    console.error("[Meza] Phone sign-in code request failed:", error);
+    notify(authErrorMessage(error), "error");
+    if (loginPhoneRecaptcha) {
+      loginPhoneRecaptcha.clear();
+      loginPhoneRecaptcha = null;
+    }
+  } finally {
+    setProcessing(false);
+  }
+};
+
+window.confirmPhoneSignInOtp = async function () {
+  const code = document.getElementById("login-phone-otp")?.value.trim();
+  if (!/^\\d{6}$/.test(code || "")) return notify("Enter the six-digit SMS code.", "error");
+  if (!loginPhoneConfirmation) return notify("Request a new SMS code before signing in.", "error");
+  setProcessing(true, "Verifying your phone…", "Firebase is confirming the SMS code.");
+  try {
+    const result = await loginPhoneConfirmation.confirm(code);
+    loginPhoneConfirmation = null;
+    await activateUser(result.user, true);
+    notify("Signed in with your verified phone number.", "success");
+  } catch (error) {
+    console.error("[Meza] Phone sign-in failed:", error);
+    notify(authErrorMessage(error), "error");
+  } finally {
+    setProcessing(false);
   }
 };
 
@@ -743,7 +808,7 @@ async function createOrLinkSignupPassword() {
   }
 
   const current = auth.currentUser;
-  if (String(current.email || "").trim().toLowerCase() !== email) {
+  if (current.email && String(current.email).trim().toLowerCase() !== email) {
     throw Object.assign(new Error("Your signed-in Firebase email must be the same institutional email address you just verified. Sign out and use the matching account."), { code: "SIGNUP_EMAIL_MISMATCH" });
   }
   const hasPassword = (current.providerData || []).some((providerData) => providerData.providerId === "password");
