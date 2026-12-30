@@ -171,6 +171,27 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
           }
         }
         if (status === "reversed") {
+          if (donation.status === "completed") {
+            const collections = await accountByCode(client, "ASSET_COLLECTIONS");
+            const mealFund = await accountByCode(client, "FUND_MEALS");
+            const fundBefore = await getAccountBalance(mealFund.id, client);
+            await postJournal(client, {
+              reference: "donation-reversal:" + donation.id,
+              eventType: "donation_reversed",
+              description: "Paylix-confirmed donation reversal",
+              metadata: { donationId: donation.id, providerTransactionId: String(data.transaction_id) },
+              entries: [
+                { accountId: mealFund.id, side: "debit", amount: Number(donation.amount_kes) },
+                { accountId: collections.id, side: "credit", amount: Number(donation.amount_kes) }
+              ]
+            });
+            if (fundBefore < Number(donation.amount_kes)) {
+              await client.query(
+                "INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'reversal_exceeds_unallocated_fund',$2)",
+                [donation.id, { amountKes: Number(donation.amount_kes), unallocatedBeforeKes: fundBefore, ...sanitized }]
+              );
+            }
+          }
           await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'donation_reversed_review_required',$2)", [donation.id, sanitized]);
         }
       }
@@ -218,6 +239,22 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
         } else if (["failed","cancelled"].includes(status) && !["failed","cancelled"].includes(payout.status)) {
           await releasePayoutReservation(client, payout, eventName);
         } else if (status === "reversed") {
+          if (payout.status === "completed") {
+            const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+            const studentWallet = await ensureStudentWallet(client, payout.user_id);
+            await postJournal(client, {
+              reference: "payout-reversal:" + payout.id,
+              eventType: "student_payout_reversed",
+              description: "Paylix-confirmed payout reversal restored to student wallet",
+              metadata: { payoutId: payout.id, providerTransactionId: String(data.transaction_id) },
+              entries: [
+                { accountId: providerWallet.id, side: "debit", amount: Number(payout.amount_kes) },
+                { accountId: studentWallet.id, side: "credit", amount: Number(payout.amount_kes) }
+              ]
+            });
+          } else if (!["failed","cancelled","reversed"].includes(payout.status)) {
+            await releasePayoutReservation(client, payout, "Paylix reversed the payout before completion.");
+          }
           await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('payout',$1,'payout_reversed_review_required',$2)", [payout.id, sanitized]);
         }
       }
@@ -259,6 +296,20 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
           });
         }
         if (status === "reversed") {
+          if (topup.status === "completed") {
+            const walletAccount = await accountByCode(client, topup.wallet === "service" ? "ASSET_SERVICE_WALLET" : "ASSET_PAYOUT_WALLET");
+            const operatingFunding = await accountByCode(client, "OPERATING_FUNDING");
+            await postJournal(client, {
+              reference: "paylix-wallet-topup-reversal:" + topup.id,
+              eventType: "wallet_topup_reversed",
+              description: "Paylix-confirmed wallet deposit reversal",
+              metadata: { topupId: topup.id, wallet: topup.wallet, providerTransactionId: String(data.transaction_id) },
+              entries: [
+                { accountId: operatingFunding.id, side: "debit", amount: Number(topup.amount_kes) },
+                { accountId: walletAccount.id, side: "credit", amount: Number(topup.amount_kes) }
+              ]
+            });
+          }
           await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('wallet_topup',$1,'wallet_topup_reversed_review_required',$2)", [topup.id, sanitized]);
         }
       }
