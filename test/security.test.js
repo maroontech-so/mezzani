@@ -90,3 +90,13 @@ test("Paylix callback signature verifies raw bytes and rejects stale timestamps"
     false
   );
 });
+
+test("Paylix transaction status transitions are monotonic", async () => {
+  const { resolveTransactionStatus } = await import("../src/routes/api.js");
+  assert.equal(resolveTransactionStatus("completed","processing"),"completed");
+  assert.equal(resolveTransactionStatus("completed","failed"),"completed");
+  assert.equal(resolveTransactionStatus("completed","reversed"),"reversed");
+  assert.equal(resolveTransactionStatus("failed","completed"),"failed");
+  assert.equal(resolveTransactionStatus("pending_review","processing"),"pending_review");
+  assert.equal(resolveTransactionStatus("processing","completed"),"completed");
+});

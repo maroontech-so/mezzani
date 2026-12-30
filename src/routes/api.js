@@ -42,6 +42,15 @@ function statusFromEvent(eventName, fallback) {
   return fallback || "processing";
 }
 
+export function resolveTransactionStatus(current, incoming) {
+  if (current === "reversed") return "reversed";
+  if (current === "completed") return incoming === "reversed" ? "reversed" : "completed";
+  if (current === "failed" || current === "cancelled") return current;
+  if (current === "pending_review" && incoming === "processing") return "pending_review";
+  if (current === "processing" && incoming === "pending") return "processing";
+  return incoming;
+}
+
 async function releasePayoutReservation(client, payout, reason) {
   const wallet = await ensureStudentWallet(client, payout.user_id);
   const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
@@ -104,7 +113,11 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
       if (Number(data.amount) !== Number(donation.amount_kes) || String(data.currency || "KES") !== "KES") {
         await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'callback_amount_mismatch',$2)", [donation.id, sanitized]);
       } else {
-        const status = statusFromEvent(eventName, data.status);
+        const incomingStatus = statusFromEvent(eventName, data.status);
+        const status = resolveTransactionStatus(donation.status, incomingStatus);
+        if (status !== incomingStatus && ["completed","failed","cancelled","reversed"].includes(donation.status)) {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'provider_terminal_status_conflict',$2)", [donation.id, { previous: donation.status, incoming: incomingStatus, event: eventName }]);
+        }
         const alreadyCompleted = donation.status === "completed";
         await client.query(
           "UPDATE donations SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),mpesa_receipt=COALESCE($3,mpesa_receipt),provider_fee_kes=COALESCE($4,provider_fee_kes),provider_message=$5,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$6",
@@ -144,7 +157,11 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
       if (Number(data.amount) !== Number(payout.amount_kes) || String(data.currency || "KES") !== "KES") {
         await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('payout',$1,'callback_amount_mismatch',$2)", [payout.id, sanitized]);
       } else {
-        const status = statusFromEvent(eventName, data.status);
+        const incomingStatus = statusFromEvent(eventName, data.status);
+        const status = resolveTransactionStatus(payout.status, incomingStatus);
+        if (status !== incomingStatus && ["completed","failed","cancelled","reversed"].includes(payout.status)) {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('payout',$1,'provider_terminal_status_conflict',$2)", [payout.id, { previous: payout.status, incoming: incomingStatus, event: eventName }]);
+        }
         await client.query(
           "UPDATE payouts SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),provider_fee_kes=COALESCE($3,provider_fee_kes),provider_message=$4,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$5",
           [status, String(data.transaction_id), Number.isFinite(Number(data.fee)) ? Number(data.fee) : 0, eventName, payout.id]
@@ -182,7 +199,11 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
       if (Number(data.amount) !== Number(topup.amount_kes) || String(data.currency || "KES") !== "KES") {
         await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('wallet_topup',$1,'callback_amount_mismatch',$2)", [topup.id, sanitized]);
       } else {
-        const status = statusFromEvent(eventName, data.status);
+        const incomingStatus = statusFromEvent(eventName, data.status);
+        const status = resolveTransactionStatus(topup.status, incomingStatus);
+        if (status !== incomingStatus && ["completed","failed","cancelled","reversed"].includes(topup.status)) {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('wallet_topup',$1,'provider_terminal_status_conflict',$2)", [topup.id, { previous: topup.status, incoming: incomingStatus, event: eventName }]);
+        }
         await client.query(
           "UPDATE paylix_wallet_topups SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),provider_message=$3,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$4",
           [status, String(data.transaction_id), eventName, topup.id]
@@ -444,20 +465,26 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       idempotencyKey: payout.row.idempotency_key
     });
     await query(
-      "UPDATE payouts SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $2 END,provider_message=$3,updated_at=NOW() WHERE id=$4",
-      [provider.transaction_id || null, provider.status === "pending_review" ? "pending_review" : "pending", provider.status || "submitted", payout.row.id]
+      "UPDATE payouts SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed','pending_review') THEN status WHEN $2='pending_review' THEN 'pending_review' ELSE 'pending' END,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      [provider.transaction_id || null, provider.status, provider.status || "submitted", payout.row.id]
     );
     res.status(202).json({ id: payout.row.public_id, status: provider.status || "pending", message: "Payout request submitted. It is not complete until Paylix confirms delivery." });
   } catch (error) {
     if (error.status && error.status >= 400 && error.status < 500 && !error.ambiguous) {
       await withTransaction(async (client) => {
-        const row = (await client.query("SELECT * FROM payouts WHERE id=$1 FOR UPDATE", [payout.row.id])).rows[0];
-        await releasePayoutReservation(client, row, error.message);
-        await client.query("UPDATE payouts SET status='failed',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), row.id]);
+        const result = await client.query("SELECT * FROM payouts WHERE id=$1 FOR UPDATE", [payout.row.id]);
+        const row = result.rows[0];
+        if (!row) return;
+        if (!["completed","failed","cancelled","reversed"].includes(row.status)) {
+          await releasePayoutReservation(client, row, error.message);
+          await client.query("UPDATE payouts SET status='failed',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), row.id]);
+        } else if (row.status === "completed") {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('payout',$1,'provider_submission_error_after_completion',$2)", [row.id, { message: error.message.slice(0,250) }]);
+        }
       });
       throw error;
     }
-    await query("UPDATE payouts SET status='submission_unknown',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), payout.row.id]);
+    await query("UPDATE payouts SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'submission_unknown' END,provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), payout.row.id]);
     return res.status(202).json({ id: payout.row.public_id, status: "submission_unknown", message: "The provider response is uncertain. Funds remain reserved while the transaction is reconciled. Do not submit another payout." });
   }
 });
@@ -493,8 +520,8 @@ router.post("/donations/stk", async (req, res) => {
       description: "Meza student meal support donation"
     });
     await query(
-      "UPDATE donations SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $2 END,provider_fee_kes=CASE WHEN $4::bigint>0 THEN $4 ELSE provider_fee_kes END,provider_message=$3,updated_at=NOW() WHERE id=$5",
-      [provider.transaction_id || null, ["completed","failed","cancelled"].includes(provider.status) ? provider.status : "processing", provider.status || "submitted", Number(provider.fee || 0), id]
+      "UPDATE donations SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status WHEN $2 IN ('failed','cancelled') THEN $2 ELSE 'processing' END,provider_fee_kes=CASE WHEN $4::bigint>0 THEN $4 ELSE provider_fee_kes END,provider_message=$3,updated_at=NOW() WHERE id=$5",
+      [provider.transaction_id || null, provider.status, provider.status || "submitted", Number(provider.fee || 0), id]
     );
     res.status(202).json({
       donation: publicId,
@@ -505,10 +532,10 @@ router.post("/donations/stk", async (req, res) => {
     });
   } catch (error) {
     if (error.ambiguous) {
-      await query("UPDATE donations SET status='processing',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
+      await query("UPDATE donations SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'processing' END,provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
       return res.status(202).json({ donation: publicId, status: "processing", message: "The provider response is uncertain. Check this donation status before trying again." });
     }
-    await query("UPDATE donations SET status='failed',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
+    await query("UPDATE donations SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'failed' END,provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
     throw error;
   }
 });
@@ -649,7 +676,7 @@ router.get("/admin/finance/summary", requireAuth, requireAdmin, async (req, res)
 router.get("/admin/dashboard", requireAuth, requireAdmin, async (req, res) => {
   const [donations, payouts, students, verifications, incidents, allocations, daily] = await Promise.all([
     query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount FROM donations WHERE status='completed'"),
-    query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount,COUNT(*) FILTER (WHERE status IN ('reserved','pending','processing','pending_review','submission_unknown'))::int AS pending_count FROM payouts WHERE status='completed'"),
+    query("SELECT COUNT(*) FILTER (WHERE status='completed')::int AS count,COALESCE(SUM(amount_kes) FILTER (WHERE status='completed'),0)::bigint AS amount,COUNT(*) FILTER (WHERE status IN ('reserved','pending','processing','pending_review','submission_unknown'))::int AS pending_count FROM payouts"),
     query("SELECT COUNT(*) FILTER (WHERE verification_status='approved' AND verified_until>NOW())::int AS approved,COUNT(*) FILTER (WHERE verification_status IN ('pending_manual_review','document_submitted','ocr_processing'))::int AS pending,COUNT(*)::int AS total FROM users WHERE role='student'"),
     query("SELECT COUNT(*)::int AS count FROM verification_requests WHERE status='pending_manual_review'"),
     query("SELECT COUNT(*)::int AS count FROM finance_incidents WHERE resolved_at IS NULL"),

@@ -36,6 +36,9 @@ export async function postJournal(client, { reference, eventType, description, m
   const credit = entries.filter((entry) => entry.side === "credit").reduce((sum, entry) => sum + Number(entry.amount), 0);
   if (debit !== credit || debit <= 0) throw new Error("Unbalanced ledger journal.");
 
+  const accountIds = [...new Set(entries.map((entry) => entry.accountId))].sort();
+  const lockedAccounts = await client.query("SELECT id FROM ledger_accounts WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", [accountIds]);
+  if (lockedAccounts.rowCount !== accountIds.length) throw new Error("A ledger account does not exist.");
   const existing = await client.query("SELECT id FROM ledger_transactions WHERE reference=$1", [reference]);
   if (existing.rowCount) return existing.rows[0].id;
 
@@ -75,6 +78,7 @@ export async function allocateMealFunds({ userId, amount, actorUid, note = "" })
       throw error;
     }
     const fund = await accountByCode(client, "FUND_MEALS");
+    await client.query("SELECT id FROM ledger_accounts WHERE id=$1 FOR UPDATE", [fund.id]);
     if ((await getAccountBalance(fund.id, client)) < amount) {
       const error = new Error("The unallocated meal-support fund is insufficient.");
       error.status = 409;
