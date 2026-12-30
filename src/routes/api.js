@@ -1,0 +1,554 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import express from "express";
+import multer from "multer";
+import { z } from "zod";
+import { query, withTransaction } from "../db/index.js";
+import { requireAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
+import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, verifyPaylixCallback } from "../services/security.js";
+import { paylixConfigured, initiateStk, initiatePayout, getPaylixTransaction } from "../services/paylix.js";
+import { sendInstitutionalOtp, confirmInstitutionalOtp, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
+import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
+
+const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+const donationSchema = z.object({
+  amount: z.number().int().min(100).max(250000),
+  phone: z.string().min(9).max(20),
+  allocationPreference: z.enum(["equal_pool","weighted_random"]).default("equal_pool")
+});
+const payoutSchema = z.object({ amount: z.number().int().min(10).max(70000) });
+
+function publicDonation(row) {
+  return {
+    id: row.public_id,
+    amount: Number(row.amount_kes),
+    currency: "KES",
+    status: row.status,
+    providerTransactionId: row.provider_transaction_id,
+    receipt: row.mpesa_receipt,
+    createdAt: row.created_at,
+    completedAt: row.completed_at
+  };
+}
+
+function statusFromEvent(eventName, fallback) {
+  if (eventName === "transaction.completed") return "completed";
+  if (eventName === "transaction.failed") return "failed";
+  if (eventName === "transaction.cancelled") return "cancelled";
+  if (eventName === "transaction.pending_review") return "pending_review";
+  if (eventName === "transaction.reversed") return "reversed";
+  return fallback || "processing";
+}
+
+async function releasePayoutReservation(client, payout, reason) {
+  const wallet = await ensureStudentWallet(client, payout.user_id);
+  const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
+  await postJournal(client, {
+    reference: "payout-release:" + payout.id,
+    eventType: "payout_reservation_released",
+    description: "Release student payout reservation after failed provider submission",
+    metadata: { payoutId: payout.id, reason },
+    entries: [
+      { accountId: payable.id, side: "debit", amount: Number(payout.amount_kes) },
+      { accountId: wallet.id, side: "credit", amount: Number(payout.amount_kes) }
+    ]
+  });
+}
+
+export async function processPaylixCallback(rawBody, signatureHeader, eventHeader) {
+  if (!verifyPaylixCallback(rawBody, signatureHeader, process.env.PAYLIX_CALLBACK_SECRET)) {
+    const error = new Error("Invalid Paylix callback signature.");
+    error.status = 401;
+    throw error;
+  }
+
+  let payload;
+  try { payload = JSON.parse(rawBody.toString("utf8")); }
+  catch { throw Object.assign(new Error("Invalid callback JSON."), { status: 400 }); }
+
+  const eventId = String(payload.id || "");
+  const eventName = String(payload.event || eventHeader || "");
+  const data = payload.data || {};
+  if (!eventId || !eventName || !data.transaction_id) {
+    throw Object.assign(new Error("Callback is missing a required transaction reference."), { status: 400 });
+  }
+
+  const sanitized = {
+    id: eventId,
+    event: eventName,
+    transaction_id: String(data.transaction_id),
+    external_reference: data.external_reference || null,
+    type: data.type || null,
+    status: data.status || null,
+    amount: Number(data.amount || 0),
+    currency: data.currency || "KES",
+    mpesa_receipt: data.mpesa_receipt || null
+  };
+
+  return withTransaction(async (client) => {
+    const received = await client.query(
+      "INSERT INTO payment_webhook_events(id,event_type,provider_transaction_id,payload) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO NOTHING RETURNING id",
+      [eventId, eventName, String(data.transaction_id), sanitized]
+    );
+    if (!received.rowCount) return { duplicate: true };
+
+    const donationResult = await client.query(
+      "SELECT * FROM donations WHERE external_reference=$1 OR provider_transaction_id=$2 FOR UPDATE",
+      [String(data.external_reference || ""), String(data.transaction_id)]
+    );
+
+    if (donationResult.rowCount) {
+      const donation = donationResult.rows[0];
+      if (Number(data.amount) !== Number(donation.amount_kes) || String(data.currency || "KES") !== "KES") {
+        await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'callback_amount_mismatch',$2)", [donation.id, sanitized]);
+      } else {
+        const status = statusFromEvent(eventName, data.status);
+        const alreadyCompleted = donation.status === "completed";
+        await client.query(
+          "UPDATE donations SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),mpesa_receipt=COALESCE($3,mpesa_receipt),provider_fee_kes=COALESCE($4,provider_fee_kes),provider_message=$5,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$6",
+          [status, String(data.transaction_id), data.mpesa_receipt || null, Number.isFinite(Number(data.fee)) ? Number(data.fee) : 0, eventName, donation.id]
+        );
+
+        if (status === "completed" && !alreadyCompleted) {
+          const collections = await accountByCode(client, "ASSET_COLLECTIONS");
+          const mealFund = await accountByCode(client, "FUND_MEALS");
+          await postJournal(client, {
+            reference: "donation-received:" + donation.id,
+            eventType: "donation_received",
+            description: "Confirmed M-Pesa donation received",
+            metadata: { donationId: donation.id, providerTransactionId: String(data.transaction_id), receipt: data.mpesa_receipt || null },
+            entries: [
+              { accountId: collections.id, side: "debit", amount: Number(donation.amount_kes) },
+              { accountId: mealFund.id, side: "credit", amount: Number(donation.amount_kes) }
+            ]
+          });
+        }
+
+        if (status === "reversed") {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'donation_reversed_review_required',$2)", [donation.id, sanitized]);
+        }
+      }
+      await client.query("UPDATE payment_webhook_events SET processed_at=NOW() WHERE id=$1", [eventId]);
+      return { duplicate: false, processed: "donation" };
+    }
+
+    const payoutResult = await client.query(
+      "SELECT * FROM payouts WHERE external_reference=$1 OR provider_transaction_id=$2 FOR UPDATE",
+      [String(data.external_reference || ""), String(data.transaction_id)]
+    );
+
+    if (payoutResult.rowCount) {
+      const payout = payoutResult.rows[0];
+      if (Number(data.amount) !== Number(payout.amount_kes) || String(data.currency || "KES") !== "KES") {
+        await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('payout',$1,'callback_amount_mismatch',$2)", [payout.id, sanitized]);
+      } else {
+        const status = statusFromEvent(eventName, data.status);
+        await client.query(
+          "UPDATE payouts SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),provider_fee_kes=COALESCE($3,provider_fee_kes),provider_message=$4,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$5",
+          [status, String(data.transaction_id), Number.isFinite(Number(data.fee)) ? Number(data.fee) : 0, eventName, payout.id]
+        );
+
+        if (status === "completed" && payout.status !== "completed") {
+          const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
+          const payoutWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+          await postJournal(client, {
+            reference: "payout-settled:" + payout.id,
+            eventType: "student_payout_settled",
+            description: "Student M-Pesa payout confirmed by Paylix",
+            metadata: { payoutId: payout.id, providerTransactionId: String(data.transaction_id) },
+            entries: [
+              { accountId: payable.id, side: "debit", amount: Number(payout.amount_kes) },
+              { accountId: payoutWallet.id, side: "credit", amount: Number(payout.amount_kes) }
+            ]
+          });
+        } else if (["failed","cancelled"].includes(status) && !["failed","cancelled"].includes(payout.status)) {
+          await releasePayoutReservation(client, payout, eventName);
+        } else if (status === "reversed") {
+          await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('payout',$1,'payout_reversed_review_required',$2)", [payout.id, sanitized]);
+        }
+      }
+      await client.query("UPDATE payment_webhook_events SET processed_at=NOW() WHERE id=$1", [eventId]);
+      return { duplicate: false, processed: "payout" };
+    }
+
+    await client.query("UPDATE payment_webhook_events SET processed_at=NOW() WHERE id=$1", [eventId]);
+    await client.query("INSERT INTO finance_incidents(source_type,incident_type,details) VALUES('paylix','unmatched_callback',$1)", [sanitized]);
+    return { duplicate: false, processed: "unmatched" };
+  });
+}
+
+router.get("/config", (req, res) => {
+  res.json({ firebase: firebaseClientConfig(), authConfigured: Boolean(process.env.FIREBASE_WEB_API_KEY && process.env.FIREBASE_PROJECT_ID) });
+});
+
+router.get("/health", async (req, res) => {
+  await query("SELECT 1");
+  res.json({
+    ok: true,
+    service: "meza-api",
+    database: "connected",
+    authConfigured: Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64)),
+    emailConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+    paylixConfigured: paylixConfigured(),
+    paymentsEnabled: process.env.PAYMENTS_ENABLED !== "false",
+    payoutsEnabled: process.env.PAYOUTS_ENABLED !== "false",
+    time: new Date().toISOString()
+  });
+});
+
+router.get("/public/summary", async (req, res) => {
+  const [donations, payouts, allocations] = await Promise.all([
+    query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total,COUNT(*)::int AS count FROM donations WHERE status='completed'"),
+    query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total,COUNT(*)::int AS count FROM payouts WHERE status='completed'"),
+    query("SELECT COALESCE(SUM(le.amount_kes),0)::bigint AS total FROM ledger_entries le JOIN ledger_accounts la ON la.id=le.account_id JOIN ledger_transactions lt ON lt.id=le.transaction_id WHERE lt.event_type='student_allocation' AND le.side='credit'")
+  ]);
+  res.json({
+    contributionsKes: Number(donations.rows[0].total),
+    completedContributions: donations.rows[0].count,
+    successfulPayoutsKes: Number(payouts.rows[0].total),
+    successfulPayoutCount: payouts.rows[0].count,
+    allocatedKes: Number(allocations.rows[0].total),
+    source: "reconciled_database",
+    generatedAt: new Date().toISOString()
+  });
+});
+
+router.get("/me", requireAuth, async (req, res) => {
+  res.json({
+    user: {
+      id: req.user.id,
+      handle: req.user.public_handle,
+      displayName: req.user.display_name,
+      email: req.user.email,
+      role: req.user.role,
+      institutionCode: req.user.institution_code,
+      verificationStatus: req.user.verification_status,
+      verifiedUntil: req.user.verified_until
+    }
+  });
+});
+
+router.post("/verification/email/request-otp", requireAuth, async (req, res) => {
+  const body = z.object({ institutionalEmail: z.string().email(), institutionCode: z.string().min(2) }).parse(req.body);
+  const institution = await getInstitution(body.institutionCode);
+  if (!institution) return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution in the approved list." });
+  const { normalizeInstitutionalEmail } = await import("../services/security.js");
+  const normalized = normalizeInstitutionalEmail(body.institutionalEmail, institution);
+  const result = await sendInstitutionalOtp(req.user, normalized.normalized, institution);
+  res.status(202).json(result);
+});
+
+router.post("/verification/email/confirm-otp", requireAuth, async (req, res) => {
+  const body = z.object({ institutionalEmail: z.string().email(), institutionCode: z.string().min(2), otp: z.string().regex(/^\d{6}$/) }).parse(req.body);
+  const institution = await getInstitution(body.institutionCode);
+  if (!institution) return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution in the approved list." });
+  const { normalizeInstitutionalEmail } = await import("../services/security.js");
+  const normalized = normalizeInstitutionalEmail(body.institutionalEmail, institution);
+  const result = await confirmInstitutionalOtp(req.user, normalized.normalized, body.institutionCode, body.otp);
+  res.json(result);
+});
+
+router.post("/student/verification/submit", requireAuth, upload.single("document"), async (req, res) => {
+  const body = z.object({
+    institution_code: z.string().min(2),
+    registration_number: z.string().min(4).max(80),
+    declared_name: z.string().min(3).max(150),
+    document_type: z.enum(["student_id","portal_header"]),
+    consent_accepted: z.enum(["true"]),
+    consent_version: z.string().optional(),
+    is_adult: z.enum(["true","false"]),
+    phone: z.string().min(9).max(20)
+  }).parse(req.body);
+
+  const phone = normalizeKenyanPhone(body.phone);
+  const enrichedUser = { ...req.user, phone_ciphertext: null };
+  const result = await submitStudentVerification(
+    enrichedUser,
+    { ...body, phone, phone_ciphertext: encryptPII(phone) },
+    req.file,
+    { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""), userAgent: req.get("user-agent") || "" }
+  );
+  res.status(202).json(result);
+});
+
+router.get("/student/overview", requireAuth, async (req, res) => {
+  const overview = await withTransaction(async (client) => {
+    const wallet = await ensureStudentWallet(client, req.user.id);
+    const balance = await getAccountBalance(wallet.id, client);
+    const entries = await client.query(
+      "SELECT le.side,le.amount_kes,lt.event_type,lt.description,lt.created_at,lt.metadata FROM ledger_entries le JOIN ledger_transactions lt ON lt.id=le.transaction_id WHERE le.account_id=$1 ORDER BY lt.created_at DESC LIMIT 50",
+      [wallet.id]
+    );
+    const payouts = await client.query(
+      "SELECT id,amount_kes,status,created_at,completed_at FROM payouts WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50",
+      [req.user.id]
+    );
+    const received = await client.query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total FROM ledger_entries WHERE account_id=$1 AND side='credit'", [wallet.id]);
+    const withdrawn = await client.query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total FROM payouts WHERE user_id=$1 AND status='completed'", [req.user.id]);
+    const pending = await client.query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total FROM payouts WHERE user_id=$1 AND status IN ('reserved','pending','processing','pending_review','submission_unknown')", [req.user.id]);
+    return {
+      balance,
+      entries: entries.rows,
+      payouts: payouts.rows,
+      received: Number(received.rows[0].total),
+      withdrawn: Number(withdrawn.rows[0].total),
+      pending: Number(pending.rows[0].total)
+    };
+  });
+
+  const accountAgeDays = Math.max(0, Math.floor((Date.now() - new Date(req.user.support_requested_at).getTime()) / 86400000));
+  const wait = Math.min(accountAgeDays / 14, 1) * 100;
+  const need = (req.user.helb_delayed ? 50 : 0) + (req.user.cooking_restricted ? 50 : 0);
+  const verified = req.user.verification_status === "approved" && req.user.verified_until && new Date(req.user.verified_until) > new Date();
+  const integrity = verified ? 100 : 0;
+  const rotation = accountAgeDays >= 7 ? 100 : (accountAgeDays / 7) * 100;
+  const priority = 0.4 * wait + 0.25 * need + 0.2 * integrity + 0.15 * rotation;
+
+  const transactions = [
+    ...overview.entries.map((entry) => ({
+      date: entry.created_at,
+      label: entry.description,
+      amount: (entry.side === "credit" ? "+" : "-") + Number(entry.amount_kes),
+      status: "Posted"
+    })),
+    ...overview.payouts.map((payout) => ({
+      date: payout.created_at,
+      label: "M-Pesa withdrawal",
+      amount: "-" + Number(payout.amount_kes),
+      status: payout.status
+    }))
+  ].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,50);
+
+  res.json({
+    user: {
+      handle: req.user.public_handle,
+      institutionCode: req.user.institution_code,
+      status: req.user.verification_status,
+      verifiedUntil: req.user.verified_until,
+      helbDelayed: req.user.helb_delayed,
+      cookingRestricted: req.user.cooking_restricted
+    },
+    wallet: {
+      balanceKes: overview.balance,
+      receivedKes: overview.received,
+      withdrawnKes: overview.withdrawn,
+      pendingKes: overview.pending
+    },
+    transactions,
+    priority: {
+      total: Number(priority.toFixed(1)),
+      wait: Number((0.4 * wait).toFixed(1)),
+      need: Number((0.25 * need).toFixed(1)),
+      integrity: Number((0.2 * integrity).toFixed(1)),
+      rotation: Number((0.15 * rotation).toFixed(1))
+    }
+  });
+});
+
+router.patch("/student/preferences", requireAuth, async (req, res) => {
+  const body = z.object({ helbDelayed: z.boolean(), cookingRestricted: z.boolean() }).parse(req.body);
+  await query("UPDATE users SET helb_delayed=$1,cooking_restricted=$2,updated_at=NOW() WHERE id=$3", [body.helbDelayed, body.cookingRestricted, req.user.id]);
+  res.json({ updated: true });
+});
+
+router.post("/student/payouts", requireAuth, async (req, res) => {
+  if (process.env.PAYOUTS_ENABLED === "false") return res.status(503).json({ error: "PAYOUTS_DISABLED", message: "Student payouts are temporarily disabled." });
+  if (!process.env.PAYLIX_API_KEY || !process.env.PAYLIX_CALLBACK_SECRET) return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa payouts are not configured yet." });
+  const body = payoutSchema.parse(req.body);
+  let payout;
+  try {
+    payout = await withTransaction(async (client) => {
+      const userResult = await client.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [req.user.id]);
+      const user = userResult.rows[0];
+      if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
+        throw Object.assign(new Error("Your student verification must be approved and current before requesting a payout."), { status: 403 });
+      }
+      if (!user.phone_ciphertext) throw Object.assign(new Error("Add and verify an M-Pesa number through student verification first."), { status: 409 });
+      const phone = decryptPII(user.phone_ciphertext);
+      const wallet = await ensureStudentWallet(client, user.id);
+      const balance = await getAccountBalance(wallet.id, client);
+      if (balance < body.amount) throw Object.assign(new Error("Your available meal-support balance is insufficient."), { status: 409 });
+
+      const id = crypto.randomUUID();
+      const externalReference = "MEZA-PAYOUT-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
+      const idempotencyKey = "meza-payout-" + id;
+      const created = await client.query(
+        "INSERT INTO payouts(id,user_id,phone_ciphertext,amount_kes,external_reference,idempotency_key,status) VALUES($1,$2,$3,$4,$5,$6,'reserved') RETURNING *",
+        [id, user.id, user.phone_ciphertext, body.amount, externalReference, idempotencyKey]
+      );
+      const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
+      await postJournal(client, {
+        reference: "payout-reserve:" + id,
+        eventType: "student_payout_reserved",
+        description: "Student M-Pesa payout reserved",
+        metadata: { payoutId: id },
+        entries: [
+          { accountId: wallet.id, side: "debit", amount: body.amount },
+          { accountId: payable.id, side: "credit", amount: body.amount }
+        ]
+      });
+      return { row: created.rows[0], phone };
+    });
+  } catch (error) {
+    throw error;
+  }
+
+  try {
+    const provider = await initiatePayout({
+      amount: body.amount,
+      phone: payout.phone,
+      reference: payout.row.external_reference,
+      idempotencyKey: payout.row.idempotency_key
+    });
+    await query(
+      "UPDATE payouts SET provider_transaction_id=$1,status=$2,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      [provider.transaction_id || null, provider.status === "pending_review" ? "pending_review" : "pending", provider.status || "submitted", payout.row.id]
+    );
+    res.status(202).json({ id: payout.row.public_id, status: provider.status || "pending", message: "Payout request submitted. It is not complete until Paylix confirms delivery." });
+  } catch (error) {
+    if (error.status && error.status >= 400 && error.status < 500 && !error.ambiguous) {
+      await withTransaction(async (client) => {
+        const row = (await client.query("SELECT * FROM payouts WHERE id=$1 FOR UPDATE", [payout.row.id])).rows[0];
+        await releasePayoutReservation(client, row, error.message);
+        await client.query("UPDATE payouts SET status='failed',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), row.id]);
+      });
+      throw error;
+    }
+    await query("UPDATE payouts SET status='submission_unknown',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), payout.row.id]);
+    return res.status(202).json({ id: payout.row.public_id, status: "submission_unknown", message: "The provider response is uncertain. Funds remain reserved while the transaction is reconciled. Do not submit another payout." });
+  }
+});
+
+router.get("/student/payouts/:id", requireAuth, async (req, res) => {
+  const result = await query("SELECT public_id,amount_kes,status,provider_message,created_at,completed_at FROM payouts WHERE public_id=$1 AND user_id=$2", [req.params.id, req.user.id]);
+  if (!result.rowCount) return res.status(404).json({ error: "NOT_FOUND", message: "Payout not found." });
+  const payout = result.rows[0];
+  res.json({ id: payout.public_id, amount: Number(payout.amount_kes), status: payout.status, message: payout.provider_message, createdAt: payout.created_at, completedAt: payout.completed_at });
+});
+
+router.post("/donations/stk", async (req, res) => {
+  if (process.env.PAYMENTS_ENABLED === "false") return res.status(503).json({ error: "PAYMENTS_DISABLED", message: "Donations are temporarily disabled." });
+  if (!process.env.PAYLIX_API_KEY || !process.env.PAYLIX_CHANNEL_ID || !process.env.PAYLIX_CALLBACK_SECRET) {
+    return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa collection is not configured on this server yet." });
+  }
+  const body = donationSchema.parse(req.body);
+  const phone = (await import("../services/security.js")).normalizeKenyanPhone(body.phone);
+  const id = crypto.randomUUID();
+  const publicId = crypto.randomUUID();
+  const reference = "MEZA-DONATION-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
+  const userId = req.get("authorization") ? null : null;
+  await query(
+    "INSERT INTO donations(id,public_id,user_id,donor_phone_ciphertext,amount_kes,allocation_preference,external_reference,status) VALUES($1,$2,$3,$4,$5,$6,$7,'pending')",
+    [id, publicId, userId, encryptPII(phone), body.amount, body.allocationPreference, reference]
+  );
+
+  try {
+    const provider = await initiateStk({
+      amount: body.amount,
+      phone,
+      reference,
+      description: "Meza student meal support donation"
+    });
+    await query(
+      "UPDATE donations SET provider_transaction_id=$1,status=$2,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      [provider.transaction_id || null, ["completed","failed","cancelled"].includes(provider.status) ? provider.status : "processing", provider.status || "submitted", id]
+    );
+    res.status(202).json({
+      donation: publicId,
+      amount: body.amount,
+      status: provider.status || "pending",
+      transactionId: provider.transaction_id || null,
+      message: "M-Pesa prompt requested. Complete the prompt on your phone; Meza will confirm payment from Paylix."
+    });
+  } catch (error) {
+    if (error.ambiguous) {
+      await query("UPDATE donations SET status='processing',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
+      return res.status(202).json({ donation: publicId, status: "processing", message: "The provider response is uncertain. Check this donation status before trying again." });
+    }
+    await query("UPDATE donations SET status='failed',provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
+    throw error;
+  }
+});
+
+router.get("/donations/:id", async (req, res) => {
+  const result = await query("SELECT public_id,amount_kes,status,provider_transaction_id,mpesa_receipt,created_at,completed_at FROM donations WHERE public_id=$1", [req.params.id]);
+  if (!result.rowCount) return res.status(404).json({ error: "NOT_FOUND", message: "Donation not found." });
+  res.json(publicDonation(result.rows[0]));
+});
+
+router.get("/admin/verifications", requireAuth, requireAdmin, async (req, res) => {
+  res.json({ reviews: await listVerificationReviews() });
+});
+
+router.get("/admin/verifications/:id/document", requireAuth, requireAdmin, async (req, res) => {
+  const document = await getReviewDocument(req.params.id);
+  if (!document) return res.status(404).json({ error: "DOCUMENT_UNAVAILABLE", message: "The document is missing or its retention period has ended." });
+  try {
+    await fs.access(document.path);
+  } catch {
+    return res.status(404).json({ error: "DOCUMENT_MISSING", message: "The private document is no longer available." });
+  }
+  res.setHeader("Content-Type", document.mimeType);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Disposition", "attachment; filename=\"student-verification.jpg\"");
+  res.sendFile(document.path);
+});
+
+router.post("/admin/verifications/:id/decision", requireAuth, requireAdmin, async (req, res) => {
+  const body = z.object({ decision: z.enum(["approved","rejected"]), notes: z.string().max(1000).optional() }).parse(req.body);
+  const result = await decideVerification({ requestId: req.params.id, decision: body.decision, reviewerUid: req.firebaseUser.uid, notes: body.notes });
+  if (result.storageKey) {
+    const root = process.env.KYC_STORAGE_DIR || path.resolve(".private/kyc");
+    await fs.unlink(path.join(root, result.storageKey)).catch(() => {});
+  }
+  await audit(req, "verification.decision", "verification", req.params.id, { decision: body.decision });
+  res.json({ requestId: result.requestId, status: result.status, verifiedUntil: result.verifiedUntil });
+});
+
+router.get("/admin/students", requireAuth, requireAdmin, async (req, res) => {
+  const result = await query(
+    "SELECT id,public_handle,display_name,email,institution_code,verification_status,verified_until,created_at FROM users WHERE verification_status='approved' ORDER BY created_at DESC LIMIT 300"
+  );
+  res.json({ students: result.rows });
+});
+
+router.post("/admin/allocations", requireAuth, requireAdmin, async (req, res) => {
+  const body = z.object({ userId: z.string().uuid(), amount: z.number().int().min(10).max(70000), note: z.string().max(300).optional() }).parse(req.body);
+  const result = await allocateMealFunds({ userId: body.userId, amount: body.amount, actorUid: req.firebaseUser.uid, note: body.note || "" });
+  await audit(req, "allocation.created", "user", body.userId, { amount: body.amount });
+  res.status(201).json(result);
+});
+
+router.get("/admin/finance/summary", requireAuth, requireAdmin, async (req, res) => {
+  const result = await query(
+    "SELECT a.code,a.label,a.kind,COALESCE(SUM(CASE WHEN e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance_kes FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.owner_user_id IS NULL GROUP BY a.id ORDER BY a.code"
+  );
+  const incidents = await query("SELECT COUNT(*)::int AS count FROM finance_incidents WHERE resolved_at IS NULL");
+  res.json({ accounts: result.rows.map((row) => ({ ...row, balanceKes: Number(row.balance_kes) })), unresolvedIncidents: incidents.rows[0].count });
+});
+
+router.get("/admin/donations", requireAuth, requireAdmin, async (req, res) => {
+  const result = await query("SELECT public_id,amount_kes,status,provider_transaction_id,mpesa_receipt,provider_fee_kes,created_at,completed_at FROM donations ORDER BY created_at DESC LIMIT 300");
+  res.json({ donations: result.rows });
+});
+
+router.get("/admin/payouts", requireAuth, requireAdmin, async (req, res) => {
+  const result = await query("SELECT p.public_id,p.amount_kes,p.status,p.provider_transaction_id,p.provider_fee_kes,p.created_at,p.completed_at,u.public_handle FROM payouts p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 300");
+  res.json({ payouts: result.rows });
+});
+
+router.post("/admin/paylix/reconcile/:kind/:id", requireAuth, requireAdmin, async (req, res) => {
+  if (!["donations","payouts"].includes(req.params.kind)) return res.status(400).json({ error: "INVALID_KIND" });
+  const table = req.params.kind;
+  const result = await query("SELECT id,provider_transaction_id FROM " + table + " WHERE public_id=$1", [req.params.id]);
+  if (!result.rowCount) return res.status(404).json({ error: "NOT_FOUND" });
+  const transactionId = result.rows[0].provider_transaction_id;
+  if (!transactionId) return res.status(409).json({ error: "NO_PROVIDER_REFERENCE", message: "The provider did not return a transaction reference. Reconcile it in the Paylix dashboard before taking action." });
+  const provider = await getPaylixTransaction(transactionId);
+  res.json({ providerStatus: provider.status, transactionId: provider.transaction_id, note: "Status lookup is read-only. Final ledger settlement is performed by a verified Paylix callback." });
+});
+
+export default router;
