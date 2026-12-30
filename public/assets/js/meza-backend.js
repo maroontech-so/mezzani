@@ -632,7 +632,7 @@ window.sendPhoneSignInOtp = async function () {
 
 window.confirmPhoneSignInOtp = async function () {
   const code = document.getElementById("login-phone-otp")?.value.trim();
-  if (!/^\\d{6}$/.test(code || "")) return notify("Enter the six-digit SMS code.", "error");
+  if (!/^\d{6}$/.test(code || "")) return notify("Enter the six-digit SMS code.", "error");
   if (!loginPhoneConfirmation) return notify("Request a new SMS code before signing in.", "error");
   setProcessing(true, "Verifying your phone…", "Firebase is confirming the SMS code.");
   try {
