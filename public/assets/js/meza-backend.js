@@ -564,7 +564,7 @@ window.requestInstitutionalOtp = async function () {
   const code = institutionCode();
   const institutionOption = document.getElementById("kyc-campus")?.selectedOptions?.[0];
   if (!platformHealth?.kycSubmissionsAvailable) return notify("Student applications are temporarily unavailable because private, durable document storage has not passed the server readiness check. No documents have been accepted.", "error");
-  if (!platformHealth?.emailConfigured) return notify("Institutional email verification is unavailable. The administrator must configure Resend HTTPS email delivery before OTP verification can begin.", "error");
+  if (!platformHealth?.institutionalOtpAvailable) return notify("Institutional email verification is not ready. The server needs an approved email provider, OTP signing key, identity fingerprint key and Firebase configuration.", "error");
   if (!institutionState.loaded || institutionState.failed) return notify("The official institution register is unavailable. Refresh the page before continuing.", "error");
   if (!code || !institutionOption?.value) return notify("Select your university or college before continuing.", "error");
   if (institutionOption.dataset.emailEnabled !== "true") return notify("Meza does not yet have a verified institutional email domain for this institution. Contact support for an alternative manual verification route.", "warning");
@@ -841,7 +841,7 @@ async function loadPlatformHealth() {
     platformHealth = await api("/health", { timeoutMs: 12000 });
     const paymentsReady = Boolean(platformHealth.donationsAvailable);
     const kycReady = Boolean(platformHealth.kycSubmissionsAvailable);
-    const emailReady = Boolean(platformHealth.emailConfigured);
+    const emailReady = Boolean(platformHealth.institutionalOtpAvailable);
     const authReady = Boolean(platformHealth.authConfigured);
     const notes = [];
     if (paymentsReady) notes.push("M-Pesa collection is available");
