@@ -34,7 +34,10 @@ export async function runKycCleanup() {
   const entries = await fs.readdir(storageRoot, { withFileTypes: true });
   const retentionMs = Math.max(1, Number(process.env.KYC_RETENTION_DAYS || 7)) * 86400000;
   for (const entry of entries) {
-    if (!entry.isFile() || !/^[a-f0-9-]{36}\.jpg$/i.test(entry.name) || knownFiles.has(entry.name)) continue;
+    if (!entry.isFile()) continue;
+    const isEncryptedEvidence = /^[a-f0-9-]{36}\.jpg\.enc$/i.test(entry.name) && !knownFiles.has(entry.name);
+    const isAbandonedOcrTemp = /^[a-f0-9-]{36}\.ocr\.jpg$/i.test(entry.name);
+    if (!isEncryptedEvidence && !isAbandonedOcrTemp) continue;
     const fullPath = path.join(storageRoot, entry.name);
     const stat = await fs.stat(fullPath).catch(() => null);
     if (stat && Date.now() - stat.mtimeMs > retentionMs) {

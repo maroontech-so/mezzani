@@ -195,18 +195,25 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   const fingerprint = hashRegistrationNumber(institution.code, registrationNumber);
   const storageRoot = process.env.KYC_STORAGE_DIR || path.resolve(".private/kyc");
   await fs.mkdir(storageRoot, { recursive: true, mode: 0o700 });
-  const storageKey = crypto.randomUUID() + ".jpg";
+  const storageKey = crypto.randomUUID() + ".jpg.enc";
   const storagePath = path.join(storageRoot, storageKey);
-  await fs.writeFile(storagePath, processed, { mode: 0o600, flag: "wx" });
+  const temporaryOcrPath = path.join(storageRoot, crypto.randomUUID() + ".ocr.jpg");
 
   let ocrText = "";
   let ocrOutcome = { outcome: "ocr_unavailable", confidence: 0, reasons: ["ocr_unavailable"], passed: false };
   try {
-    ocrText = await runOcr(storagePath);
+    await fs.writeFile(temporaryOcrPath, processed, { mode: 0o600, flag: "wx" });
+    ocrText = await runOcr(temporaryOcrPath);
     ocrOutcome = evaluateOcr(ocrText, declaredName, institution, registrationNumber);
   } catch (error) {
     console.warn("Tesseract could not process this submission:", error.message);
+  } finally {
+    await fs.unlink(temporaryOcrPath).catch(() => {});
   }
+
+  // The persistent copy is encrypted; the plaintext OCR file is removed immediately.
+  const encryptedDocument = encryptPII(processed.toString("base64"));
+  await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
 
   const autoApprove = process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
   const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);

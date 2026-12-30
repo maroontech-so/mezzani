@@ -592,11 +592,21 @@ router.get("/admin/verifications/:id/document", requireAuth, requireAdmin, async
   } catch {
     return res.status(404).json({ error: "DOCUMENT_MISSING", message: "The private document is no longer available." });
   }
+  let imageBytes;
+  try {
+    const encryptedDocument = await fs.readFile(document.path, "utf8");
+    imageBytes = Buffer.from(decryptPII(encryptedDocument), "base64");
+    if (!imageBytes.length) throw new Error("The decrypted verification image is empty.");
+  } catch (error) {
+    console.error("Private verification document could not be decrypted:", error.message);
+    return res.status(500).json({ error: "DOCUMENT_DECRYPTION_FAILED", message: "The private student document could not be opened. Contact an administrator." });
+  }
   res.setHeader("Content-Type", document.mimeType);
-  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Pragma", "no-cache");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Content-Disposition", "attachment; filename=\"student-verification.jpg\"");
-  res.sendFile(document.path);
+  res.setHeader("Content-Disposition", "inline; filename=\"student-verification.jpg\"");
+  res.status(200).send(imageBytes);
 });
 
 router.post("/admin/verifications/:id/decision", requireAuth, requireAdmin, async (req, res) => {
