@@ -3,10 +3,16 @@ import { signPaylixRequest } from "./security.js";
 const apiBase = () => (process.env.PAYLIX_API_BASE || "https://api.paylix.co.ke/v1/mpesa").replace(/\/$/, "");
 
 export function paylixConfigured() {
-  return Boolean(process.env.PAYLIX_API_KEY && process.env.PAYLIX_CALLBACK_SECRET && process.env.PAYLIX_CHANNEL_ID && process.env.PAYLIX_CALLBACK_URL?.startsWith("https://"));
+  const channelId = Number(process.env.PAYLIX_CHANNEL_ID);
+  return Boolean(
+    process.env.PAYLIX_API_KEY &&
+    process.env.PAYLIX_CALLBACK_SECRET &&
+    Number.isSafeInteger(channelId) && channelId > 0 &&
+    /^https:\/\//i.test(process.env.PAYLIX_CALLBACK_URL || "")
+  );
 }
 
-export async function paylixRequest(method, apiPath, body = null, idempotencyKey = null) {
+export async function paylixRequest(method, apiPath, body = null, idempotencyKey = null, timeoutOverride = null) {
   if (!process.env.PAYLIX_API_KEY) {
     const error = new Error("Paylix is not configured. Add PAYLIX_API_KEY in Render.");
     error.status = 503;
@@ -23,7 +29,7 @@ export async function paylixRequest(method, apiPath, body = null, idempotencyKey
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), Number(process.env.PAYLIX_TIMEOUT_MS || 20000));
+  const timeout = setTimeout(() => controller.abort(), Number(timeoutOverride || process.env.PAYLIX_TIMEOUT_MS || 20000));
   try {
     const response = await fetch(apiBase() + apiPath, {
       method,
@@ -57,6 +63,35 @@ export async function paylixRequest(method, apiPath, body = null, idempotencyKey
   } finally {
     clearTimeout(timeout);
   }
+}
+
+
+let collectionChannelReadinessCache = { checkedAt: 0, result: null };
+
+export async function checkPaylixCollectionChannel() {
+  if (!paylixConfigured()) return { ready: false, status: "not_configured" };
+  const now = Date.now();
+  if (collectionChannelReadinessCache.result && now - collectionChannelReadinessCache.checkedAt < 60000) {
+    return collectionChannelReadinessCache.result;
+  }
+  let result;
+  try {
+    const channelId = Number(process.env.PAYLIX_CHANNEL_ID);
+    const channel = await paylixRequest("GET", "/channels/" + encodeURIComponent(channelId), null, null, 4500);
+    const ready = channel.is_active === true && String(channel.status || "").toLowerCase() === "verified";
+    result = {
+      ready,
+      status: ready ? "verified" : (channel.status || (channel.is_active ? "not_verified" : "inactive")),
+      channelId
+    };
+  } catch (error) {
+    result = {
+      ready: false,
+      status: error.providerCode || (error.status === 401 ? "unauthorized" : error.status === 403 ? "permission_denied" : "provider_unreachable")
+    };
+  }
+  collectionChannelReadinessCache = { checkedAt: now, result };
+  return result;
 }
 
 export async function initiateStk({ amount, phone, reference, description }) {
