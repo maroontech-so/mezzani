@@ -4,8 +4,14 @@ import {
   createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-const configResponse = await fetch("/api/config", { cache: "no-store" });
-const configData = await configResponse.json().catch(() => ({}));
+let configData = {};
+try {
+  const configResponse = await fetch("/api/config", { cache: "no-store" });
+  if (!configResponse.ok) throw new Error("Application configuration request failed with HTTP " + configResponse.status + ".");
+  configData = await configResponse.json();
+} catch (error) {
+  console.error("Meza configuration could not be loaded:", error);
+}
 const firebaseConfig = configData.firebase || {};
 let auth = null;
 let provider = null;
@@ -63,7 +69,14 @@ async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (auth?.currentUser) headers.set("Authorization", "Bearer " + await auth.currentUser.getIdToken());
-  const response = await fetch("/api" + path, { ...options, headers });
+  let response;
+  try {
+    response = await fetch("/api" + path, { ...options, headers });
+  } catch (cause) {
+    const error = new Error("Meza could not reach the server. Check your connection and try again.");
+    error.cause = cause;
+    throw error;
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(payload.message || "The request could not be completed.");
@@ -246,7 +259,7 @@ async function activateUser(user, navigate = true) {
       } else if (profile.institutionalEmailVerifiedAt && typeof window.goSignupStep === "function") {
         window.goSignupStep(3);
       }
-      notify("Signed in. Complete or check your student verification.");
+      notify("Signed in. Complete or check your student verification.", "info");
     }
   } catch (error) {
     notify(error.message, "error");
@@ -285,7 +298,7 @@ async function emailSignIn() {
 }
 
 async function emailRegister() {
-  if (!auth) return notify("Firebase is not configured.");
+  if (!auth) return notify("Firebase is not configured. Add the Firebase web configuration in Render.", "error");
   const email = document.getElementById("login-email")?.value.trim();
   const password = document.getElementById("login-password")?.value || "";
   if (!email || password.length < 8) return notify("Enter your email and a password of at least 8 characters.");
@@ -319,10 +332,10 @@ window.resetOtpStep = function () {
 };
 
 window.requestInstitutionalOtp = async function () {
-  if (!auth?.currentUser) return notify("Sign in with Google or email before starting student verification.");
+  if (!auth?.currentUser) return notify("Sign in with Google or email before starting student verification.", "error");
   const email = document.getElementById("kyc-email")?.value.trim();
   const code = institutionCode();
-  if (!email) return notify("Enter your institutional email address.");
+  if (!email) return notify("Enter your institutional email address.", "error");
   try {
     const result = await api("/verification/email/request-otp", {
       method: "POST",
@@ -332,15 +345,15 @@ window.requestInstitutionalOtp = async function () {
     const s = state();
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 };
 
 window.confirmInstitutionalOtp = async function () {
-  if (!auth?.currentUser) return notify("Sign in before verifying your institution email.");
+  if (!auth?.currentUser) return notify("Sign in before verifying your institution email.", "error");
   const email = document.getElementById("kyc-email")?.value.trim();
   const otp = document.getElementById("kyc-email-otp")?.value.trim();
-  if (!/^\d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
+  if (!/^\d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.", "error");
   try {
     await api("/verification/email/confirm-otp", {
       method: "POST",
@@ -352,19 +365,19 @@ window.confirmInstitutionalOtp = async function () {
     notify("Institutional email verified.", "success");
     if (typeof window.goSignupStep === "function") window.goSignupStep(3);
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 };
 
 window.completeKycRegistration = async function () {
-  if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.");
-  if (!institutionalEmailVerified && !state()?.institutionalEmailVerified) return notify("Verify your institutional email first.");
-  if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.");
-  if (!document.getElementById("kyc-adult")?.checked) return notify("Meza's current verification pilot is limited to applicants aged 18 and above.");
+  if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.", "error");
+  if (!institutionalEmailVerified && !state()?.institutionalEmailVerified) return notify("Verify your institutional email first.", "error");
+  if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.", "error");
+  if (!document.getElementById("kyc-adult")?.checked) return notify("Confirm that you are 18 years of age or older to continue.");
   const registrationNumber = document.getElementById("kyc-student-id")?.value.trim();
   const file = document.getElementById("kyc-document")?.files?.[0];
   const phone = document.getElementById("kyc-phone")?.value.trim();
-  if (!registrationNumber || !file || !phone) return notify("Provide your registration number, M-Pesa number and one student proof image.");
+  if (!registrationNumber || !file || !phone) return notify("Provide your registration number, M-Pesa number and one student proof image.", "error");
 
   const body = new FormData();
   body.set("institution_code", institutionCode());
@@ -393,7 +406,7 @@ window.completeKycRegistration = async function () {
     notify(result.status === "approved" ? "Student verification approved." : "Verification submitted for review.", "success");
     await activateUser(auth.currentUser, false);
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 };
 
@@ -407,33 +420,37 @@ window.recomputeComradeUI = async function () {
     });
     await loadStudentOverview();
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 };
 
 window.withdrawComradeB2C = async function () {
-  if (!auth?.currentUser) return notify("Sign in to request a student payout.");
+  if (!auth?.currentUser) return notify("Sign in to request a student payout.", "error");
   try {
     const overview = await loadStudentOverview();
     const amount = Math.min(70000, Math.floor(Number(overview?.wallet?.balanceKes || 0)));
-    if (amount < 10) return notify("Your available balance is below the Paylix M-Pesa payout minimum of KES 10.");
+    if (amount < 10) return notify("Your available balance is below the Paylix M-Pesa payout minimum of KES 10.", "error");
     const result = await api("/student/payouts", { method: "POST", body: JSON.stringify({ amount }) });
-    notify(result.message || "Payout request submitted. Waiting for Paylix confirmation.");
+    notify(result.message || "Payout request submitted. Waiting for Paylix confirmation.", "info");
     await loadStudentOverview();
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 };
 
 window.logoutComrade = async function () {
-  if (auth) await signOut(auth).catch(() => {});
-  const s = state();
-  if (s) s.comradeAuthenticated = false;
-  currentProfile = null;
-  updateDashboardGate();
-  const label = document.getElementById("nav-account-label");
-  if (label) label.textContent = "Comrade Login";
-  if (typeof window.showToast === "function") window.showToast("Signed out.");
+  try {
+    if (auth) await signOut(auth);
+    const s = state();
+    if (s) s.comradeAuthenticated = false;
+    currentProfile = null;
+    updateDashboardGate();
+    const label = document.getElementById("nav-account-label");
+    if (label) label.textContent = "Comrade Login";
+    notify("Signed out.", "success");
+  } catch (error) {
+    notify(error.message, "error");
+  }
 };
 
 function showDonationSuccess(amount, receipt) {
@@ -486,7 +503,7 @@ window.executeDonation = async function (rail) {
       body: JSON.stringify({ amount, phone, allocationPreference: s?.mode === "weighted_random" ? "weighted_random" : "equal_pool" })
     });
     if (log) log.textContent = "M-Pesa prompt requested. Check your phone and enter your PIN. Donation status: " + (result.status || "pending") + ".";
-    notify("M-Pesa prompt requested. Approve it on your phone.", "success");
+    notify("M-Pesa prompt sent. Approve it on your phone to complete the payment.", "info");
     if (log) log.textContent = "M-Pesa prompt sent. Approve the request on your phone. We will show confirmation only after Paylix verifies the payment.";
     pollingDonation = true;
     let finalStatus = "pending";
@@ -513,7 +530,7 @@ window.executeDonation = async function (rail) {
     }
   } catch (error) {
     if (log) log.textContent = "Payment request could not be completed: " + error.message;
-    notify(error.message);
+    notify(error.message, "error");
   } finally {
     pollingDonation = false;
     if (button) {
@@ -524,6 +541,34 @@ window.executeDonation = async function (rail) {
     }
   }
 };
+
+const requestInstitutionalOtp = window.requestInstitutionalOtp;
+window.requestInstitutionalOtp = () => withButtonLoading(
+  document.getElementById("btn-otp-request"),
+  "Sending verification code…",
+  requestInstitutionalOtp
+);
+
+const confirmInstitutionalOtp = window.confirmInstitutionalOtp;
+window.confirmInstitutionalOtp = () => withButtonLoading(
+  document.getElementById("btn-otp-confirm"),
+  "Verifying email…",
+  confirmInstitutionalOtp
+);
+
+const submitStudentVerification = window.completeKycRegistration;
+window.completeKycRegistration = () => withButtonLoading(
+  document.getElementById("btn-kyc-submit"),
+  "Submitting private verification…",
+  submitStudentVerification
+);
+
+const requestStudentPayout = window.withdrawComradeB2C;
+window.withdrawComradeB2C = () => withButtonLoading(
+  document.getElementById("btn-student-payout"),
+  "Requesting M-Pesa payout…",
+  requestStudentPayout
+);
 
 loadPublicSummary();
 loadInstitutions();
