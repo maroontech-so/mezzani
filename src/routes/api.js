@@ -16,6 +16,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 *
 const donationSchema = z.object({
   amount: z.number().int().min(100).max(250000),
   phone: z.string().min(9).max(20),
+  idempotencyKey: z.string().uuid().optional(),
   allocationPreference: z.enum(["equal_pool","weighted_random"]).default("equal_pool")
 });
 const payoutSchema = z.object({ amount: z.number().int().min(10).max(70000) });
@@ -27,7 +28,9 @@ function publicDonation(row) {
     currency: "KES",
     status: row.status,
     providerTransactionId: row.provider_transaction_id,
+    externalReference: row.external_reference,
     receipt: row.mpesa_receipt,
+    providerMessage: row.provider_message,
     createdAt: row.created_at,
     completedAt: row.completed_at
   };
@@ -329,7 +332,20 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
 }
 
 router.get("/config", (req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json({ firebase: firebaseClientConfig(), authConfigured: Boolean(process.env.FIREBASE_WEB_API_KEY && process.env.FIREBASE_PROJECT_ID) });
+});
+
+router.get("/institutions", async (req, res) => {
+  const result = await query(
+    "SELECT code,name,kind,recognition_status,official_website,(cardinality(domains)>0) AS institutional_email_enabled FROM institutions WHERE active=TRUE ORDER BY name ASC"
+  );
+  res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+  res.json({
+    institutions: result.rows,
+    registerDate: "2026-11-05",
+    source: "Commission for University Education, Kenya"
+  });
 });
 
 router.get("/health", async (req, res) => {
@@ -341,6 +357,9 @@ router.get("/health", async (req, res) => {
     authConfigured: Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64)),
     emailConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
     paylixConfigured: paylixConfigured(),
+    donationsAvailable: process.env.PAYMENTS_ENABLED !== "false" && paylixConfigured(),
+    studentPayoutsAvailable: process.env.PAYOUTS_ENABLED !== "false" && paylixConfigured(),
+    kycStorageConfigured: Boolean(process.env.KYC_STORAGE_DIR),
     piiEncryptionConfigured: Boolean(process.env.PII_ENCRYPTION_KEY),
     otpHmacConfigured: Boolean(process.env.OTP_HMAC_SECRET),
     identityHashConfigured: Boolean(process.env.IDENTITY_HMAC_KEY),
@@ -619,51 +638,103 @@ router.get("/student/payouts/:id", requireAuth, async (req, res) => {
 });
 
 router.post("/donations/stk", async (req, res) => {
-  if (process.env.PAYMENTS_ENABLED === "false") return res.status(503).json({ error: "PAYMENTS_DISABLED", message: "Donations are temporarily disabled." });
-  if (!process.env.PAYLIX_API_KEY || !process.env.PAYLIX_CHANNEL_ID || !process.env.PAYLIX_CALLBACK_SECRET) {
-    return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa collection is not configured on this server yet." });
+  if (process.env.PAYMENTS_ENABLED === "false") {
+    return res.status(503).json({ error: "PAYMENTS_DISABLED", message: "M-Pesa donations are temporarily unavailable. Please try again later." });
   }
+  if (!paylixConfigured()) {
+    return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa collection is not ready. The payment team must finish the Paylix configuration before donations can be accepted." });
+  }
+
   const body = donationSchema.parse(req.body);
-  const phone = (await import("../services/security.js")).normalizeKenyanPhone(body.phone);
-  const id = crypto.randomUUID();
-  const publicId = crypto.randomUUID();
-  const reference = "MEZA-DONATION-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
-  const userId = req.get("authorization") ? null : null;
-  await query(
-    "INSERT INTO donations(id,public_id,user_id,donor_phone_ciphertext,amount_kes,allocation_preference,external_reference,status) VALUES($1,$2,$3,$4,$5,$6,$7,'pending')",
-    [id, publicId, userId, encryptPII(phone), body.amount, body.allocationPreference, reference]
-  );
+  let phone;
+  try {
+    phone = normalizeKenyanPhone(body.phone);
+  } catch (error) {
+    error.status = 400;
+    error.code = "INVALID_MPESA_PHONE";
+    throw error;
+  }
+
+  const idempotencyKey = body.idempotencyKey || crypto.randomUUID();
+  const created = await withTransaction(async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [idempotencyKey]);
+    const existing = await client.query(
+      "SELECT id,public_id,amount_kes,status,external_reference,donor_phone_ciphertext FROM donations WHERE idempotency_key=$1 FOR UPDATE",
+      [idempotencyKey]
+    );
+    if (existing.rowCount) {
+      const row = existing.rows[0];
+      if (Number(row.amount_kes) !== body.amount || decryptPII(row.donor_phone_ciphertext) !== phone) {
+        throw Object.assign(new Error("This checkout reference has already been used for different payment details. Start a new donation."), { status: 409, code: "IDEMPOTENCY_CONFLICT" });
+      }
+      return { row, isNew: false };
+    }
+
+    const id = crypto.randomUUID();
+    const publicId = crypto.randomUUID();
+    const reference = "MEZA-DONATION-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
+    const inserted = await client.query(
+      "INSERT INTO donations(id,public_id,user_id,donor_phone_ciphertext,amount_kes,allocation_preference,external_reference,idempotency_key,status) VALUES($1,$2,NULL,$3,$4,$5,$6,$7,'pending') RETURNING id,public_id,amount_kes,status,external_reference",
+      [id, publicId, encryptPII(phone), body.amount, body.allocationPreference, reference, idempotencyKey]
+    );
+    return { row: inserted.rows[0], isNew: true };
+  });
+
+  const donation = created.row;
+  if (!created.isNew) {
+    return res.status(202).json({
+      donation: donation.public_id,
+      amount: Number(donation.amount_kes),
+      status: donation.status,
+      message: donation.status === "completed"
+        ? "This donation has already been confirmed."
+        : "This donation request already exists. Check its status; no second M-Pesa prompt was sent."
+    });
+  }
 
   try {
     const provider = await initiateStk({
       amount: body.amount,
       phone,
-      reference,
+      reference: donation.external_reference,
       description: "Meza student meal support donation"
     });
+    const providerStatus = String(provider.status || "pending").toLowerCase();
+    const safeFee = Number.isSafeInteger(Number(provider.fee)) && Number(provider.fee) >= 0 ? Number(provider.fee) : 0;
     await query(
       "UPDATE donations SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status WHEN $2 IN ('failed','cancelled') THEN $2 ELSE 'processing' END,provider_fee_kes=CASE WHEN $4::bigint>0 THEN $4 ELSE provider_fee_kes END,provider_message=$3,updated_at=NOW() WHERE id=$5",
-      [provider.transaction_id || null, provider.status, provider.status || "submitted", Number(provider.fee || 0), id]
+      [provider.transaction_id || null, providerStatus, String(provider.message || "M-Pesa prompt submitted").slice(0,300), safeFee, donation.id]
     );
-    res.status(202).json({
-      donation: publicId,
+    return res.status(202).json({
+      donation: donation.public_id,
       amount: body.amount,
-      status: provider.status || "pending",
+      status: providerStatus,
       transactionId: provider.transaction_id || null,
-      message: "M-Pesa prompt requested. Complete the prompt on your phone; Meza will confirm payment from Paylix."
+      message: "M-Pesa prompt sent. Approve the exact amount on your phone. Meza will issue a receipt only after Paylix confirms the payment."
     });
   } catch (error) {
     if (error.ambiguous) {
-      await query("UPDATE donations SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'processing' END,provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
-      return res.status(202).json({ donation: publicId, status: "processing", message: "The provider response is uncertain. Check this donation status before trying again." });
+      await query(
+        "UPDATE donations SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'processing' END,provider_message=$1,updated_at=NOW() WHERE id=$2",
+        [String(error.message).slice(0,300), donation.id]
+      );
+      return res.status(202).json({
+        donation: donation.public_id,
+        amount: body.amount,
+        status: "processing",
+        message: "The payment provider did not return a definitive response. Check this same donation's status before attempting another payment."
+      });
     }
-    await query("UPDATE donations SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'failed' END,provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), id]);
+    await query(
+      "UPDATE donations SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'failed' END,provider_message=$1,updated_at=NOW() WHERE id=$2",
+      [String(error.message).slice(0,300), donation.id]
+    );
     throw error;
   }
 });
 
 router.get("/donations/:id", async (req, res) => {
-  const result = await query("SELECT public_id,amount_kes,status,provider_transaction_id,mpesa_receipt,created_at,completed_at FROM donations WHERE public_id=$1", [req.params.id]);
+  const result = await query("SELECT public_id,amount_kes,status,provider_transaction_id,external_reference,mpesa_receipt,provider_message,created_at,completed_at FROM donations WHERE public_id=$1", [req.params.id]);
   if (!result.rowCount) return res.status(404).json({ error: "NOT_FOUND", message: "Donation not found." });
   res.json(publicDonation(result.rows[0]));
 });
