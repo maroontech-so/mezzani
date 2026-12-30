@@ -17,7 +17,7 @@ export async function getInstitution(code) {
 
 export async function sendInstitutionalOtp(user, email, institution) {
   const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
-  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
   if (!resendConfigured && !smtpConfigured) {
     throw Object.assign(new Error("Email delivery is not configured. Add a Resend API key and verified sender domain, or complete SMTP settings."), { status: 503, code: "EMAIL_NOT_CONFIGURED" });
   }
