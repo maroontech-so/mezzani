@@ -23,6 +23,13 @@ test("homepage has unique element IDs", () => {
   assert.deepEqual(duplicates, []);
 });
 
+test("homepage loads locally compiled utility CSS and optimised local images", () => {
+  assert.match(html, /href="\/assets\/css\/tailwind\.css"/);
+  assert.doesNotMatch(html, /cdn\.tailwindcss\.com/);
+  assert.match(html, /\/assets\/images\/students\.webp/);
+  assert.match(html, /\/assets\/images\/food\.webp/);
+});
+
 test("homepage loads real auth, verification and M-Pesa integrations", () => {
   assert.match(html, /meza-backend\.js/);
   assert.match(html, /id="login-password"/);
