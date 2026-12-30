@@ -1197,7 +1197,7 @@
             <div>
               <div class="text-xs font-bold uppercase tracking-wider text-white/75">For University Students</div>
               <h2 class="text-3xl font-extrabold leading-tight mt-2">Private support when you need it most.</h2>
-              <p class="text-sm text-white/80 mt-3 leading-relaxed">Sign in with your Firebase email or Google account, then complete student verification. Your identity is kept private and is not displayed in public reports.</p>
+              <p class="text-sm text-white/80 mt-3 leading-relaxed">Create your account with your institution-issued email and verified mobile number. Your student identity stays private and is never displayed in public reports.</p>
             </div>
             <div class="space-y-3 text-xs text-white/85">
               <div class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Direct M-Pesa payouts (min. KES 100)</div>
@@ -1210,19 +1210,19 @@
           <div class="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center">
             <div class="flex items-center justify-between mb-6">
               <div>
-                <h2 class="text-2xl font-extrabold text-[#111827]">Welcome back</h2>
-                <p class="text-xs text-[#6B7280] mt-1">Sign in to continue to your Meza student account.</p>
+                <h2 class="text-2xl font-extrabold text-[#111827]">Join Meza</h2>
+                <p class="text-xs text-[#6B7280] mt-1">Create your student account and complete verification in a few secure steps.</p>
               </div>
               <button onclick="switchView('landing')" class="text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Home</button>
             </div>
 
             <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-[#F3F4F6] mb-6">
-              <button id="auth-tab-login" onclick="switchAuthTab('login')" class="seg-btn active py-2.5 text-xs font-bold text-[#6B7280]">Sign In</button>
-              <button id="auth-tab-kyc" onclick="switchAuthTab('kyc')" class="seg-btn py-2.5 text-xs font-bold text-[#6B7280]">Create Account</button>
+              <button id="auth-tab-login" onclick="switchAuthTab('login')" class="seg-btn py-2.5 text-xs font-bold text-[#6B7280]">I have an account</button>
+              <button id="auth-tab-kyc" onclick="switchAuthTab('kyc')" class="seg-btn active py-2.5 text-xs font-bold text-[#6B7280]">Create Account</button>
             </div>
 
             <!-- LOGIN FLOW -->
-            <div id="auth-flow-login" class="space-y-4">
+            <div id="auth-flow-login" class="hidden space-y-4">
               <div id="login-step-phone" class="space-y-4">
                 <!-- Sign-in method selector -->
                 <div class="grid grid-cols-3 gap-2">
@@ -1273,7 +1273,7 @@
             </div>
 
             <!-- MULTI-STEP SIGNUP / REGISTRATION FLOW -->
-            <div id="auth-flow-kyc" class="hidden space-y-5">
+            <div id="auth-flow-kyc" class="space-y-5">
               <div class="mb-2">
                 <h3 class="text-xl font-extrabold text-[#111827]">Create your student account</h3>
                 <p class="text-xs text-[#6B7280] mt-1">A few secure steps. Your details are used for student eligibility and account protection.</p>
