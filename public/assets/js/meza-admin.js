@@ -121,14 +121,16 @@ function renderReadiness(health) {
     ["API",health.ok ? "Connected" : "Unavailable",Boolean(health.ok)],
     ["PostgreSQL",health.database || "Unknown",health.database === "connected"],
     ["Firebase Admin",health.authConfigured ? "Configured" : "Missing",Boolean(health.authConfigured)],
-    ["Email delivery",health.emailConfigured ? "Configured" : "Missing",Boolean(health.emailConfigured)],
+    ["Email delivery",health.emailProvider || (health.emailConfigured ? "Configured" : "Missing"),Boolean(health.emailConfigured)],
     ["Personal-data encryption",health.piiEncryptionConfigured ? "Configured" : "Missing",Boolean(health.piiEncryptionConfigured)],
     ["OTP signing key",health.otpHmacConfigured ? "Configured" : "Missing",Boolean(health.otpHmacConfigured)],
     ["Identity fingerprint key",health.identityHashConfigured ? "Configured" : "Missing",Boolean(health.identityHashConfigured)],
     ["Private KYC storage",health.kycStorageConfigured ? "Durable storage ready" : "No durable disk",Boolean(health.kycStorageConfigured)],
-    ["M-Pesa collections",health.donationsAvailable ? "Enabled and configured" : "Disabled or not configured",Boolean(health.donationsAvailable)],
-    ["Student payouts",health.studentPayoutsAvailable ? "Enabled and configured" : "Disabled or not configured",Boolean(health.studentPayoutsAvailable)],
-    ["Paylix",health.paylixConfigured ? "Configured" : "Missing",Boolean(health.paylixConfigured)]
+    ["Student verification",health.kycSubmissionsAvailable ? "Available" : "Unavailable",Boolean(health.kycSubmissionsAvailable)],
+    ["Paylix credentials",health.paylixConfigured ? "Present" : "Missing",Boolean(health.paylixConfigured)],
+    ["Paylix collection channel",health.paylixCollectionChannelStatus || "Not checked",Boolean(health.paylixCollectionChannelReady)],
+    ["M-Pesa collections",health.donationsAvailable ? "Enabled and verified" : "Disabled or not verified",Boolean(health.donationsAvailable)],
+    ["Student payouts",health.studentPayoutsAvailable ? "Enabled and configured" : "Disabled or not configured",Boolean(health.studentPayoutsAvailable)]
   ];
   $("health-dot").className = "dot " + (health.ok && health.database === "connected" ? "ok" : "bad");
   status(health.ok ? "Services responding" : "Service unavailable");
