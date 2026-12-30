@@ -79,6 +79,8 @@ services:
         value: "587"
       - key: SMTP_SECURE
         value: "false"
+      - key: SMTP_ALLOWED
+        value: "false"
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS
