@@ -190,13 +190,21 @@ function updateInstitutionDomainNote() {
   const note = document.getElementById("institution-domain-note");
   if (!select || !note) return;
   const option = select.selectedOptions?.[0];
+  const manualButton = document.getElementById("manual-institution-review-button");
+  const otpButton = document.getElementById("request-institutional-otp-button");
   if (!option || !option.value) {
     note.textContent = "Select your institution to check whether institutional email verification is supported.";
     delete note.dataset.state;
+    if (manualButton) {
+      manualButton.classList.add("hidden");
+      manualButton.disabled = true;
+    }
+    if (otpButton) {
+      otpButton.classList.remove("hidden");
+      otpButton.disabled = true;
+    }
     return;
   }
-  const manualButton = document.getElementById("manual-institution-review-button");
-  const otpButton = document.getElementById("request-institutional-otp-button");
   const hasDomain = option.dataset.emailEnabled === "true";
   if (manualButton) {
     manualButton.classList.toggle("hidden", hasDomain);
