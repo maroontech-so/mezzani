@@ -1143,7 +1143,7 @@
                   </svg>
                   <span class="text-[10px] font-bold text-[#2D8A1A]">STK Push</span>
                 </button>
-                <button data-rail="card" onclick="setRail('card')" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
+                <button data-rail="card" onclick="setRail('card')" disabled aria-disabled="true" title="Card processing is not configured" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
                   <div class="flex items-center gap-1">
                     <span class="w-5 h-5 rounded-full bg-[#EB001B] opacity-90"></span>
                     <span class="w-5 h-5 rounded-full bg-[#F79E1B] -ml-2.5 opacity-90"></span>
@@ -1151,7 +1151,7 @@
                   </div>
                   <span class="text-[10px] font-bold text-[#6B7280]">Visa / Mastercard</span>
                 </button>
-                <button data-rail="paypal" onclick="setRail('paypal')" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
+                <button data-rail="paypal" onclick="setRail('paypal')" disabled aria-disabled="true" title="PayPal processing is not configured" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
                   <svg viewBox="0 0 96 26" class="h-5" aria-label="PayPal Logo">
                     <text x="2" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#003087">Pay</text>
                     <text x="38" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#0079C1">Pal</text>
@@ -1169,10 +1169,10 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Safaricom Phone Number</label>
-                <input id="mpesa-phone" type="tel" value="0712 345 678" class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-[#43B02A]/30 text-sm font-bold tabular text-[#111827] focus:outline-none focus:border-[#43B02A]" placeholder="07XX XXX XXX" />
+                <input id="mpesa-phone" type="tel" autocomplete="tel" class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-[#43B02A]/30 text-sm font-bold tabular text-[#111827] focus:outline-none focus:border-[#43B02A]" placeholder="07XX XXX XXX" />
               </div>
               <button onclick="executeDonation('mpesa')" class="w-full py-4 btn-mpesa text-sm">
-                Complete M-Pesa Donation
+                Request M-Pesa prompt
               </button>
             </div>
 
@@ -1263,7 +1263,7 @@
             </div>
 
             <div class="meza-subcard p-4 text-xs text-[#6B7280]" id="last-allocation-log">
-              Once your donation is confirmed, it is shared immediately with eligible students.
+              Your contribution is recorded only after M-Pesa confirms it. Student allocations are managed separately using Meza's verified funding and allocation process.
             </div>
           </div>
         </div>
@@ -1326,7 +1326,9 @@
 
                 <div id="login-input-email-wrap">
                   <label class="block text-xs font-bold text-[#6B7280] mb-1.5">University Email</label>
-                  <input id="login-email" type="email" value="student@students.uonbi.ac.ke" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-semibold focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="you@students.uonbi.ac.ke" />
+                  <input id="login-email" type="email" autocomplete="username" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-semibold focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="you@example.com" />
+                  <label class="block text-xs font-bold text-[#6B7280] mt-3 mb-1.5">Password</label>
+                  <input id="login-password" type="password" autocomplete="current-password" minlength="8" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-semibold focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="Your password" />
                 </div>
 
                 <div id="login-input-phone-wrap" class="hidden">
@@ -1334,25 +1336,14 @@
                   <input id="login-phone" type="tel" value="+254 712 345 678" class="w-full px-4 py-3.5 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold tabular focus:outline-none focus:bg-white focus:border-[#4F46E5]" placeholder="+254 7XX XXX XXX" />
                 </div>
 
-                <button onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Send OTP to Email</button>
-                <p class="text-center text-xs text-[#6B7280]">New here? <button onclick="switchAuthTab('kyc')" class="text-[#4F46E5] font-bold hover:underline">Create your student account</button></p>
+                <button onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
+                <button onclick="registerEmailAccount()" class="w-full py-3.5 bg-white border border-[#cbd1d6] text-[#344257] text-sm font-bold rounded-xl">Create email account</button>
+                <p class="text-center text-xs text-[#6B7280]">Student verification is a separate step after signing in.</p>
               </div>
 
-              <div id="login-step-otp" class="hidden space-y-5">
-                <div class="text-center text-xs text-[#6B7280]">
-                  Enter the 6-digit OTP sent to your email <strong id="otp-email-display" class="text-[#111827]">student@students.uonbi.ac.ke</strong>
-                  <div class="text-[11px] text-[#16A34A] font-bold mt-1">(Demo code: 123456)</div>
-                </div>
-                <div class="flex justify-center gap-2.5">
-                  <input class="otp-input" maxlength="1" value="1" oninput="otpNext(this)" />
-                  <input class="otp-input" maxlength="1" value="2" oninput="otpNext(this)" />
-                  <input class="otp-input" maxlength="1" value="3" oninput="otpNext(this)" />
-                  <input class="otp-input" maxlength="1" value="4" oninput="otpNext(this)" />
-                  <input class="otp-input" maxlength="1" value="5" oninput="otpNext(this)" />
-                  <input class="otp-input" maxlength="1" value="6" oninput="otpNext(this)" />
-                </div>
-                <button onclick="verifyOtpLogin()" class="w-full py-3.5 btn-mpesa text-sm">Verify & Sign In</button>
-                <button onclick="resetOtpStep()" class="w-full text-xs font-bold text-[#6B7280] hover:text-[#111827]">Use a different sign-in method</button>
+              <div id="login-step-otp" class="hidden space-y-4">
+                <p class="text-xs text-[#6B7280]">The old demonstration OTP flow has been retired. Sign in with your Firebase account to continue.</p>
+                <button onclick="resetOtpStep()" class="w-full text-xs font-bold text-[#6B7280]">Back to sign in</button>
               </div>
             </div>
 
@@ -1366,7 +1357,7 @@
                 </div>
                 <div class="flex-1 text-center">
                   <div id="step-dot-2" class="h-1.5 rounded-full bg-gray-200 transition-all"></div>
-                  <div class="text-[10px] font-bold text-[#6B7280] mt-1">2. Biometrics</div>
+                  <div class="text-[10px] font-bold text-[#6B7280] mt-1">2. Email verification</div>
                 </div>
                 <div class="flex-1 text-center">
                   <div id="step-dot-3" class="h-1.5 rounded-full bg-gray-200 transition-all"></div>
@@ -1391,47 +1382,42 @@
                     </select>
                   </div>
                   <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-[#6B7280] mb-1">Name as shown on your student record</label>
+                    <input id="kyc-declared-name" type="text" autocomplete="name" placeholder="Your registered student name" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                  </div>
+                  <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">University Email</label>
-                    <input id="kyc-email" type="email" placeholder="student@students.uonbi.ac.ke" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <input id="kyc-email" type="email" autocomplete="email" placeholder="student@students.uonbi.ac.ke" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">M-Pesa Phone Number</label>
                     <input id="kyc-phone" type="tel" placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                 </div>
-                <button type="button" onclick="goSignupStep(2)" class="w-full py-3.5 btn-gradient text-sm">Continue to Biometrics</button>
+                <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
               </div>
 
-              <!-- Step 2: Biometrics -->
-              <div id="signup-step-2" class="hidden space-y-5 text-center">
-                <div class="meza-subcard p-7 space-y-3 border-2 border-dashed border-indigo-200 bg-indigo-50/40">
-                  <div id="bio-icon-wrap" class="w-16 h-16 mx-auto rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#4F46E5]">
-                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
-                    </svg>
-                  </div>
-                  <div id="bio-status-title" class="text-sm font-extrabold text-[#111827]">Quick Biometric Check</div>
-                  <p id="bio-status-desc" class="text-xs text-[#6B7280] max-w-xs mx-auto">Confirms one unique account per student. Your scan stays private on your device.</p>
-                  <button type="button" id="bio-scan-btn" onclick="simulateBiometricScan()" class="px-5 py-2.5 rounded-full bg-[#4F46E5] text-white text-xs font-bold hover:bg-[#4338CA] transition">
-                    Scan Face ID / Fingerprint
-                  </button>
+              <!-- Step 2: Institutional email verification -->
+              <div id="signup-step-2" class="hidden space-y-5">
+                <div>
+                  <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Six-digit verification code</label>
+                  <input id="kyc-email-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-4 rounded-xl bg-[#F3F4F6] text-lg tracking-[.35em] font-bold text-center" placeholder="000000">
+                  <p class="text-xs text-[#7b8490] mt-2">The code is sent to the institutional email you entered. It expires after 10 minutes.</p>
                 </div>
-                <div class="flex gap-3">
-                  <button type="button" onclick="goSignupStep(1)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
-                  <button type="button" onclick="goSignupStep(3)" class="w-2/3 py-3.5 btn-gradient text-sm">Continue to KYC</button>
-                </div>
+                <button type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify institutional email</button>
+                <button type="button" onclick="goSignupStep(1)" class="w-full py-3 text-xs font-bold text-[#6B7280]">Back to details</button>
               </div>
 
               <!-- Step 3: KYC -->
               <div id="signup-step-3" class="hidden space-y-4">
                 <div>
                   <label class="block text-xs font-bold text-[#6B7280] mb-1">Student ID Number</label>
-                  <input id="kyc-student-id" type="text" placeholder="S13/04521/23" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                  <input id="kyc-student-id" type="text" autocomplete="off" placeholder="Your registration number" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                 </div>
                 <div class="meza-subcard p-4 text-center border-dashed border-2 border-indigo-300 bg-indigo-50/40">
-                  <div class="text-xs font-bold text-[#4F46E5]">Upload Student ID Card (Front)</div>
-                  <div class="text-[11px] text-[#6B7280] mt-0.5">Used once to confirm you are a current student, then deleted.</div>
-                  <input type="file" class="mt-2 text-[11px] text-[#6B7280]" accept="image/*" />
+                  <div class="text-xs font-bold text-[#4F46E5]">Upload student ID or cropped student portal header</div>
+                  <div class="text-[11px] text-[#6B7280] mt-1">JPEG, PNG or WebP · Maximum 5 MB. Do not upload fee statements, fee balances or receipts. Documents sent for manual review are stored privately for up to 7 days.</div>
+                  <input id="kyc-document" type="file" class="mt-3 text-[11px] text-[#6B7280]" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
                 </div>
                 <div class="flex gap-3">
                   <button type="button" onclick="goSignupStep(2)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
@@ -1449,7 +1435,11 @@
                 </div>
                 <label class="flex items-start gap-2.5 text-xs text-[#111827] font-semibold cursor-pointer">
                   <input id="kyc-consent" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
-                  <span>I have read and agree to the Terms & Conditions and Privacy Consent.</span>
+                  <span>I have read the Meza verification privacy notice and consent to the stated document processing and retention period.</span>
+                </label>
+                <label class="flex items-start gap-2.5 text-xs text-[#111827] font-semibold cursor-pointer">
+                  <input id="kyc-adult" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
+                  <span>I confirm that I am 18 years of age or older. Meza's current verification pilot cannot process under-18 applicants.</span>
                 </label>
                 <div class="flex gap-3">
                   <button type="button" onclick="goSignupStep(3)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
@@ -1462,8 +1452,8 @@
                 <div class="w-16 h-16 mx-auto rounded-full bg-green-100 text-[#16A34A] flex items-center justify-center">
                   <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
-                <h3 class="text-xl font-extrabold text-[#111827]">Account Created Successfully!</h3>
-                <p class="text-xs text-[#6B7280] max-w-xs mx-auto">Your anonymous handle is <strong id="new-handle-display" class="font-mono text-[#4F46E5]">c-0000</strong>. Whenever you sign in, we'll send a one-time code to your email.</p>
+                <h3 class="text-xl font-extrabold text-[#111827]">Verification submitted</h3>
+                <p class="text-xs text-[#6B7280] max-w-xs mx-auto">Your private Meza handle is <strong id="new-handle-display" class="font-mono text-[#4F46E5]">c-0000</strong>. Your verification status will update after the assessment or manual review.</p>
                 <button type="button" onclick="enterNewDashboard()" class="w-full py-3.5 btn-gradient text-sm">Go to My Meal Wallet</button>
               </div>
             </div>
@@ -1635,14 +1625,7 @@
 
   </main>
 
-  <!-- Floating Bottom Quick Switcher (Mobile) -->
-  <div class="md:hidden fixed bottom-5 inset-x-0 z-40 flex justify-center px-5 pointer-events-none">
-    <nav class="floating-nav pointer-events-auto flex items-center gap-1 p-1.5" aria-label="Mobile Navigation">
-      <button onclick="switchView('landing')" data-nav="landing" class="mob-nav px-4 py-2 rounded-full text-xs font-bold text-[#6B7280] transition">Home</button>
-      <button onclick="switchView('patron')" data-nav="patron" class="mob-nav px-4 py-2 rounded-full text-xs font-bold text-[#6B7280] transition">Donate</button>
-      <button onclick="switchView('comrade')" data-nav="comrade" class="mob-nav px-4 py-2 rounded-full text-xs font-bold text-[#6B7280] transition">Comrade</button>
-    </nav>
-  </div>
+  <!-- Mobile dashboard navigation is handled by the primary top navigation. -->
 
   <!-- Processing Modal (Clean, No Green Pulse) -->
   <div id="proc-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -2368,11 +2351,13 @@
     }
 
     window.addEventListener('popstate', () => {
-      switchView(resolveInitialMezaRoute(), { updateHistory: false });
+      window.MezaState = state;
+    switchView(resolveInitialMezaRoute(), { updateHistory: false });
     });
 
     switchView(resolveInitialMezaRoute(), { updateHistory: false });
     updateCheckoutSummary();
   </script>
+  <script type="module" src="/assets/js/meza-backend.js"></script>
 </body>
 </html>
