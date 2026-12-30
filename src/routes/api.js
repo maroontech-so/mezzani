@@ -332,6 +332,16 @@ router.get("/config", (req, res) => {
   res.json({ firebase: firebaseClientConfig(), authConfigured: Boolean(process.env.FIREBASE_WEB_API_KEY && process.env.FIREBASE_PROJECT_ID) });
 });
 
+router.get("/public/institutions", async (req, res) => {
+  const result = await query("SELECT code,name,category FROM institutions WHERE active=TRUE ORDER BY category ASC,name ASC");
+  res.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+  res.json({ institutions: result.rows.map((institution) => ({
+    code: institution.code,
+    name: institution.name,
+    category: institution.category
+  })) });
+});
+
 router.get("/health", async (req, res) => {
   await query("SELECT 1");
   res.json({
