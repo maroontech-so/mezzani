@@ -1067,7 +1067,7 @@
             <span class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5]">Quick Anonymous Donation</span>
             <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#111827] mt-1">Fund a Comrade's Lunch</h2>
             <p class="text-sm text-[#6B7280] mt-1">No account needed. Choose an amount and review the proposed allocation.</p>
-            <div class="preview-disclosure mt-4"><strong>Demonstration only:</strong> payment providers are not connected. Do not enter payment details or expect a real transfer from this preview.</div>
+            <div class="preview-disclosure mt-4"><strong>Live payment method: M-Pesa.</strong> A Safaricom STK prompt is sent through Paylix. Card and PayPal are not enabled. A donation is confirmed only after the provider callback verifies payment.</div>
           </div>
           <button onclick="switchView('landing')" class="self-start sm:self-auto text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Back to Overview</button>
         </div>
@@ -1091,42 +1091,20 @@
                 placeholder="Custom amount (min KES 100)" />
             </div>
 
-            <div>
-              <label class="block text-xs font-bold text-[#6B7280] mb-2">2. How to Share It</label>
-              <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-[#F3F4F6]">
-                <button id="mode-equal" onclick="setMode('equal_pool')" class="seg-btn active py-2.5 text-xs font-bold text-[#6B7280]">Equal Share</button>
-                <button id="mode-random" onclick="setMode('weighted_random')" class="seg-btn py-2.5 text-xs font-bold text-[#6B7280]">Random Draw</button>
-              </div>
-            </div>
-
-            <div id="random-recipients-box" class="hidden meza-subcard p-4">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-[#6B7280]">Students to Help</span>
-                <span id="recipient-count-label" class="text-sm font-extrabold tabular text-[#111827]">3</span>
-              </div>
-              <input id="recipient-slider" type="range" min="1" max="5" value="3" oninput="updateCheckoutSummary()" class="w-full accent-[#4F46E5]" />
-            </div>
-
-            <div class="flex items-center justify-between py-3.5 border-y border-black/[0.06]">
-              <div>
-                <div class="text-xs font-bold text-[#111827]">Cover transfer fees (3%)</div>
-                <div class="text-[11px] text-[#6B7280]">So 100% goes to student meals</div>
-              </div>
-              <label class="switch">
-                <input id="cover-fee" type="checkbox" checked onchange="updateCheckoutSummary()" />
-                <span class="slider"></span>
-              </label>
+            <div class="meza-subcard p-4 space-y-2">
+              <div class="text-xs font-bold text-[#111827]">How Meza allocates contributions</div>
+              <p class="text-[11px] text-[#6B7280] leading-relaxed">Confirmed contributions enter the shared meal-support fund. Meza administrators allocate funds to verified students using the published eligibility and priority rules. Your payment does not automatically trigger an individual payout.</p>
             </div>
 
             <div class="space-y-2.5 text-xs">
               <div class="flex justify-between"><span class="text-[#6B7280]">Meal Pool</span><span id="sum-pool" class="tabular text-[#111827] font-bold">KES 500</span></div>
-              <div class="flex justify-between"><span class="text-[#6B7280]">Transfer Fee (3%)</span><span id="sum-fee" class="tabular text-[#111827] font-bold">KES 15</span></div>
+              <div class="flex justify-between"><span class="text-[#6B7280]">Provider fee</span><span id="sum-fee" class="tabular text-[#111827] font-bold">Paid by Meza</span></div>
               <div class="flex justify-between pt-3 border-t border-black/[0.06] text-base"><span class="text-[#111827] font-extrabold">Total</span><span id="sum-total" class="tabular text-[#4F46E5] font-extrabold">KES 515</span></div>
             </div>
 
             <div class="meza-subcard p-4 text-xs space-y-1.5">
-              <div class="flex justify-between"><span class="text-[#6B7280]">Students Reached</span><span id="sum-recipients" class="text-[#111827] font-extrabold tabular">5 students</span></div>
-              <div class="flex justify-between"><span class="text-[#6B7280]">Per Student</span><span id="sum-each" class="text-[#16A34A] font-extrabold tabular">KES 100</span></div>
+              <div class="flex justify-between"><span class="text-[#6B7280]">Allocation status</span><span id="sum-recipients" class="text-[#111827] font-extrabold tabular">After confirmation</span></div>
+              <div class="flex justify-between"><span class="text-[#6B7280]">Recipient amount</span><span id="sum-each" class="text-[#16A34A] font-extrabold tabular">Set by allocation</span></div>
             </div>
           </div>
 
