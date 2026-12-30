@@ -71,11 +71,18 @@ async function postProviderFee(client, reference, metadata = {}) {
   if (!Number.isSafeInteger(fee) || fee <= 0) return;
   const serviceWallet = await accountByCode(client, "ASSET_SERVICE_WALLET");
   const feeExpense = await accountByCode(client, "EXPENSE_PAYLIX_FEES");
+  const available = await getAccountBalance(serviceWallet.id, client);
+  if (available < fee) {
+    await client.query(
+      "INSERT INTO finance_incidents(source_type,incident_type,details) VALUES('paylix','service_wallet_ledger_shortfall',$1)",
+      [{ ...metadata, feeKes: fee, availableKes: available, shortfallKes: fee - available }]
+    );
+  }
   await postJournal(client, {
     reference,
     eventType: "paylix_processing_fee",
     description: "Paylix fee charged to the service wallet",
-    metadata,
+    metadata: { ...metadata, feeRecordedKes: fee, availableBeforeFeeKes: available },
     entries: [
       { accountId: feeExpense.id, side: "debit", amount: fee },
       { accountId: serviceWallet.id, side: "credit", amount: fee }
