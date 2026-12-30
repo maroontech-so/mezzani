@@ -5,6 +5,7 @@ const SYSTEM_ACCOUNTS = [
   ["ASSET_COLLECTIONS", "Paylix collection channel clearing", "asset"],
   ["ASSET_PAYOUT_WALLET", "Paylix payout wallet", "asset"],
   ["ASSET_SERVICE_WALLET", "Paylix service-fee wallet", "asset"],
+  ["EXPENSE_PAYLIX_FEES", "Paylix transaction processing fees", "expense"],
   ["FUND_MEALS", "Meal-support funds available for allocation", "liability"],
   ["PAYOUTS_PAYABLE", "Student payouts reserved and awaiting settlement", "liability"],
   ["OPERATING_FUNDING", "External operating funding control", "equity"]
@@ -78,13 +79,15 @@ export async function allocateMealFunds({ userId, amount, actorUid, note = "" })
       throw error;
     }
     const fund = await accountByCode(client, "FUND_MEALS");
-    await client.query("SELECT id FROM ledger_accounts WHERE id=$1 FOR UPDATE", [fund.id]);
+    const wallet = await ensureStudentWallet(client, userId);
+    const lockIds = [fund.id,wallet.id].sort();
+    const locked = await client.query("SELECT id FROM ledger_accounts WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", [lockIds]);
+    if (locked.rowCount !== lockIds.length) throw new Error("A ledger account is missing.");
     if ((await getAccountBalance(fund.id, client)) < amount) {
       const error = new Error("The unallocated meal-support fund is insufficient.");
       error.status = 409;
       throw error;
     }
-    const wallet = await ensureStudentWallet(client, userId);
     const reference = "allocation:" + crypto.randomUUID();
     await postJournal(client, {
       reference,

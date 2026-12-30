@@ -66,6 +66,23 @@ async function releasePayoutReservation(client, payout, reason) {
   });
 }
 
+async function postProviderFee(client, reference, metadata = {}) {
+  const fee = Number(metadata.fee);
+  if (!Number.isSafeInteger(fee) || fee <= 0) return;
+  const serviceWallet = await accountByCode(client, "ASSET_SERVICE_WALLET");
+  const feeExpense = await accountByCode(client, "EXPENSE_PAYLIX_FEES");
+  await postJournal(client, {
+    reference,
+    eventType: "paylix_processing_fee",
+    description: "Paylix fee charged to the service wallet",
+    metadata,
+    entries: [
+      { accountId: feeExpense.id, side: "debit", amount: fee },
+      { accountId: serviceWallet.id, side: "credit", amount: fee }
+    ]
+  });
+}
+
 export async function processPaylixCallback(rawBody, signatureHeader, eventHeader) {
   if (!verifyPaylixCallback(rawBody, signatureHeader, process.env.PAYLIX_CALLBACK_SECRET)) {
     const error = new Error("Invalid Paylix callback signature.");
@@ -92,6 +109,7 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
     type: data.type || null,
     status: data.status || null,
     amount: Number(data.amount || 0),
+    fee: data.fee === undefined || data.fee === null ? null : Number(data.fee),
     currency: data.currency || "KES",
     mpesa_receipt: data.mpesa_receipt || null
   };
@@ -121,7 +139,7 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
         const alreadyCompleted = donation.status === "completed";
         await client.query(
           "UPDATE donations SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),mpesa_receipt=COALESCE($3,mpesa_receipt),provider_fee_kes=COALESCE($4,provider_fee_kes),provider_message=$5,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$6",
-          [status, String(data.transaction_id), data.mpesa_receipt || null, Number.isFinite(Number(data.fee)) ? Number(data.fee) : 0, eventName, donation.id]
+          [status, String(data.transaction_id), data.mpesa_receipt || null, Number.isSafeInteger(Number(data.fee)) && Number(data.fee) >= 0 ? Number(data.fee) : null, eventName, donation.id]
         );
 
         if (status === "completed" && !alreadyCompleted) {
@@ -139,6 +157,12 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
           });
         }
 
+        if (status === "completed" && !alreadyCompleted) {
+          const postedFee = data.fee === undefined || data.fee === null ? Number(donation.provider_fee_kes || 0) : Number(data.fee);
+          if (Number.isSafeInteger(postedFee) && postedFee > 0) {
+            await postProviderFee(client, "donation-fee:" + donation.id, { donationId: donation.id, fee: postedFee, providerTransactionId: String(data.transaction_id) });
+          }
+        }
         if (status === "reversed") {
           await client.query("INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES('donation',$1,'donation_reversed_review_required',$2)", [donation.id, sanitized]);
         }
@@ -164,7 +188,7 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
         }
         await client.query(
           "UPDATE payouts SET status=$1,provider_transaction_id=COALESCE(provider_transaction_id,$2),provider_fee_kes=COALESCE($3,provider_fee_kes),provider_message=$4,updated_at=NOW(),completed_at=CASE WHEN $1='completed' THEN COALESCE(completed_at,NOW()) ELSE completed_at END WHERE id=$5",
-          [status, String(data.transaction_id), Number.isFinite(Number(data.fee)) ? Number(data.fee) : 0, eventName, payout.id]
+          [status, String(data.transaction_id), Number.isSafeInteger(Number(data.fee)) && Number(data.fee) >= 0 ? Number(data.fee) : null, eventName, payout.id]
         );
 
         if (status === "completed" && payout.status !== "completed") {
@@ -180,6 +204,10 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
               { accountId: payoutWallet.id, side: "credit", amount: Number(payout.amount_kes) }
             ]
           });
+          const postedFee = data.fee === undefined || data.fee === null ? Number(payout.provider_fee_kes || 0) : Number(data.fee);
+          if (Number.isSafeInteger(postedFee) && postedFee > 0) {
+            await postProviderFee(client, "payout-fee:" + payout.id, { payoutId: payout.id, fee: postedFee, providerTransactionId: String(data.transaction_id) });
+          }
         } else if (["failed","cancelled"].includes(status) && !["failed","cancelled"].includes(payout.status)) {
           await releasePayoutReservation(client, payout, eventName);
         } else if (status === "reversed") {
@@ -287,6 +315,7 @@ router.get("/me", requireAuth, async (req, res) => {
       role: req.user.role,
       institutionCode: req.user.institution_code,
       verificationStatus: req.user.verification_status,
+      institutionalEmailVerifiedAt: req.user.institutional_email_verified_at,
       verifiedUntil: req.user.verified_until
     }
   });
@@ -432,6 +461,11 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       const wallet = await ensureStudentWallet(client, user.id);
       const balance = await getAccountBalance(wallet.id, client);
       if (balance < body.amount) throw Object.assign(new Error("Your available meal-support balance is insufficient."), { status: 409 });
+      const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+      const providerBalance = await getAccountBalance(providerWallet.id, client);
+      if (providerBalance < body.amount) {
+        throw Object.assign(new Error("The Paylix payout wallet has insufficient reconciled funds. Meza administrators must top it up before student payouts can be sent."), { status: 409 });
+      }
 
       const id = crypto.randomUUID();
       const externalReference = "MEZA-PAYOUT-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
@@ -465,8 +499,8 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       idempotencyKey: payout.row.idempotency_key
     });
     await query(
-      "UPDATE payouts SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed','pending_review') THEN status WHEN $2='pending_review' THEN 'pending_review' ELSE 'pending' END,provider_message=$3,updated_at=NOW() WHERE id=$4",
-      [provider.transaction_id || null, provider.status, provider.status || "submitted", payout.row.id]
+      "UPDATE payouts SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed','pending_review') THEN status WHEN $2='pending_review' THEN 'pending_review' ELSE 'pending' END,provider_fee_kes=CASE WHEN $4::bigint>0 THEN $4 ELSE provider_fee_kes END,provider_message=$3,updated_at=NOW() WHERE id=$5",
+      [provider.transaction_id || null, provider.status, provider.status || "submitted", Number(provider.fee || 0), payout.row.id]
     );
     res.status(202).json({ id: payout.row.public_id, status: provider.status || "pending", message: "Payout request submitted. It is not complete until Paylix confirms delivery." });
   } catch (error) {
@@ -660,7 +694,7 @@ router.post("/admin/paylix/payout-wallet/topups", requireAuth, requireAdmin, asy
 
 router.get("/admin/finance/summary", requireAuth, requireAdmin, async (req, res) => {
   const result = await query(
-    "SELECT a.code,a.label,a.kind,COALESCE(SUM(CASE WHEN a.kind='asset' AND e.side='debit' THEN e.amount_kes WHEN a.kind='asset' AND e.side='credit' THEN -e.amount_kes WHEN a.kind<>'asset' AND e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance_kes FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.owner_user_id IS NULL GROUP BY a.id ORDER BY a.code"
+    "SELECT a.code,a.label,a.kind,COALESCE(SUM(CASE WHEN a.kind IN ('asset','expense') AND e.side='debit' THEN e.amount_kes WHEN a.kind IN ('asset','expense') AND e.side='credit' THEN -e.amount_kes WHEN a.kind NOT IN ('asset','expense') AND e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance_kes FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.owner_user_id IS NULL GROUP BY a.id ORDER BY a.code"
   );
   const incidents = await query("SELECT COUNT(*)::int AS count FROM finance_incidents WHERE resolved_at IS NULL");
   const topups = await query(
