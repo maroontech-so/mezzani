@@ -464,7 +464,7 @@ export async function submitStudentVerification(user, input, file, requestMeta =
         );
       }
       await client.query(
-        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $12 THEN NOW() ELSE phone_verified_at END,updated_at=NOW() WHERE id=$5",
+        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $12 THEN NOW() ELSE phone_verified_at END,display_name=COALESCE($13,display_name),updated_at=NOW() WHERE id=$5",
         [
           institution.code,
           input.phone ? input.phone_ciphertext : user.phone_ciphertext,
@@ -477,7 +477,8 @@ export async function submitStudentVerification(user, input, file, requestMeta =
           signupSession?.emailCiphertext || null,
           signupSession?.emailHash || null,
           signupSession?.email ? signupSession.email.split("@")[1] : null,
-          Boolean(signupSession)
+          Boolean(signupSession),
+          declaredName
         ]
       );
       if (signupSession) {
