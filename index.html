@@ -1343,8 +1343,8 @@
                     <input id="kyc-declared-name" type="text" autocomplete="name" placeholder="Your registered student name" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-[#6B7280] mb-1">University Email</label>
-                    <input id="kyc-email" type="email" autocomplete="email" placeholder="Your official student email address" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <label class="block text-xs font-bold text-[#6B7280] mb-1">Institutional email (where published)</label>
+                    <input id="kyc-email" type="email" autocomplete="email" placeholder="Your official student email address, if available" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">M-Pesa Phone Number</label>
@@ -1352,6 +1352,7 @@
                   </div>
                 </div>
                 <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Send institutional email code</button>
+                <button type="button" id="manual-institution-review-button" class="hidden w-full py-3.5 rounded-xl border border-[#c7d1dc] bg-white text-xs font-bold text-[#344b62]" onclick="requestManualInstitutionReview()">Continue with manual institution review</button>
               </div>
 
               <!-- Step 2: Institutional email verification -->
@@ -1377,7 +1378,7 @@
                   <input id="kyc-document" type="file" class="mt-3 text-[11px] text-[#6B7280]" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
                 </div>
                 <div class="flex gap-3">
-                  <button type="button" onclick="goSignupStep(2)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
+                  <button type="button" onclick="backFromStudentEvidence()" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
                   <button type="button" onclick="goSignupStep(4)" class="w-2/3 py-3.5 btn-gradient text-sm">Continue to Terms</button>
                 </div>
               </div>
@@ -1387,8 +1388,8 @@
                 <div class="meza-subcard p-4 text-xs text-[#6B7280] leading-relaxed max-h-36 overflow-y-auto space-y-2">
                   <div class="font-bold text-[#111827]">Terms & Privacy Consent</div>
                   <p>1. I confirm I am an enrolled university student requesting meal support in good faith.</p>
-                  <p>2. My real name, student ID, and email are used only once for verification and are never displayed publicly.</p>
-                  <p>3. My data is protected under the Kenya Data Protection Act (2019).</p>
+                  <p>2. My identity information is used for eligibility verification, account security, fund allocation controls, fraud prevention and audit. It is not displayed in public reports.</p>
+                  <p>3. Meza uses access controls and encryption to safeguard personal information. Processing, retention, access and data-subject rights are explained in the Meza privacy notice and remain subject to applicable Kenyan data-protection law.</p>
                 </div>
                 <label class="flex items-start gap-2.5 text-xs text-[#111827] font-semibold cursor-pointer">
                   <input id="kyc-consent" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
