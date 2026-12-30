@@ -16,7 +16,6 @@ services:
     branch: main
     dockerfilePath: ./Dockerfile
     preDeployCommand: npm run db:migrate && npm run db:seed
-    startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
     disk:

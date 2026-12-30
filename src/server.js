@@ -92,6 +92,7 @@ async function start() {
   await query("SELECT 1");
   app.listen(port, "0.0.0.0", () => console.log("Meza API listening on port " + port));
   runKycCleanup().catch((error) => console.error("Initial KYC cleanup failed:", error.message));
+  // Run cleanup in the web service because Render Cron Jobs cannot mount a persistent disk.
   const cleanupTimer = setInterval(() => {
     runKycCleanup().catch((error) => console.error("Scheduled KYC cleanup failed:", error.message));
   }, 6 * 60 * 60 * 1000);

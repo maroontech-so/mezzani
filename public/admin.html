@@ -42,6 +42,11 @@
         <div style="display:flex;gap:9px;flex-wrap:wrap"><input id="allocation-user" placeholder="Student user UUID" style="min-width:260px"><input id="allocation-amount" type="number" min="10" placeholder="Amount (KES)"><input id="allocation-note" placeholder="Reason or reference" style="min-width:180px"><button id="allocate">Allocate</button></div>
         <div class="muted" style="margin-top:8px">Use the student's internal UUID from the approved-student list or API; public handles are not allocation identifiers.</div>
       </section>
+      <section class="panel"><h2>Fund the Paylix payout wallet</h2>
+        <p>Request an M-Pesa STK Push to add operating funds to the Paylix payout wallet. The ledger is updated only after Paylix confirms the top-up. Keep the separate Paylix service-fee wallet funded as well.</p>
+        <div style="display:flex;gap:9px;flex-wrap:wrap"><input id="topup-phone" type="tel" placeholder="Safaricom phone number"><input id="topup-amount" type="number" min="10" max="250000" placeholder="Top-up amount (KES)"><button id="topup">Request wallet top-up</button></div>
+        <div id="topup-status" class="muted" style="margin-top:8px"></div>
+      </section>
       <section class="panel"><h2>Approved students</h2><div id="students">Loading…</div></section>
       <section class="panel"><h2>Recent donations</h2><div id="donations">Loading…</div></section>
       <section class="panel"><h2>Recent payouts</h2><div id="payouts">Loading…</div></section>

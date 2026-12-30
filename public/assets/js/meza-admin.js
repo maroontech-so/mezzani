@@ -148,6 +148,31 @@ $("sign-in").addEventListener("click", async () => {
   try { await signInWithPopup(auth,provider); } catch (error) { status(error.message); }
 });
 $("sign-out").addEventListener("click", () => signOut(auth));
+$("topup").addEventListener("click", async () => {
+  const phone = $("topup-phone").value.trim();
+  const amount = Number($("topup-amount").value);
+  if (!phone || !Number.isInteger(amount) || amount < 10 || amount > 250000) {
+    $("topup-status").textContent = "Enter a valid Safaricom phone number and an amount between KES 10 and KES 250,000.";
+    return;
+  }
+  const button = $("topup");
+  button.disabled = true;
+  $("topup-status").textContent = "Requesting Paylix wallet top-up…";
+  try {
+    const result = await request("/admin/paylix/payout-wallet/topups", {
+      method:"POST",
+      body:JSON.stringify({ phone, amount })
+    });
+    $("topup-status").textContent = result.message + " Reference: " + result.reference;
+    $("topup-amount").value = "";
+    await loadAll();
+  } catch (error) {
+    $("topup-status").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $("allocate").addEventListener("click", async () => {
   const userId = $("allocation-user").value.trim();
   const amount = Number($("allocation-amount").value);
