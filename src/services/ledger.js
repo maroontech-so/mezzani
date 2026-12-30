@@ -4,6 +4,7 @@ import { query, withTransaction } from "../db/index.js";
 const SYSTEM_ACCOUNTS = [
   ["ASSET_COLLECTIONS", "Paylix collection channel clearing", "asset"],
   ["ASSET_PAYOUT_WALLET", "Paylix payout wallet", "asset"],
+  ["ASSET_SERVICE_WALLET", "Paylix service-fee wallet", "asset"],
   ["FUND_MEALS", "Meal-support funds available for allocation", "liability"],
   ["PAYOUTS_PAYABLE", "Student payouts reserved and awaiting settlement", "liability"],
   ["OPERATING_FUNDING", "External operating funding control", "equity"]

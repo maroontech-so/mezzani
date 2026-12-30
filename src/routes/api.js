@@ -188,15 +188,16 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
           [status, String(data.transaction_id), eventName, topup.id]
         );
         if (status === "completed" && topup.status !== "completed") {
-          const payoutWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+          const targetAccount = topup.wallet === "service" ? "ASSET_SERVICE_WALLET" : "ASSET_PAYOUT_WALLET";
+          const walletAccount = await accountByCode(client, targetAccount);
           const operatingFunding = await accountByCode(client, "OPERATING_FUNDING");
           await postJournal(client, {
             reference: "paylix-wallet-topup:" + topup.id,
-            eventType: "payout_wallet_funded",
-            description: "Confirmed Paylix payout wallet top-up",
-            metadata: { topupId: topup.id, transactionId: String(data.transaction_id), receipt: data.mpesa_receipt || null },
+            eventType: topup.wallet === "service" ? "service_wallet_funded" : "payout_wallet_funded",
+            description: "Confirmed Paylix " + topup.wallet + " wallet top-up",
+            metadata: { topupId: topup.id, wallet: topup.wallet, transactionId: String(data.transaction_id), receipt: data.mpesa_receipt || null },
             entries: [
-              { accountId: payoutWallet.id, side: "debit", amount: Number(topup.amount_kes) },
+              { accountId: walletAccount.id, side: "debit", amount: Number(topup.amount_kes) },
               { accountId: operatingFunding.id, side: "credit", amount: Number(topup.amount_kes) }
             ]
           });
@@ -235,10 +236,12 @@ router.get("/health", async (req, res) => {
 });
 
 router.get("/public/summary", async (req, res) => {
-  const [donations, payouts, allocations] = await Promise.all([
+  const [donations, payouts, allocations, students, daily] = await Promise.all([
     query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total,COUNT(*)::int AS count FROM donations WHERE status='completed'"),
     query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total,COUNT(*)::int AS count FROM payouts WHERE status='completed'"),
-    query("SELECT COALESCE(SUM(le.amount_kes),0)::bigint AS total FROM ledger_entries le JOIN ledger_accounts la ON la.id=le.account_id JOIN ledger_transactions lt ON lt.id=le.transaction_id WHERE lt.event_type='student_allocation' AND le.side='credit'")
+    query("SELECT COALESCE(SUM(le.amount_kes),0)::bigint AS total FROM ledger_entries le JOIN ledger_accounts la ON la.id=le.account_id JOIN ledger_transactions lt ON lt.id=le.transaction_id WHERE lt.event_type='student_allocation' AND le.side='credit'"),
+    query("SELECT COUNT(*)::int AS count FROM users WHERE verification_status='approved' AND verified_until>NOW()"),
+    query("WITH days AS (SELECT generate_series(current_date-INTERVAL '6 days',current_date,INTERVAL '1 day')::date AS day) SELECT to_char(days.day,'YYYY-MM-DD') AS day,COALESCE(p.amount,0)::bigint AS amount FROM days LEFT JOIN (SELECT created_at::date AS day,SUM(amount_kes) AS amount FROM payouts WHERE status='completed' AND created_at>=current_date-INTERVAL '6 days' GROUP BY 1) p ON p.day=days.day ORDER BY days.day")
   ]);
   res.json({
     contributionsKes: Number(donations.rows[0].total),
@@ -246,6 +249,8 @@ router.get("/public/summary", async (req, res) => {
     successfulPayoutsKes: Number(payouts.rows[0].total),
     successfulPayoutCount: payouts.rows[0].count,
     allocatedKes: Number(allocations.rows[0].total),
+    approvedStudents: students.rows[0].count,
+    weeklyPayouts: daily.rows.map((row) => ({ day: row.day, amountKes: Number(row.amount) })),
     source: "reconciled_database",
     generatedAt: new Date().toISOString()
   });
@@ -439,7 +444,7 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       idempotencyKey: payout.row.idempotency_key
     });
     await query(
-      "UPDATE payouts SET provider_transaction_id=$1,status=$2,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      "UPDATE payouts SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $2 END,provider_message=$3,updated_at=NOW() WHERE id=$4",
       [provider.transaction_id || null, provider.status === "pending_review" ? "pending_review" : "pending", provider.status || "submitted", payout.row.id]
     );
     res.status(202).json({ id: payout.row.public_id, status: provider.status || "pending", message: "Payout request submitted. It is not complete until Paylix confirms delivery." });
@@ -488,8 +493,8 @@ router.post("/donations/stk", async (req, res) => {
       description: "Meza student meal support donation"
     });
     await query(
-      "UPDATE donations SET provider_transaction_id=$1,status=$2,provider_message=$3,updated_at=NOW() WHERE id=$4",
-      [provider.transaction_id || null, ["completed","failed","cancelled"].includes(provider.status) ? provider.status : "processing", provider.status || "submitted", id]
+      "UPDATE donations SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $2 END,provider_fee_kes=CASE WHEN $4::bigint>0 THEN $4 ELSE provider_fee_kes END,provider_message=$3,updated_at=NOW() WHERE id=$5",
+      [provider.transaction_id || null, ["completed","failed","cancelled"].includes(provider.status) ? provider.status : "processing", provider.status || "submitted", Number(provider.fee || 0), id]
     );
     res.status(202).json({
       donation: publicId,
@@ -559,55 +564,162 @@ router.post("/admin/allocations", requireAuth, requireAdmin, async (req, res) =>
 });
 
 router.post("/admin/paylix/payout-wallet/topups", requireAuth, requireAdmin, async (req, res) => {
-  const body = z.object({ amount: z.number().int().min(10).max(250000), phone: z.string().min(9).max(20) }).parse(req.body);
-  if (!paylixConfigured()) return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "Configure Paylix API key, collection channel, callback secret and HTTPS callback before funding the payout wallet." });
+  const body = z.object({
+    amount: z.number().int().min(10).max(250000),
+    phone: z.string().min(9).max(20),
+    wallet: z.enum(["payout","service"]).default("payout")
+  }).parse(req.body);
+
+  if (!process.env.PAYLIX_API_KEY || !process.env.PAYLIX_CALLBACK_SECRET ||
+      !process.env.PAYLIX_CALLBACK_URL?.startsWith("https://")) {
+    return res.status(503).json({
+      error: "PAYLIX_NOT_CONFIGURED",
+      message: "Configure the Paylix API key, callback secret and HTTPS callback before funding a provider wallet."
+    });
+  }
+
   const phone = (await import("../services/security.js")).normalizeKenyanPhone(body.phone);
   const id = crypto.randomUUID();
-  const reference = "MEZA-WALLET-TOPUP-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
+  const reference = "MEZA-" + body.wallet.toUpperCase() + "-TOPUP-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
   await query(
-    "INSERT INTO paylix_wallet_topups(id,created_by_user_id,phone_ciphertext,amount_kes,external_reference,status) VALUES($1,$2,$3,$4,$5,'pending')",
-    [id, req.user.id, encryptPII(phone), body.amount, reference]
+    "INSERT INTO paylix_wallet_topups(id,created_by_user_id,phone_ciphertext,amount_kes,external_reference,wallet,status) VALUES($1,$2,$3,$4,$5,$6,'pending')",
+    [id, req.user.id, encryptPII(phone), body.amount, reference, body.wallet]
   );
   try {
-    const provider = await initiatePayoutWalletTopup({ amount: body.amount, phone, reference });
+    const provider = await initiatePayoutWalletTopup({ amount: body.amount, phone, reference, wallet: body.wallet });
     await query(
-      "UPDATE paylix_wallet_topups SET provider_transaction_id=$1,status=$2,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      "UPDATE paylix_wallet_topups SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $2 END,provider_message=$3,updated_at=NOW() WHERE id=$4",
       [provider.transaction_id || null, provider.status || "processing", provider.message || "STK prompt requested", id]
     );
-    res.status(202).json({ reference, transactionId: provider.transaction_id || null, status: provider.status || "pending", message: "Approve the M-Pesa prompt. The payout wallet ledger is credited only after Paylix confirms the deposit." });
+    res.status(202).json({
+      reference,
+      transactionId: provider.transaction_id || null,
+      status: provider.status || "pending",
+      wallet: body.wallet,
+      message: "Approve the M-Pesa prompt. The " + body.wallet + " wallet ledger is credited only after Paylix confirms the deposit."
+    });
   } catch (error) {
-    await query("UPDATE paylix_wallet_topups SET status=$1,provider_message=$2,updated_at=NOW() WHERE id=$3", [error.ambiguous ? "submission_unknown" : "failed", error.message.slice(0,300), id]);
+    await query(
+      "UPDATE paylix_wallet_topups SET status=CASE WHEN status='completed' THEN status ELSE $1 END,provider_message=$2,updated_at=NOW() WHERE id=$3",
+      [error.ambiguous ? "submission_unknown" : "failed", error.message.slice(0,300), id]
+    );
     throw error;
   }
 });
 
 router.get("/admin/finance/summary", requireAuth, requireAdmin, async (req, res) => {
   const result = await query(
-    "SELECT a.code,a.label,a.kind,COALESCE(SUM(CASE WHEN e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance_kes FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.owner_user_id IS NULL GROUP BY a.id ORDER BY a.code"
+    "SELECT a.code,a.label,a.kind,COALESCE(SUM(CASE WHEN a.kind='asset' AND e.side='debit' THEN e.amount_kes WHEN a.kind='asset' AND e.side='credit' THEN -e.amount_kes WHEN a.kind<>'asset' AND e.side='credit' THEN e.amount_kes ELSE -e.amount_kes END),0)::bigint AS balance_kes FROM ledger_accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id WHERE a.owner_user_id IS NULL GROUP BY a.id ORDER BY a.code"
   );
   const incidents = await query("SELECT COUNT(*)::int AS count FROM finance_incidents WHERE resolved_at IS NULL");
-  res.json({ accounts: result.rows.map((row) => ({ ...row, balanceKes: Number(row.balance_kes) })), unresolvedIncidents: incidents.rows[0].count });
+  const topups = await query(
+    "SELECT wallet,status,COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount_kes FROM paylix_wallet_topups GROUP BY wallet,status ORDER BY wallet,status"
+  );
+  res.json({
+    accounts: result.rows.map((row) => ({ ...row, balanceKes: Number(row.balance_kes) })),
+    walletTopups: topups.rows.map((row) => ({ ...row, amountKes: Number(row.amount_kes) })),
+    unresolvedIncidents: incidents.rows[0].count
+  });
+});
+
+router.get("/admin/dashboard", requireAuth, requireAdmin, async (req, res) => {
+  const [donations, payouts, students, verifications, incidents, allocations, daily] = await Promise.all([
+    query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount FROM donations WHERE status='completed'"),
+    query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount,COUNT(*) FILTER (WHERE status IN ('pending','processing','pending_review','submission_unknown'))::int AS pending_count FROM payouts WHERE status='completed'"),
+    query("SELECT COUNT(*) FILTER (WHERE verification_status='approved' AND verified_until>NOW())::int AS approved,COUNT(*) FILTER (WHERE verification_status IN ('pending_manual_review','document_submitted','ocr_processing'))::int AS pending,COUNT(*)::int AS total FROM users WHERE role='student'"),
+    query("SELECT COUNT(*)::int AS count FROM verification_requests WHERE status='pending_manual_review'"),
+    query("SELECT COUNT(*)::int AS count FROM finance_incidents WHERE resolved_at IS NULL"),
+    query("SELECT COALESCE(SUM(le.amount_kes),0)::bigint AS amount FROM ledger_entries le JOIN ledger_transactions lt ON lt.id=le.transaction_id WHERE lt.event_type='student_allocation' AND le.side='credit'"),
+    query("WITH days AS (SELECT generate_series(current_date-INTERVAL '13 days',current_date,INTERVAL '1 day')::date AS day) SELECT to_char(days.day,'YYYY-MM-DD') AS day,COALESCE(d.amount,0)::bigint AS donations_kes,COALESCE(p.amount,0)::bigint AS payouts_kes FROM days LEFT JOIN (SELECT created_at::date AS day,SUM(amount_kes) AS amount FROM donations WHERE status='completed' AND created_at>=current_date-INTERVAL '13 days' GROUP BY 1) d ON d.day=days.day LEFT JOIN (SELECT created_at::date AS day,SUM(amount_kes) AS amount FROM payouts WHERE status='completed' AND created_at>=current_date-INTERVAL '13 days' GROUP BY 1) p ON p.day=days.day ORDER BY days.day")
+  ]);
+  res.json({
+    contributions: { count: donations.rows[0].count, amountKes: Number(donations.rows[0].amount) },
+    payouts: { count: payouts.rows[0].count, pendingCount: payouts.rows[0].pending_count, amountKes: Number(payouts.rows[0].amount) },
+    students: students.rows[0],
+    pendingReviews: verifications.rows[0].count,
+    unresolvedIncidents: incidents.rows[0].count,
+    allocatedKes: Number(allocations.rows[0].amount),
+    daily: daily.rows.map((row) => ({ day: row.day, donationsKes: Number(row.donations_kes), payoutsKes: Number(row.payouts_kes) })),
+    generatedAt: new Date().toISOString()
+  });
 });
 
 router.get("/admin/donations", requireAuth, requireAdmin, async (req, res) => {
-  const result = await query("SELECT public_id,amount_kes,status,provider_transaction_id,mpesa_receipt,provider_fee_kes,created_at,completed_at FROM donations ORDER BY created_at DESC LIMIT 300");
+  const result = await query("SELECT public_id,amount_kes,status,provider_transaction_id,mpesa_receipt,provider_fee_kes,provider_message,external_reference,created_at,completed_at FROM donations ORDER BY created_at DESC LIMIT 500");
   res.json({ donations: result.rows });
 });
 
 router.get("/admin/payouts", requireAuth, requireAdmin, async (req, res) => {
-  const result = await query("SELECT p.public_id,p.amount_kes,p.status,p.provider_transaction_id,p.provider_fee_kes,p.created_at,p.completed_at,u.public_handle FROM payouts p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 300");
+  const result = await query("SELECT p.public_id,p.amount_kes,p.status,p.provider_transaction_id,p.provider_fee_kes,p.provider_message,p.external_reference,p.created_at,p.completed_at,u.public_handle FROM payouts p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 500");
   res.json({ payouts: result.rows });
 });
 
+router.get("/admin/wallet-topups", requireAuth, requireAdmin, async (req, res) => {
+  const result = await query("SELECT id,amount_kes,wallet,status,provider_transaction_id,provider_message,external_reference,created_at,completed_at FROM paylix_wallet_topups ORDER BY created_at DESC LIMIT 300");
+  res.json({ topups: result.rows.map((row) => ({ ...row, amount_kes: Number(row.amount_kes) })) });
+});
+
+router.get("/admin/incidents", requireAuth, requireAdmin, async (req, res) => {
+  const result = await query("SELECT id,source_type,source_id,incident_type,details,created_at,resolved_at,resolution_note,resolved_by_firebase_uid FROM finance_incidents ORDER BY created_at DESC LIMIT 300");
+  res.json({ incidents: result.rows });
+});
+
+router.post("/admin/incidents/:id/resolve", requireAuth, requireAdmin, async (req, res) => {
+  const body = z.object({ resolutionNote: z.string().min(5).max(1000) }).parse(req.body);
+  const result = await query(
+    "UPDATE finance_incidents SET resolved_at=NOW(),resolution_note=$1,resolved_by_firebase_uid=$2 WHERE id=$3 AND resolved_at IS NULL RETURNING id",
+    [body.resolutionNote, req.firebaseUser.uid, req.params.id]
+  );
+  if (!result.rowCount) return res.status(409).json({ error: "INCIDENT_ALREADY_RESOLVED", message: "The incident is already resolved or no longer exists." });
+  await audit(req, "finance.incident.resolved", "finance_incident", req.params.id, { resolutionNote: body.resolutionNote });
+  res.json({ resolved: true, id: result.rows[0].id });
+});
+
+router.get("/admin/ledger", requireAuth, requireAdmin, async (req, res) => {
+  const limit = Math.max(1, Math.min(200, Number.parseInt(req.query.limit,10) || 100));
+  const result = await query(
+    "SELECT lt.id AS transaction_id,lt.reference,lt.event_type,lt.description,lt.created_at,la.code AS account_code,la.label AS account_label,le.side,le.amount_kes,lt.metadata FROM ledger_entries le JOIN ledger_transactions lt ON lt.id=le.transaction_id JOIN ledger_accounts la ON la.id=le.account_id ORDER BY lt.created_at DESC,le.created_at DESC LIMIT $1",
+    [limit]
+  );
+  res.json({ entries: result.rows.map((row) => ({ ...row, amount_kes: Number(row.amount_kes) })) });
+});
+
 router.post("/admin/paylix/reconcile/:kind/:id", requireAuth, requireAdmin, async (req, res) => {
-  if (!["donations","payouts"].includes(req.params.kind)) return res.status(400).json({ error: "INVALID_KIND" });
-  const table = req.params.kind;
-  const result = await query("SELECT id,provider_transaction_id FROM " + table + " WHERE public_id=$1", [req.params.id]);
+  const tableMap = {
+    donations: { table: "donations", idColumn: "public_id" },
+    payouts: { table: "payouts", idColumn: "public_id" },
+    topups: { table: "paylix_wallet_topups", idColumn: "id" }
+  };
+  const config = tableMap[req.params.kind];
+  if (!config) return res.status(400).json({ error: "INVALID_KIND", message: "Choose donations, payouts or topups." });
+  const result = await query("SELECT id,provider_transaction_id,status,amount_kes FROM " + config.table + " WHERE " + config.idColumn + "=$1", [req.params.id]);
   if (!result.rowCount) return res.status(404).json({ error: "NOT_FOUND" });
-  const transactionId = result.rows[0].provider_transaction_id;
-  if (!transactionId) return res.status(409).json({ error: "NO_PROVIDER_REFERENCE", message: "The provider did not return a transaction reference. Reconcile it in the Paylix dashboard before taking action." });
-  const provider = await getPaylixTransaction(transactionId);
-  res.json({ providerStatus: provider.status, transactionId: provider.transaction_id, note: "Status lookup is read-only. Final ledger settlement is performed by a verified Paylix callback." });
+  const local = result.rows[0];
+  if (!local.provider_transaction_id) return res.status(409).json({ error: "NO_PROVIDER_REFERENCE", message: "No Paylix transaction reference is recorded for this entry." });
+  const provider = await getPaylixTransaction(local.provider_transaction_id);
+  const providerAmount = Number(provider.amount);
+  const amountMatches = providerAmount === Number(local.amount_kes) && String(provider.currency || "KES") === "KES";
+  if (!amountMatches) {
+    await query(
+      "INSERT INTO finance_incidents(source_type,source_id,incident_type,details) VALUES($1,$2,'reconciliation_amount_mismatch',$3)",
+      [req.params.kind === "topups" ? "wallet_topup" : req.params.kind.slice(0,-1), local.id, {
+        localAmount: Number(local.amount_kes), providerAmount, providerCurrency: provider.currency || null,
+        providerTransactionId: provider.transaction_id || local.provider_transaction_id
+      }]
+    );
+  }
+  await audit(req, "paylix.reconciliation", req.params.kind, req.params.id, {
+    localStatus: local.status, providerStatus: provider.status, amountMatches
+  });
+  res.json({
+    transactionId: provider.transaction_id,
+    localStatus: local.status,
+    providerStatus: provider.status,
+    localAmountKes: Number(local.amount_kes),
+    providerAmountKes: providerAmount,
+    amountMatches,
+    note: "This check is read-only. A signature-verified callback remains the authority for ledger posting."
+  });
 });
 
 export default router;

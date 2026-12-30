@@ -40,7 +40,7 @@ export async function upsertAuthenticatedUser(decoded) {
   const role = adminUidSet().has(uid) ? "admin" : "student";
   const publicHandle = "c-" + Buffer.from(uid).toString("hex").slice(0, 6).toLowerCase();
   const result = await query(
-    "INSERT INTO users(firebase_uid,email,display_name,public_handle,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(firebase_uid) DO UPDATE SET email=COALESCE(EXCLUDED.email,users.email),display_name=COALESCE(EXCLUDED.display_name,users.display_name),role=CASE WHEN EXCLUDED.role='admin' THEN 'admin' ELSE users.role END,updated_at=NOW() RETURNING *",
+    "INSERT INTO users(firebase_uid,email,display_name,public_handle,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(firebase_uid) DO UPDATE SET email=COALESCE(EXCLUDED.email,users.email),display_name=COALESCE(EXCLUDED.display_name,users.display_name),role=EXCLUDED.role,updated_at=NOW() RETURNING *",
     [uid, email, displayName, publicHandle, role]
   );
   return result.rows[0];

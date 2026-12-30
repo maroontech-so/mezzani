@@ -90,11 +90,12 @@ export async function getPaylixTransaction(transactionId) {
   return paylixRequest("GET", "/transactions/" + encodeURIComponent(transactionId));
 }
 
-export async function initiatePayoutWalletTopup({ amount, phone, reference }) {
+export async function initiatePayoutWalletTopup({ amount, phone, reference, wallet = "payout" }) {
+  if (!["payout","service"].includes(wallet)) throw new Error("Paylix wallet must be payout or service.");
   return paylixRequest("POST", "/wallet/topup", {
     amount,
     phone_number: phone,
-    wallet: "payout",
+    wallet,
     external_reference: reference,
     callback_url: process.env.PAYLIX_CALLBACK_URL
   }, reference);
