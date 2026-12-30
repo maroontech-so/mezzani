@@ -6,7 +6,7 @@ import multer from "multer";
 import { z } from "zod";
 import { query, withTransaction } from "../db/index.js";
 import { requireAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
-import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, verifyPaylixCallback } from "../services/security.js";
+import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
 import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
 import { sendInstitutionalOtp, confirmInstitutionalOtp, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
