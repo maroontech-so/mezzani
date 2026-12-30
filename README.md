@@ -4,19 +4,17 @@ Meza is a Kenyan student meal-support network designed around privacy, fair allo
 
 ## Homepage
 
-The canonical public homepage source is stored as gzip-compressed, Base64-encoded segments under `.source/`. This keeps source transfers reliable while preserving the complete standalone HTML document. The restoration script concatenates the ordered segments, validates the archive and generates the root `index.html`.
+The root `index.html` is the canonical public homepage. The three locally hosted photographs used by the page are kept in the repository root:
 
-To restore the readable homepage locally:
+- `students image.jpeg` — hero background.
+- `food.jpeg` — campus meal story.
+- `food-clean.jpeg` — meal-support process feature.
 
-```bash
-python3 scripts/restore_homepage.py
-```
-
-This generates the root `index.html` from the canonical source artifact. The GitHub Actions workflow performs the same restoration on pushes to `main`.
+Keep these asset filenames stable unless you also update their references in `index.html`.
 
 ## Run locally
 
-After restoring the homepage:
+From the repository root:
 
 ```bash
 python3 -m http.server 8080
@@ -24,7 +22,17 @@ python3 -m http.server 8080
 
 Open http://localhost:8080.
 
-The homepage uses Google Fonts and Tailwind CSS from CDNs, so those assets require an internet connection.
+The page uses Google Fonts and Tailwind CSS from CDNs, so those assets require an internet connection. The photographs are served directly from this repository.
+
+## Deploy on Render
+
+Create a **Static Site** connected to this repository:
+
+- Branch: `main`
+- Build command: leave empty
+- Publish directory: `.`
+
+The included `render.yaml` describes this configuration. The homepage is plain HTML and does not require a build step.
 
 ## Scope and launch notes
 
