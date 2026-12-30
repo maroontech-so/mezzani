@@ -9,9 +9,10 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY package.json ./
-RUN npm install --omit=dev
+RUN npm install --no-audit --no-fund
 COPY . .
-RUN node scripts/optimize-images.js
+RUN npm run build
+RUN npm prune --omit=dev --no-audit --no-fund
 
 EXPOSE 10000
 CMD ["npm", "start"]
