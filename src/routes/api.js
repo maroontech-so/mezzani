@@ -356,9 +356,7 @@ router.get("/health", async (req, res) => {
   const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
   const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
   const emailConfigured = resendConfigured || smtpConfigured;
-  const piiEncryptionConfigured = Boolean(process.env.PII_ENCRYPTION_KEY);
-  const identityHashConfigured = Boolean(process.env.IDENTITY_HMAC_KEY);
-  const otpHmacConfigured = Boolean(process.env.OTP_HMAC_SECRET);
+  const { piiEncryptionConfigured, identityHashConfigured, otpHmacConfigured } = cryptoReadiness();
   const kycStorageConfigured = process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
   const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
   const institutionalOtpAvailable = emailConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
