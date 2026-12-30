@@ -1,19 +1,1668 @@
 [
-  {"code":"uon","name":"University of Nairobi","domains":["uonbi.ac.ke"],"aliases":["university of nairobi","uon"],"registrationPatterns":["\\b[A-Z]{1,4}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"ku","name":"Kenyatta University","domains":["ku.ac.ke"],"aliases":["kenyatta university"],"registrationPatterns":["\\b[A-Z]{1,4}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"mku","name":"Mount Kenya University","domains":["mku.ac.ke"],"aliases":["mount kenya university","mku"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"jkuat","name":"Jomo Kenyatta University of Agriculture and Technology","domains":["jkuat.ac.ke"],"aliases":["jomo kenyatta university","jkuat"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"tuk","name":"Technical University of Kenya","domains":["tukenya.ac.ke","tuk.ac.ke"],"aliases":["technical university of kenya","tukenya"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"strathmore","name":"Strathmore University","domains":["strathmore.edu"],"aliases":["strathmore university","strathmore"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"usiu","name":"United States International University Africa","domains":["usiu.ac.ke"],"aliases":["united states international university","usiu africa","usiu"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"egerton","name":"Egerton University","domains":["egerton.ac.ke"],"aliases":["egerton university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"moi","name":"Moi University","domains":["mu.ac.ke"],"aliases":["moi university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"maseno","name":"Maseno University","domains":["maseno.ac.ke"],"aliases":["maseno university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"mmust","name":"Masinde Muliro University of Science and Technology","domains":["mmust.ac.ke"],"aliases":["masinde muliro university","mmust"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"kca","name":"KCA University","domains":["kca.ac.ke"],"aliases":["kca university","kca"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"daystar","name":"Daystar University","domains":["daystar.ac.ke"],"aliases":["daystar university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"anu","name":"Africa Nazarene University","domains":["anu.ac.ke"],"aliases":["africa nazarene university","anu"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"kabarak","name":"Kabarak University","domains":["kabarak.ac.ke"],"aliases":["kabarak university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"riara","name":"Riara University","domains":["riarauniversity.ac.ke"],"aliases":["riara university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"zetech","name":"Zetech University","domains":["zetech.ac.ke"],"aliases":["zetech university","zetech"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6}
+  {
+    "code": "uon",
+    "name": "University of Nairobi",
+    "domains": [
+      "uonbi.ac.ke"
+    ],
+    "aliases": [
+      "university of nairobi",
+      "uon"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.uonbi.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "moi",
+    "name": "Moi University",
+    "domains": [
+      "mu.ac.ke"
+    ],
+    "aliases": [
+      "moi university",
+      "moi"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ku",
+    "name": "Kenyatta University",
+    "domains": [
+      "ku.ac.ke"
+    ],
+    "aliases": [
+      "kenyatta university",
+      "ku"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.ku.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "egerton",
+    "name": "Egerton University",
+    "domains": [
+      "egerton.ac.ke"
+    ],
+    "aliases": [
+      "egerton university",
+      "egerton"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.egerton.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "jkuat",
+    "name": "Jomo Kenyatta University of Agriculture and Technology",
+    "domains": [
+      "jkuat.ac.ke"
+    ],
+    "aliases": [
+      "jomo kenyatta university of agriculture and technology",
+      "jkuat"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.jkuat.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "maseno",
+    "name": "Maseno University",
+    "domains": [
+      "maseno.ac.ke"
+    ],
+    "aliases": [
+      "maseno university",
+      "maseno"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.maseno.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mmust",
+    "name": "Masinde Muliro University of Science and Technology",
+    "domains": [
+      "mmust.ac.ke"
+    ],
+    "aliases": [
+      "masinde muliro university of science and technology",
+      "mmust"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mmust.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "dkut",
+    "name": "Dedan Kimathi University of Technology",
+    "domains": [
+      "dkut.ac.ke"
+    ],
+    "aliases": [
+      "dedan kimathi university of technology",
+      "dkut"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.dkut.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "chuka",
+    "name": "Chuka University",
+    "domains": [
+      "chuka.ac.ke"
+    ],
+    "aliases": [
+      "chuka university",
+      "chuka"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.chuka.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "tuk",
+    "name": "Technical University of Kenya",
+    "domains": [
+      "tukenya.ac.ke"
+    ],
+    "aliases": [
+      "technical university of kenya",
+      "tuk"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.tukenya.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "tum",
+    "name": "Technical University of Mombasa",
+    "domains": [
+      "tum.ac.ke"
+    ],
+    "aliases": [
+      "technical university of mombasa",
+      "tum"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.tum.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "pwani",
+    "name": "Pwani University",
+    "domains": [
+      "pu.ac.ke"
+    ],
+    "aliases": [
+      "pwani university",
+      "pwani"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.pu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kisii",
+    "name": "Kisii University",
+    "domains": [
+      "kisiiuniversity.ac.ke"
+    ],
+    "aliases": [
+      "kisii university",
+      "kisii"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kisiiuniversity.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "uoeld",
+    "name": "University of Eldoret",
+    "domains": [
+      "uoeld.ac.ke"
+    ],
+    "aliases": [
+      "university of eldoret",
+      "uoeld"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.uoeld.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mmarau",
+    "name": "Maasai Mara University",
+    "domains": [
+      "mmarau.ac.ke"
+    ],
+    "aliases": [
+      "maasai mara university",
+      "mmarau"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mmarau.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "jooust",
+    "name": "Jaramogi Oginga Odinga University of Science and Technology",
+    "domains": [
+      "jooust.ac.ke"
+    ],
+    "aliases": [
+      "jaramogi oginga odinga university of science and technology",
+      "jooust"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.jooust.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "laikipia",
+    "name": "Laikipia University",
+    "domains": [
+      "laikipia.ac.ke"
+    ],
+    "aliases": [
+      "laikipia university",
+      "laikipia"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.laikipia.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "seku",
+    "name": "South Eastern Kenya University",
+    "domains": [
+      "seku.ac.ke"
+    ],
+    "aliases": [
+      "south eastern kenya university",
+      "seku"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.seku.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "must",
+    "name": "Meru University of Science and Technology",
+    "domains": [
+      "must.ac.ke"
+    ],
+    "aliases": [
+      "meru university of science and technology",
+      "must"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.must.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mmu",
+    "name": "Multimedia University of Kenya",
+    "domains": [
+      "mmu.ac.ke"
+    ],
+    "aliases": [
+      "multimedia university of kenya",
+      "mmu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mmu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kabianga",
+    "name": "University of Kabianga",
+    "domains": [
+      "kabianga.ac.ke"
+    ],
+    "aliases": [
+      "university of kabianga",
+      "kabianga"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kabianga.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "karu",
+    "name": "Karatina University",
+    "domains": [
+      "karu.ac.ke"
+    ],
+    "aliases": [
+      "karatina university",
+      "karu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.karu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kibu",
+    "name": "Kibabii University",
+    "domains": [
+      "kibu.ac.ke"
+    ],
+    "aliases": [
+      "kibabii university",
+      "kibu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kibu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "rongo",
+    "name": "Rongo University",
+    "domains": [
+      "rongovarsity.ac.ke"
+    ],
+    "aliases": [
+      "rongo university",
+      "rongo"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.rongovarsity.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "cuk",
+    "name": "The Co-operative University of Kenya",
+    "domains": [
+      "cuk.ac.ke"
+    ],
+    "aliases": [
+      "the co-operative university of kenya",
+      "cuk"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.cuk.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ttu",
+    "name": "Taita Taveta University",
+    "domains": [
+      "ttu.ac.ke"
+    ],
+    "aliases": [
+      "taita taveta university",
+      "ttu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.ttu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mut",
+    "name": "Murang’a University of Technology",
+    "domains": [
+      "mut.ac.ke"
+    ],
+    "aliases": [
+      "murang’a university of technology",
+      "mut"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mut.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "embu",
+    "name": "University of Embu",
+    "domains": [
+      "embuni.ac.ke"
+    ],
+    "aliases": [
+      "university of embu",
+      "embu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.embuni.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mksu",
+    "name": "Machakos University",
+    "domains": [
+      "mksu.ac.ke"
+    ],
+    "aliases": [
+      "machakos university",
+      "mksu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mksu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kyu",
+    "name": "Kirinyaga University",
+    "domains": [
+      "kyu.ac.ke"
+    ],
+    "aliases": [
+      "kirinyaga university",
+      "kyu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kyu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "gau",
+    "name": "Garissa University",
+    "domains": [
+      "gau.ac.ke"
+    ],
+    "aliases": [
+      "garissa university",
+      "gau"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.gau.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "alupe",
+    "name": "Alupe University",
+    "domains": [
+      "auc.ac.ke"
+    ],
+    "aliases": [
+      "alupe university",
+      "alupe"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.auc.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kafu",
+    "name": "Kaimosi Friends University",
+    "domains": [
+      "kafu.ac.ke"
+    ],
+    "aliases": [
+      "kaimosi friends university",
+      "kafu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kafu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "tmu",
+    "name": "Tom Mboya University",
+    "domains": [
+      "tmu.ac.ke"
+    ],
+    "aliases": [
+      "tom mboya university",
+      "tmu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.tmu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "tharaka",
+    "name": "Tharaka University",
+    "domains": [
+      "tharaka.ac.ke"
+    ],
+    "aliases": [
+      "tharaka university",
+      "tharaka"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.tharaka.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "bomet",
+    "name": "Bomet University",
+    "domains": [
+      "buc.ac.ke"
+    ],
+    "aliases": [
+      "bomet university",
+      "bomet"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.buc.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ueab",
+    "name": "University of Eastern Africa, Baraton",
+    "domains": [
+      "ueab.ac.ke"
+    ],
+    "aliases": [
+      "university of eastern africa, baraton",
+      "ueab"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://ueab.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "cuea",
+    "name": "Catholic University of Eastern Africa",
+    "domains": [
+      "cuea.edu"
+    ],
+    "aliases": [
+      "catholic university of eastern africa",
+      "cuea"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.cuea.edu",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "daystar",
+    "name": "Daystar University",
+    "domains": [
+      "daystar.ac.ke"
+    ],
+    "aliases": [
+      "daystar university",
+      "daystar"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.daystar.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "scott",
+    "name": "Scott Christian University",
+    "domains": [
+      "scott.ac.ke"
+    ],
+    "aliases": [
+      "scott christian university",
+      "scott"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.scott.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "usiu",
+    "name": "United States International University Africa",
+    "domains": [
+      "usiu.ac.ke"
+    ],
+    "aliases": [
+      "united states international university africa",
+      "usiu",
+      "united states international university"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.usiu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "anu",
+    "name": "Africa Nazarene University",
+    "domains": [
+      "anu.ac.ke"
+    ],
+    "aliases": [
+      "africa nazarene university",
+      "anu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.anu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kemu",
+    "name": "Kenya Methodist University",
+    "domains": [
+      "kemu.ac.ke"
+    ],
+    "aliases": [
+      "kenya methodist university",
+      "kemu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kemu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "spu",
+    "name": "St. Paul’s University",
+    "domains": [
+      "spu.ac.ke"
+    ],
+    "aliases": [
+      "st. paul’s university",
+      "spu",
+      "st pauls university",
+      "st. paul's university"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.spu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "pacu",
+    "name": "Pan Africa Christian University",
+    "domains": [
+      "pacuniversity.ac.ke"
+    ],
+    "aliases": [
+      "pan africa christian university",
+      "pacu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.pacuniversity.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "strathmore",
+    "name": "Strathmore University",
+    "domains": [
+      "strathmore.edu"
+    ],
+    "aliases": [
+      "strathmore university",
+      "strathmore"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://strathmore.edu",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kabarak",
+    "name": "Kabarak University",
+    "domains": [
+      "kabarak.ac.ke"
+    ],
+    "aliases": [
+      "kabarak university",
+      "kabarak"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kabarak.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mku",
+    "name": "Mount Kenya University",
+    "domains": [
+      "mku.ac.ke"
+    ],
+    "aliases": [
+      "mount kenya university",
+      "mku"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mku.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "aiu",
+    "name": "Africa International University",
+    "domains": [
+      "aiu.ac.ke"
+    ],
+    "aliases": [
+      "africa international university",
+      "aiu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.aiu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kheu",
+    "name": "Kenya Highlands Evangelical University",
+    "domains": [
+      "kheu.ac.ke"
+    ],
+    "aliases": [
+      "kenya highlands evangelical university",
+      "kheu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kheu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "gluk",
+    "name": "Great Lakes University of Kisumu",
+    "domains": [
+      "gluk.ac.ke"
+    ],
+    "aliases": [
+      "great lakes university of kisumu",
+      "gluk"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.gluk.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kca",
+    "name": "KCA University",
+    "domains": [
+      "kca.ac.ke"
+    ],
+    "aliases": [
+      "kca university",
+      "kca"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kca.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "aua",
+    "name": "Adventist University of Africa",
+    "domains": [
+      "aua.ac.ke"
+    ],
+    "aliases": [
+      "adventist university of africa",
+      "aua"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.aua.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kageu",
+    "name": "KAG EAST University",
+    "domains": [
+      "kageu.ac.ke"
+    ],
+    "aliases": [
+      "kag east university",
+      "kageu",
+      "kag university"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kageu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "umma",
+    "name": "Umma University",
+    "domains": [
+      "umma.ac.ke"
+    ],
+    "aliases": [
+      "umma university",
+      "umma"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.umma.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "puea",
+    "name": "Presbyterian University of East Africa",
+    "domains": [
+      "puea.ac.ke"
+    ],
+    "aliases": [
+      "presbyterian university of east africa",
+      "puea"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://puea.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "aku",
+    "name": "Aga Khan University",
+    "domains": [
+      "aku.edu"
+    ],
+    "aliases": [
+      "aga khan university",
+      "aku"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.aku.edu/kenya/Pages/home.aspx",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kwust",
+    "name": "Kiriri Women’s University of Science and Technology",
+    "domains": [
+      "kwust.ac.ke"
+    ],
+    "aliases": [
+      "kiriri women’s university of science and technology",
+      "kwust",
+      "kiriri women's university of science and technology"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kwust.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "teau",
+    "name": "The East African University",
+    "domains": [
+      "teau.ac.ke"
+    ],
+    "aliases": [
+      "the east african university",
+      "teau"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.teau.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "zetech",
+    "name": "Zetech University",
+    "domains": [
+      "zetech.ac.ke"
+    ],
+    "aliases": [
+      "zetech university",
+      "zetech"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.zetech.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "lukenya",
+    "name": "Lukenya University",
+    "domains": [
+      "lukenya.ac.ke"
+    ],
+    "aliases": [
+      "lukenya university",
+      "lukenya"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.lukenya.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mua",
+    "name": "Management University of Africa",
+    "domains": [
+      "mua.ac.ke"
+    ],
+    "aliases": [
+      "management university of africa",
+      "mua"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.mua.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "tangaza",
+    "name": "Tangaza University",
+    "domains": [
+      "tangaza.ac.ke"
+    ],
+    "aliases": [
+      "tangaza university",
+      "tangaza"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.tangaza.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "iuk",
+    "name": "Islamic University of Kenya",
+    "domains": [],
+    "aliases": [
+      "islamic university of kenya",
+      "iuk"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "riara",
+    "name": "Riara University",
+    "domains": [
+      "riarauniversity.ac.ke"
+    ],
+    "aliases": [
+      "riara university",
+      "riara"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.riarauniversity.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "uzima",
+    "name": "Uzima University",
+    "domains": [
+      "uzimauniversity.ac.ke"
+    ],
+    "aliases": [
+      "uzima university",
+      "uzima"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.uzimauniversity.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "gretsa",
+    "name": "Gretsa University",
+    "domains": [
+      "grestsauniversity.ac.ke"
+    ],
+    "aliases": [
+      "gretsa university",
+      "gretsa"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.grestsauniversity.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "amref",
+    "name": "Amref International University",
+    "domains": [],
+    "aliases": [
+      "amref international university",
+      "amref"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ilu",
+    "name": "International Leadership University",
+    "domains": [
+      "kenya.ilu.edu"
+    ],
+    "aliases": [
+      "international leadership university",
+      "ilu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_chartered",
+    "recognitionStatus": "chartered",
+    "officialWebsite": "https://www.kenya.ilu.edu",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ndu",
+    "name": "National Defence University-Kenya",
+    "domains": [],
+    "aliases": [
+      "national defence university-kenya",
+      "ndu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "specialized_public",
+    "recognitionStatus": "specialized_degree_awarding",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ouk",
+    "name": "Open University of Kenya",
+    "domains": [
+      "ouk.ac.ke"
+    ],
+    "aliases": [
+      "open university of kenya",
+      "ouk"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "specialized_public",
+    "recognitionStatus": "specialized_degree_awarding",
+    "officialWebsite": "https://ouk.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "niru",
+    "name": "National Intelligence Research University",
+    "domains": [],
+    "aliases": [
+      "national intelligence research university",
+      "niru"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "specialized_public",
+    "recognitionStatus": "specialized_degree_awarding",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kaist",
+    "name": "Kenya Advanced Institute of Science and Technology",
+    "domains": [],
+    "aliases": [
+      "kenya advanced institute of science and technology",
+      "kaist"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "specialized_public",
+    "recognitionStatus": "specialized_degree_awarding",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kemri",
+    "name": "Kenya Medical Research Institute",
+    "domains": [
+      "kemri.go.ke"
+    ],
+    "aliases": [
+      "kenya medical research institute",
+      "kemri"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "specialized_public",
+    "recognitionStatus": "specialized_degree_awarding",
+    "officialWebsite": "https://www.kemri.go.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "tuc",
+    "name": "Turkana University College",
+    "domains": [
+      "tuc.mmust.ac.ke"
+    ],
+    "aliases": [
+      "turkana university college",
+      "tuc"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": "https://www.tuc.mmust.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ksu",
+    "name": "Koitaleel Samoei University College",
+    "domains": [
+      "ksu.ac.ke"
+    ],
+    "aliases": [
+      "koitaleel samoei university college",
+      "ksu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": "https://ksu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "mnu",
+    "name": "Mama Ngina University College",
+    "domains": [
+      "mnu.ac.ke"
+    ],
+    "aliases": [
+      "mama ngina university college",
+      "mnu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": "https://mnu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "nyandarua",
+    "name": "Nyandarua University College",
+    "domains": [],
+    "aliases": [
+      "nyandarua university college",
+      "nyandarua"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kabarnet",
+    "name": "Kabarnet University College",
+    "domains": [],
+    "aliases": [
+      "kabarnet university college",
+      "kabarnet"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "makueni",
+    "name": "Makueni University College",
+    "domains": [],
+    "aliases": [
+      "makueni university college",
+      "makueni"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kvu",
+    "name": "Kerio Valley University College",
+    "domains": [],
+    "aliases": [
+      "kerio valley university college",
+      "kvu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "public_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "hekima",
+    "name": "Hekima University College",
+    "domains": [],
+    "aliases": [
+      "hekima university college",
+      "hekima"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "miuc",
+    "name": "Marist International University College",
+    "domains": [
+      "miuc.ac.ke"
+    ],
+    "aliases": [
+      "marist international university college",
+      "miuc"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "private_constituent_college",
+    "recognitionStatus": "constituent_college",
+    "officialWebsite": "https://www.miuc.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "piu",
+    "name": "Pioneer International University",
+    "domains": [
+      "piu.ac.ke"
+    ],
+    "aliases": [
+      "pioneer international university",
+      "piu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "letter_of_interim_authority",
+    "recognitionStatus": "interim_authority",
+    "officialWebsite": "https://www.piu.ac.ke",
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ciu",
+    "name": "Consolata International University",
+    "domains": [],
+    "aliases": [
+      "consolata international university",
+      "ciu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "letter_of_interim_authority",
+    "recognitionStatus": "interim_authority",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ogu",
+    "name": "Outspan Global University",
+    "domains": [],
+    "aliases": [
+      "outspan global university",
+      "ogu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "letter_of_interim_authority",
+    "recognitionStatus": "interim_authority",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "atu",
+    "name": "The African Talent University",
+    "domains": [],
+    "aliases": [
+      "the african talent university",
+      "atu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "letter_of_interim_authority",
+    "recognitionStatus": "interim_authority",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "ekiu",
+    "name": "East Kenya Integrated University",
+    "domains": [],
+    "aliases": [
+      "east kenya integrated university",
+      "ekiu"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "letter_of_interim_authority",
+    "recognitionStatus": "interim_authority",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  },
+  {
+    "code": "kamagambo",
+    "name": "Kamagambo University",
+    "domains": [],
+    "aliases": [
+      "kamagambo university",
+      "kamagambo"
+    ],
+    "registrationPatterns": [
+      "\\\\b[A-Z]{1,5}\\\\s?[/.-]?\\\\s?\\\\d{2,8}\\\\s?[/.-]?\\\\s?\\\\d{2,4}\\\\b"
+    ],
+    "verificationValidityMonths": 6,
+    "kind": "letter_of_interim_authority",
+    "recognitionStatus": "interim_authority",
+    "officialWebsite": null,
+    "sourceUrl": "https://www.cue.or.ke/index.php?id=81%3Aapproved-academic-programmes-dec-2023&option=com_phocadownload&view=category"
+  }
 ]
