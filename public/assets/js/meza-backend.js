@@ -130,7 +130,15 @@ async function loadInstitutions() {
     const syncSelection = () => {
       const typed = input.value.trim().toLocaleLowerCase("en-KE");
       const selected = byName.get(typed);
-      select.value = selected?.code || "";
+      const nextCode = selected?.code || "";
+      if (select.value !== nextCode) {
+        institutionalEmailVerified = false;
+        const accountState = state();
+        if (accountState) accountState.institutionalEmailVerified = false;
+        const otpField = document.getElementById("kyc-email-otp");
+        if (otpField) otpField.value = "";
+      }
+      select.value = nextCode;
       input.setCustomValidity(selected ? "" : "Choose a university from the recognised list.");
       if (feedback) {
         feedback.textContent = selected
@@ -286,7 +294,7 @@ async function emailSignIn() {
   if (!auth) return notify("Firebase is not configured. Add the Firebase web configuration in Render.", "error");
   const email = document.getElementById("login-email")?.value.trim();
   const password = document.getElementById("login-password")?.value || "";
-  if (!email || password.length < 6) return notify("Enter your email and password (at least 6 characters).");
+  if (!email || password.length < 6) return notify("Enter your email and password (at least 6 characters).", "error");
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
     await activateUser(result.user, true);
@@ -301,7 +309,7 @@ async function emailRegister() {
   if (!auth) return notify("Firebase is not configured. Add the Firebase web configuration in Render.", "error");
   const email = document.getElementById("login-email")?.value.trim();
   const password = document.getElementById("login-password")?.value || "";
-  if (!email || password.length < 8) return notify("Enter your email and a password of at least 8 characters.");
+  if (!email || password.length < 8) return notify("Enter your email and a password of at least 8 characters.", "error");
   try {
     const result = await createUserWithEmailAndPassword(auth, email, password);
     await activateUser(result.user, true);
@@ -318,12 +326,12 @@ window.registerEmailAccount = () => withButtonLoading(document.getElementById("b
 window.syncComradeGate = function () {
   updateDashboardGate();
   if (auth?.currentUser && state()?.comradeAuthenticated) {
-    loadStudentOverview().catch((error) => notify(error.message));
+    loadStudentOverview().catch((error) => notify(error.message, "error"));
   }
 };
 
 window.verifyOtpLogin = function () {
-  notify("The demonstration OTP has been removed. Sign in using Google or your Firebase email/password account.");
+  notify("Use Google or your Firebase email and password to sign in.", "info");
 };
 
 window.resetOtpStep = function () {
@@ -341,7 +349,7 @@ window.requestInstitutionalOtp = async function () {
       method: "POST",
       body: JSON.stringify({ institutionalEmail: email, institutionCode: code })
     });
-    notify("Verification code sent to " + result.email + ".");
+    notify("Verification code sent to " + result.email + ".", "success");
     const s = state();
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
   } catch (error) {
@@ -373,16 +381,20 @@ window.completeKycRegistration = async function () {
   if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.", "error");
   if (!institutionalEmailVerified && !state()?.institutionalEmailVerified) return notify("Verify your institutional email first.", "error");
   if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.", "error");
-  if (!document.getElementById("kyc-adult")?.checked) return notify("Confirm that you are 18 years of age or older to continue.");
+  if (!document.getElementById("kyc-adult")?.checked) return notify("Confirm that you are 18 years of age or older to continue.", "error");
   const registrationNumber = document.getElementById("kyc-student-id")?.value.trim();
   const file = document.getElementById("kyc-document")?.files?.[0];
   const phone = document.getElementById("kyc-phone")?.value.trim();
-  if (!registrationNumber || !file || !phone) return notify("Provide your registration number, M-Pesa number and one student proof image.", "error");
+  const institution = institutionCode();
+  const declaredName = document.getElementById("kyc-declared-name")?.value.trim() || currentProfile?.user?.displayName || auth.currentUser.displayName || "";
+  if (!institution) return notify("Choose a recognised university from the list.", "error");
+  if (!registrationNumber || !declaredName || !file || !phone) return notify("Provide your full name, registration number, M-Pesa number and one student proof image.", "error");
+  if (!/^image\\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return notify("Upload a JPG, PNG or WebP student document no larger than 5 MB.", "error");
 
   const body = new FormData();
-  body.set("institution_code", institutionCode());
+  body.set("institution_code", institution);
   body.set("registration_number", registrationNumber);
-  body.set("declared_name", document.getElementById("kyc-declared-name")?.value.trim() || currentProfile?.user?.displayName || auth.currentUser.displayName || "");
+  body.set("declared_name", declaredName);
   body.set("document_type", "student_id");
   body.set("consent_accepted", "true");
   body.set("consent_version", "meza-privacy-v1");
