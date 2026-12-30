@@ -8,6 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const admin = fs.readFileSync(path.join(root, "public", "admin.html"), "utf8");
 const adminScript = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-admin.js"), "utf8");
+const institutionScript = fs.readFileSync(path.join(root, "public", "assets", "js", "institution-register.js"), "utf8");
 
 test("homepage inline JavaScript parses", () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
@@ -54,4 +55,15 @@ test("admin dashboard exposes operational modules and loads its script", () => {
 test("browser integration validates a six-digit institutional OTP", () => {
   const browserSource = fs.readFileSync(path.join(root,"public","assets","js","meza-backend.js"),"utf8");
   assert.ok(browserSource.includes("!/^\\d{6}$/.test"), "The frontend must validate exactly six digits.");
+});
+
+
+test("institution register loads independently of Firebase and exposes retry on API failure", () => {
+  assert.match(html, /institution-register\.js/);
+  assert.match(institutionScript, /fetch\("\/api\/institutions"/);
+  assert.match(institutionScript, /Retry loading institutions/);
+  assert.match(institutionScript, /does not yet have the institution-register API/);
+  assert.doesNotMatch(institutionScript, /firebase|meza-backend\.js/i);
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.doesNotMatch(backendSource, /\nloadInstitutionRegister\(\);/);
 });
