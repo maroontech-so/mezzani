@@ -165,6 +165,9 @@ export function evaluateOcr(text, declaredName, institution, registrationNumber)
 }
 
 export async function submitStudentVerification(user, input, file, requestMeta = {}) {
+  if (process.env.KYC_STORAGE_DURABLE !== "true" || !process.env.KYC_STORAGE_DIR) {
+    throw Object.assign(new Error("Student document storage is not durably configured. Meza is not accepting ID uploads until persistent encrypted storage is available."), { status: 503, code: "KYC_STORAGE_NOT_DURABLE" });
+  }
   if (!file?.buffer) throw Object.assign(new Error("Upload a student ID photo or a cropped student portal header."), { status: 400 });
   if (file.size > 5 * 1024 * 1024) throw Object.assign(new Error("The document must not exceed 5 MB."), { status: 400 });
   if (!isSupportedImage(file.buffer)) throw Object.assign(new Error("Only genuine JPEG, PNG or WebP images are accepted."), { status: 400 });
