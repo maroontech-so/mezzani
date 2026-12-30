@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Meza is a Kenyan student meal-support network being designed around privacy, fair allocation and financial accountability." />
+  <meta name="description" content="Meza connects contributors with verified university students through transparent meal-support funds, accountable allocations and confirmed M-Pesa payments." />
   <meta name="theme-color" content="#fbfbf9" />
   <title>Meza — Student meal support, with dignity</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preload" as="image" href="/assets/images/students.webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
@@ -650,11 +651,71 @@
     }
   </style>
 
+  <style>
+    .landing-hero { position:relative; isolation:isolate; display:flex; align-items:center; width:100%; max-width:none; min-height:clamp(560px,72vh,790px); margin:0; padding:clamp(62px,8vw,118px) max(28px,calc((100vw - 1192px)/2)); gap:0; color:#fff; overflow:hidden; background-image:linear-gradient(90deg,rgba(10,19,31,.90) 0%,rgba(14,31,49,.76) 48%,rgba(14,31,49,.26) 100%),linear-gradient(0deg,rgba(8,16,25,.4),transparent 58%),url('/assets/images/students.webp'); background-position:center,center,center 42%; background-size:cover; background-repeat:no-repeat; }
+    .landing-hero:after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(180deg,rgba(0,0,0,.06),transparent 35%,rgba(0,0,0,.16)); }
+    .landing-hero-copy { position:relative; z-index:1; max-width:760px; padding:0; }
+    .landing-hero .landing-kicker { color:rgba(255,255,255,.82)!important; }
+    .landing-hero .landing-kicker:before { background:rgba(255,255,255,.7)!important; }
+    .landing-hero h1 { max-width:760px; color:#fff!important; font-size:clamp(48px,6.4vw,86px); line-height:.98; letter-spacing:-2.6px; margin:24px 0; }
+    .landing-hero h1 em { color:#dbeafe!important; }
+    .landing-hero-copy>p { max-width:620px; color:rgba(255,255,255,.86)!important; font-size:clamp(15px,1.3vw,18px); }
+    .landing-hero .landing-button { min-height:52px; background:#fff!important; border-color:#fff!important; color:#182c41!important; border-radius:5px!important; }
+    .landing-hero .landing-button.secondary { background:rgba(255,255,255,.08)!important; border-color:rgba(255,255,255,.5)!important; color:#fff!important; backdrop-filter:blur(12px); }
+    .landing-hero-meta { color:rgba(255,255,255,.75)!important; border-top-color:rgba(255,255,255,.22)!important; }
+    .landing-hero-meta b { color:#fff!important; }
+    .meal-illustration { display:none!important; }
+    .story-photo { margin:0; overflow:hidden; background:#edf0f3; }
+    .story-photo img,.landing-section img,.process-photo img,.campus-story img { display:block; width:100%; height:auto; max-width:100%; object-fit:cover; object-position:center; }
+    .story-photo img { aspect-ratio:4/3; }
+    #view-patron .rail-btn { width:100%; max-width:230px; }
+    #panel-mpesa .btn-mpesa { min-height:54px; }
+    .meza-toast { display:flex; align-items:center; gap:12px; width:min(420px,calc(100vw - 32px)); padding:14px 15px; border:1px solid rgba(20,35,50,.12); border-radius:9px; background:#fff; box-shadow:0 18px 55px rgba(12,24,38,.18); color:#243142; border-left:4px solid var(--toast-color,#1d4ed8); }
+    .meza-toast.hidden { display:none!important; }
+    .meza-toast-icon { flex:none; width:25px; height:25px; display:grid; place-items:center; border-radius:50%; color:var(--toast-color,#1d4ed8); background:var(--toast-background,#dbeafe); font-weight:900; }
+    .meza-toast-copy { min-width:0; flex:1; display:grid; gap:2px; font-size:12px; line-height:1.4; }
+    .meza-toast-copy strong { color:var(--toast-color,#1d4ed8); font-size:10px; text-transform:uppercase; letter-spacing:.06em; }
+    .meza-toast-copy span { color:#364354; font-weight:600; overflow-wrap:anywhere; }
+    .meza-toast-close { border:0; background:transparent; color:#687687; font-size:22px; line-height:1; padding:0 3px; cursor:pointer; }
+    .donation-success { position:fixed; inset:0; z-index:110; overflow-y:auto; display:flex; align-items:center; justify-content:center; padding:28px 18px; background:radial-gradient(ellipse at top right,#244a69 0%,transparent 50%),linear-gradient(145deg,#102638,#172d43 58%,#1b3d53); color:#fff; }
+    .donation-success.hidden { display:none!important; }
+    .donation-success-inner { width:min(100%,590px); margin:auto; text-align:center; }
+    .donation-success-mark { width:66px; height:66px; margin:0 auto 18px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.45); border-radius:50%; color:#fff; font-size:32px; font-weight:500; box-shadow:0 0 0 9px rgba(255,255,255,.07); }
+    .donation-success-kicker { color:#b7d4e9; font-size:10px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+    .donation-success h1 { margin:12px 0; font-family:'Newsreader',Georgia,serif; font-size:clamp(38px,7vw,58px); line-height:1.02; font-weight:400; letter-spacing:-1.4px; }
+    .donation-success-copy { max-width:480px; margin:0 auto 22px; color:rgba(255,255,255,.78); font-size:14px; line-height:1.7; }
+    .donation-receipt { margin:0 auto; padding:23px 24px 20px; max-width:490px; border-radius:9px; background:#fff; color:#17212d; text-align:left; box-shadow:0 24px 70px rgba(0,0,0,.2); }
+    .receipt-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#324e68; font-size:10px; letter-spacing:.12em; }
+    .receipt-heading span { font-size:18px; font-weight:900; letter-spacing:-.06em; }
+    .receipt-amount { margin-top:22px; color:#182c41; font-size:38px; font-weight:800; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+    .receipt-confirmed { margin-top:1px; color:#187847; font-size:11px; font-weight:700; }
+    .receipt-rule { margin:20px 0 13px; border-top:1px dashed #c9d0d7; }
+    .receipt-row { display:flex; justify-content:space-between; gap:15px; padding:8px 0; border-bottom:1px solid #edf0f2; font-size:11px; }
+    .receipt-row span { color:#6d7986; }
+    .receipt-row strong { max-width:62%; text-align:right; overflow-wrap:anywhere; color:#253548; font-size:11px; }
+    .receipt-footer { margin-top:16px; color:#778390; font-size:10px; line-height:1.6; }
+    .donation-success-actions { display:flex; gap:10px; justify-content:center; margin-top:18px; }
+    .donation-success-actions button { min-height:46px; padding:0 18px; border-radius:5px; font-size:12px; font-weight:800; }
+    .donation-print-button { border:1px solid rgba(255,255,255,.6); background:#fff; color:#172d43; }
+    .donation-home-button { border:1px solid rgba(255,255,255,.5); color:#fff; background:rgba(255,255,255,.08); }
+    .donation-success-note { margin-top:14px; color:rgba(255,255,255,.55); font-size:10px; }
+    #donation-submit:disabled { opacity:.68; cursor:wait; }
+    .button-spinner { display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:mezaSpin .7s linear infinite; }
+    @keyframes mezaSpin { to { transform:rotate(360deg); } }
+    #platform-status[data-state="ready"] .preview-dot { background:#16864b; }
+    #platform-status[data-state="warning"] .preview-dot { background:#b7791f; }
+    #platform-status[data-state="error"] .preview-dot { background:#b42318; }
+    #institution-domain-note[data-state="unavailable"] { color:#a16207; }
+    #institution-domain-note[data-state="ready"] { color:#187847; }
+    @media(max-width:720px) { .landing-hero { min-height:650px; padding:72px 22px 58px; background-position:center,center,58% center; } .landing-hero h1 { font-size:clamp(45px,12vw,64px); letter-spacing:-1.6px; } .landing-hero-meta { display:grid; grid-template-columns:1fr; gap:8px; } .donation-success { align-items:flex-start; padding-top:45px; } .donation-receipt { padding:18px 17px; } }
+    @media print { body * { visibility:hidden!important; } #donation-success,#donation-success * { visibility:visible!important; } #donation-success { position:absolute!important; inset:0!important; display:block!important; overflow:visible!important; padding:0!important; background:#fff!important; color:#17212d!important; } .donation-success-inner { width:100%!important; max-width:none!important; } .donation-success-mark,.donation-success-kicker,.donation-success h1,.donation-success-copy,.donation-success-actions,.donation-success-note { display:none!important; } .donation-receipt { max-width:none!important; width:100%!important; box-shadow:none!important; border:1px solid #d1d5db!important; } }
+  </style>
+
 </head>
 <body>
 
-  <div class="preview-notice">
-    <div class="preview-notice-inner"><span class="preview-dot" aria-hidden="true"></span><strong>Platform preview</strong><span>— contributions and student payouts are not yet live.</span></div>
+  <div class="preview-notice" id="platform-status" role="status" aria-live="polite">
+    <div class="preview-notice-inner"><span class="preview-dot" aria-hidden="true"></span><strong>Meza service status</strong><span id="platform-status-text">Checking payment, account and student-support availability…</span></div>
   </div>
   <header class="site-header">
     <div class="site-header-inner">
@@ -691,7 +752,7 @@
         <div class="landing-hero-copy">
           <div class="landing-kicker">A Kenyan student meal-support network</div>
           <h1>Study should not have to <em>compete with hunger.</em></h1>
-          <p>Meza is being built to make meal support easier to give, fairer to distribute and more private to receive. It connects people who can contribute with university and college students who need a little help getting through the day.</p>
+          <p>Meza connects people who want to help with university and college students who need practical meal support. Contributions are recorded after provider confirmation, and student support is allocated through a controlled, auditable process.</p>
           <div class="landing-hero-actions">
             <button onclick="switchView('patron')" class="landing-button">Explore the giving flow <span aria-hidden="true">↗</span></button>
             <button onclick="switchView('comrade')" class="landing-button secondary">Student access</button>
@@ -729,7 +790,7 @@
           </div>
           <aside class="story-aside">
             <figure class="story-photo">
-              <img src="./food.jpeg" alt="A shared table with familiar, affordable Kenyan meals." width="512" height="384" loading="lazy" decoding="async" />
+              <img src="/assets/images/food.webp" alt="A shared table with familiar, affordable Kenyan meals." width="512" height="384" loading="lazy" decoding="async" />
               <figcaption>Everyday food, shared spaces and the ordinary rhythm of campus life.</figcaption>
             </figure>
             <strong>Help should be accessible without becoming a spectacle.</strong>
@@ -770,7 +831,7 @@
           </div>
           <div class="process-food-feature">
             <figure>
-              <img src="./food-clean.jpeg" alt="A selection of prepared meals including chapati, beans, greens, eggs and sandwiches." width="512" height="384" loading="lazy" decoding="async" />
+              <img src="/assets/images/food-clean.webp" alt="A selection of prepared meals including chapati, beans, greens, eggs and sandwiches." width="512" height="384" loading="lazy" decoding="async" />
               <figcaption>Meals are practical support: familiar food, available near where students study.</figcaption>
             </figure>
             <div class="process-food-copy">
@@ -830,7 +891,7 @@
               <h2 id="transparency-heading">Trust should be visible in the records.</h2>
               <p>A donor should be able to understand what happened to the money without learning who received it. Meza's public reporting will use reconciled financial records and aggregate figures only.</p>
             </div>
-            <div class="preview-disclosure"><strong>Current status:</strong> This is a product preview. Live donations, allocations and student payouts are not connected yet. No impact totals are presented as verified platform results.</div>
+            <div class="preview-disclosure"><strong>How to read the figures:</strong> Public totals are sourced from confirmed payment callbacks and recorded ledger entries. Pending, failed or reversed transactions are not counted as successful contributions or payouts.</div>
           </div>
           <div>
             <div class="flex items-center justify-between pb-4 border-b border-[#dfe3e5]">
@@ -871,7 +932,7 @@
             </div>
             <button onclick="switchView('patron')" class="landing-button">View contribution flow <span aria-hidden="true">↗</span></button>
           </div>
-          <p class="text-[10px] text-[#8a929a] mt-2">The giving interface is currently a demonstration and does not process real payments.</p>
+          <p class="text-[10px] text-[#8a929a] mt-2">Payment availability is checked against the live service configuration. A contribution is successful only after the payment provider confirms it.</p>
         </div>
       </section>
 
@@ -891,7 +952,7 @@
               <button onclick="switchView('login')">Login</button>
             </div>
           </div>
-          <div class="footer-bottom"><span>© <span id="footer-year">2026</span> Meza. Student meal support network.</span><span>Platform preview · Contributions and payouts are not yet active.</span></div>
+          <div class="footer-bottom"><span>© <span id="footer-year">2026</span> Meza. Student meal support network.</span><span>Private student records · Reconciled financial reporting · Confirmed payment callbacks</span></div>
         </div>
       </footer>
     </section>
@@ -911,7 +972,7 @@
             <figcaption>Student life is about learning, participation and belonging — not having to explain private hardship in public.</figcaption>
           </figure>
           <figure>
-            <img src="./food.jpeg" alt="A shared, freshly prepared meal" loading="lazy">
+            <img src="/assets/images/food.webp" alt="A shared, freshly prepared meal" loading="lazy">
             <figcaption>Meal support is intended to address a practical, immediate part of campus life.</figcaption>
           </figure>
         </div>
@@ -950,7 +1011,7 @@
           </div>
         </section>
 
-        <div class="info-status-note"><strong>Current status:</strong> Meza's public website is a prototype. Student verification, live contributions, allocation and payouts are still being developed and are not currently operating through this page.</div>
+        <div class="info-status-note" id="service-readiness-note"><strong>Service status:</strong> Account verification, M-Pesa collections and student payouts depend on their respective live provider configuration. The website checks service readiness and does not represent an unavailable feature as active.</div>
         <button type="button" onclick="switchView('faq')" class="page-back-link">Read frequently asked questions <span aria-hidden="true">→</span></button>
       </div>
     </section>
@@ -1000,13 +1061,13 @@
     <section id="view-faq" class="view" aria-labelledby="faq-page-title">
       <div class="info-page">
         <div class="info-page-kicker">Frequently asked questions</div>
-        <h1 class="info-page-title" id="faq-page-title">Clear answers about how Meza is being built.</h1>
-        <p class="info-page-lead">These answers explain the intended service and the current prototype status. Where a feature is still being developed, that is stated directly.</p>
+        <h1 class="info-page-title" id="faq-page-title">Clear answers about Meza.</h1>
+        <p class="info-page-lead">How contributions, student verification, fund allocation and M-Pesa payouts are handled.</p>
 
         <div class="faq-layout">
           <aside class="faq-aside">
-            <strong class="block text-[#20252b] text-sm mb-2">A note on the preview</strong>
-            Meza's public website is not yet connected to live payment processing or student-support operations. A screen shown in the prototype should not be mistaken for an active service.
+            <strong class="block text-[#20252b] text-sm mb-2">A note on service availability</strong>
+            Payment collection, email verification and student payouts require live provider credentials and successful operational checks. If a capability is unavailable, the website will explain that rather than accepting a request it cannot process.
             <button type="button" onclick="switchView('contact')" class="page-back-link">Contact Meza <span aria-hidden="true">→</span></button>
           </aside>
 
@@ -1017,7 +1078,7 @@
             </details>
             <details class="faq-item">
               <summary>Can I make a real donation through this website now?</summary>
-              <p>No. The contribution interface is currently a demonstration. M-Pesa, card and other payment providers are not connected, and no real donation or payout is made through this preview.</p>
+              <p>Meza uses M-Pesa STK Push through Paylix. A donation is recorded as successful only after a valid, signature-verified provider callback confirms the transaction amount and currency. If M-Pesa collection is not configured, checkout is disabled.</p>
             </details>
             <details class="faq-item">
               <summary>Who will be eligible for student support?</summary>
@@ -1037,7 +1098,7 @@
             </details>
             <details class="faq-item">
               <summary>Will students receive a wallet or a direct M-Pesa payout?</summary>
-              <p>The prototype explores a student-support balance and future payout workflow. Neither a live wallet nor real M-Pesa payouts are currently connected. The final process and any applicable limits will be explained before activation.</p>
+              <p>Approved students can view their wallet activity and submit payout requests where Paylix payout configuration and funds are available. A payout remains pending until Paylix confirms delivery. Failed or reversed transfers are recorded and reconciled rather than shown as successful.</p>
             </details>
             <details class="faq-item">
               <summary>What happens if a student's verification cannot be confirmed automatically?</summary>
@@ -1045,11 +1106,11 @@
             </details>
             <details class="faq-item">
               <summary>How will I know how money was used?</summary>
-              <p>Once live operations begin, Meza intends to publish reconciled aggregate reports covering confirmed contributions, provider fees, allocations, successful payouts, pending or reversed transfers and unallocated balances. No prototype figures should be treated as live impact data.</p>
+              <p>Public totals are calculated from confirmed transactions and ledger journals. Administrator finance views include provider fees, wallet funding, allocations, successful payouts, pending transfers, reversals and unresolved reconciliation incidents.</p>
             </details>
             <details class="faq-item">
               <summary>How can I contact Meza?</summary>
-              <p>Official operational contact channels are being prepared and will be published before launch. For feedback about this website prototype, use the public project issue tracker, but never submit sensitive personal or student verification information there.</p>
+              <p>Use the contact and feedback form on this website for general questions or website feedback. Never include passwords, M-Pesa PINs, one-time codes or identity documents in a message.</p>
             </details>
           </div>
         </div>
@@ -1067,7 +1128,7 @@
             <span class="text-xs font-extrabold uppercase tracking-wider text-[#4F46E5]">Quick Anonymous Donation</span>
             <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#111827] mt-1">Fund a Comrade's Lunch</h2>
             <p class="text-sm text-[#6B7280] mt-1">No account needed. Choose an amount and review the proposed allocation.</p>
-            <div class="preview-disclosure mt-4"><strong>Live payment method: M-Pesa.</strong> A Safaricom STK prompt is sent through Paylix. Card and PayPal are not enabled. A donation is confirmed only after the provider callback verifies payment.</div>
+            <div class="preview-disclosure mt-4" id="donation-payment-status" role="status" aria-live="polite"><strong>M-Pesa STK Push.</strong> Payment readiness is checked before checkout. Your contribution enters the meal-support fund only after Paylix confirms the transaction.</div>
           </div>
           <button onclick="switchView('landing')" class="self-start sm:self-auto text-xs font-bold text-[#6B7280] hover:text-[#111827]">← Back to Overview</button>
         </div>
@@ -1112,7 +1173,7 @@
           <div class="lg:col-span-7 meza-card p-6 sm:p-8 space-y-6">
             <div>
               <label class="block text-xs font-bold text-[#6B7280] mb-3">3. Select Payment Method</label>
-              <div class="grid grid-cols-3 gap-3">
+              <div class="grid grid-cols-1 max-w-xs gap-3">
                 <button data-rail="mpesa" onclick="setRail('mpesa')" class="rail-btn p-3.5 rounded-2xl border-2 border-[#43B02A] bg-[#43B02A]/10 flex flex-col items-center justify-center gap-1 transition">
                   <svg viewBox="0 0 110 28" class="h-6" aria-label="M-Pesa Logo">
                     <text x="2" y="21" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="20" fill="#43B02A">M</text>
@@ -1121,21 +1182,8 @@
                   </svg>
                   <span class="text-[10px] font-bold text-[#2D8A1A]">STK Push</span>
                 </button>
-                <button data-rail="card" onclick="setRail('card')" disabled aria-disabled="true" title="Card processing is not configured" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
-                  <div class="flex items-center gap-1">
-                    <span class="w-5 h-5 rounded-full bg-[#EB001B] opacity-90"></span>
-                    <span class="w-5 h-5 rounded-full bg-[#F79E1B] -ml-2.5 opacity-90"></span>
-                    <span class="text-xs font-extrabold text-[#111827] ml-1">Card</span>
-                  </div>
-                  <span class="text-[10px] font-bold text-[#6B7280]">Visa / Mastercard</span>
-                </button>
-                <button data-rail="paypal" onclick="setRail('paypal')" disabled aria-disabled="true" title="PayPal processing is not configured" class="rail-btn p-3.5 rounded-2xl border-2 border-transparent bg-[#F3F4F6] flex flex-col items-center justify-center gap-1 transition">
-                  <svg viewBox="0 0 96 26" class="h-5" aria-label="PayPal Logo">
-                    <text x="2" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#003087">Pay</text>
-                    <text x="38" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#0079C1">Pal</text>
-                  </svg>
-                  <span class="text-[10px] font-bold text-[#6B7280]">Global Express</span>
-                </button>
+                
+                
               </div>
             </div>
 
@@ -1154,94 +1202,9 @@
               </button>
             </div>
 
-            <!-- Card 3D Simulator Panel -->
-            <div id="panel-card" class="hidden space-y-5">
-              <div class="card-scene">
-                <div id="card-3d" class="card-3d">
-                  <div class="card-face card-front">
-                    <div class="flex items-center justify-between">
-                      <div class="w-11 h-8 rounded-lg bg-gradient-to-br from-amber-200 to-yellow-400 border border-white/40 shadow-inner"></div>
-                      <div class="flex items-center">
-                        <span class="w-7 h-7 rounded-full bg-[#EB001B]/90"></span>
-                        <span class="w-7 h-7 rounded-full bg-[#F79E1B]/90 -ml-3"></span>
-                      </div>
-                    </div>
-                    <div id="card-preview-num" class="font-mono text-xl sm:text-2xl tracking-widest font-bold tabular">
-                      4532 •••• •••• 8910
-                    </div>
-                    <div class="flex items-end justify-between text-xs">
-                      <div>
-                        <div class="text-[9px] uppercase tracking-wider text-white/60">Cardholder</div>
-                        <div id="card-preview-name" class="font-bold tracking-wide uppercase">ANONYMOUS DONOR</div>
-                      </div>
-                      <div class="text-right">
-                        <div class="text-[9px] uppercase tracking-wider text-white/60">Expires</div>
-                        <div id="card-preview-exp" class="font-mono font-bold">09/29</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card-face card-back">
-                    <div class="h-11 bg-black/80 w-full mt-6"></div>
-                    <div class="px-6 mt-5">
-                      <div class="text-[10px] uppercase tracking-wider text-white/60 mb-1 text-right">CVV</div>
-                      <div id="card-preview-cvv" class="bg-white text-[#111827] rounded-lg px-3 py-2 font-mono font-extrabold text-right tracking-widest">
-                        •••
-                      </div>
-                    </div>
-                    <div class="px-6 mt-auto pb-5 text-[10px] text-white/50">
-                      Encrypted checkout. Your card details are never stored.
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">Card Number</label>
-                  <input id="card-input-num" type="text" maxlength="19" placeholder="4532 8821 0045 8910" oninput="formatCardNumber(this)" onfocus="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">Name on Card (Optional)</label>
-                  <input id="card-input-name" type="text" placeholder="ANONYMOUS DONOR" oninput="updateCardPreview()" onfocus="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent text-sm font-bold uppercase focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">Expiry (MM/YY)</label>
-                  <input id="card-input-exp" type="text" maxlength="5" placeholder="09/29" oninput="formatCardExp(this)" onfocus="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-[#6B7280] mb-1">CVV (Flips card)</label>
-                  <input id="card-input-cvv" type="password" maxlength="4" placeholder="123" oninput="updateCardPreview()" onfocus="flipCard(true)" onblur="flipCard(false)"
-                    class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] border-2 border-transparent font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-[#4F46E5]" />
-                </div>
-              </div>
-
-              <button onclick="executeDonation('card')" class="w-full py-4 btn-gradient text-sm">
-                Donate Securely with Card
-              </button>
-            </div>
-
-            <!-- PayPal Panel -->
-            <div id="panel-paypal" class="hidden meza-subcard p-7 border-[#0079C1]/30 bg-[#0079C1]/[0.05] text-center space-y-4">
-              <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white shadow-sm">
-                <svg viewBox="0 0 96 26" class="h-5" aria-label="PayPal">
-                  <text x="2" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#003087">Pay</text>
-                  <text x="38" y="20" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#0079C1">Pal</text>
-                </svg>
-              </div>
-              <div>
-                <div class="text-sm font-bold text-[#111827]">Global & Diaspora Giving</div>
-                <p class="text-xs text-[#6B7280] mt-1 max-w-sm mx-auto">Give from anywhere in the world—converted automatically into KES 100 student meals.</p>
-              </div>
-              <button onclick="executeDonation('paypal')" class="w-full py-4 btn-paypal text-sm">
-                Continue with PayPal
-              </button>
-            </div>
-
-            <div class="meza-subcard p-4 text-xs text-[#6B7280]" id="last-allocation-log">
+            <div class="meza-subcard p-4 text-xs text-[#6B7280] space-y-3" id="last-allocation-log" role="status" aria-live="polite">
               Your contribution is recorded only after M-Pesa confirms it. Student allocations are managed separately using Meza's verified funding and allocation process.
+              <button type="button" id="check-donation-status" class="hidden text-xs font-bold text-[#2e568f] underline underline-offset-4" onclick="checkLastDonationStatus()">Check existing payment</button>
             </div>
           </div>
         </div>
@@ -1351,13 +1314,13 @@
               <div id="signup-step-1" class="space-y-3.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-[#6B7280] mb-1">University / Campus</label>
-                    <select id="kyc-campus" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
-                      <option value="UON-MAIN">University of Nairobi (Main Campus)</option>                      <option value="KU-MAIN">Kenyatta University (Main)</option>
-                      <option value="MKU-PKL">Mount Kenya University (Parklands)</option>
-                      <option value="TUK-CBD">Technical University of Kenya</option>
-                      <option value="JKUAT-MAIN">JKUAT (Juja Main)</option>
+                    <label class="block text-xs font-bold text-[#6B7280] mb-1">University / College</label>
+                    <input id="kyc-institution-search" type="search" autocomplete="off" class="w-full mb-2 px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Search the official institution register" aria-label="Search institutions" />
+                    <select id="kyc-campus" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
+                      <option value="">Loading CUE institution register…</option>
                     </select>
+                    <p id="institution-domain-note" class="mt-2 text-[11px] leading-relaxed text-[#6B7280]" aria-live="polite">Institutional email eligibility will be checked against verified institution domains.</p>
+                    <p class="mt-1 text-[10px] text-[#7b8490]">Register source: Commission for University Education, 5 November 2026. Institutions keep their official recognition category.</p>
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">Name as shown on your student record</label>
@@ -1365,7 +1328,7 @@
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">University Email</label>
-                    <input id="kyc-email" type="email" autocomplete="email" placeholder="student@students.uonbi.ac.ke" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                    <input id="kyc-email" type="email" autocomplete="email" placeholder="Your official student email address" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-[#6B7280] mb-1">M-Pesa Phone Number</label>
@@ -1464,11 +1427,11 @@
             </div>
             <div class="student-balance-copy">
               <span class="student-balance-label">Current Balance</span>
-              <strong id="comrade-balance">KES 100.00</strong>
+              <strong id="comrade-balance">KES 0.00</strong>
               <div class="student-balance-identity">
-                <span id="comrade-handle-display">c-8f42</span>
+                <span id="comrade-handle-display">student</span>
                 <span class="student-identity-divider" aria-hidden="true"></span>
-                <span id="comrade-campus-badge">Verified · MKU-PKL</span>
+                <span id="comrade-campus-badge">Verification pending</span>
               </div>
             </div>
             <div class="student-balance-action">
@@ -1555,7 +1518,7 @@
                   <strong>HELB delayed or unfunded</strong>
                   <span>Indicates a possible interruption in upkeep.</span>
                 </div>
-                <label class="switch"><input id="flag-helb" type="checkbox" checked onchange="recomputeComradeUI()" /><span class="slider"></span></label>
+                <label class="switch"><input id="flag-helb" type="checkbox" onchange="recomputeComradeUI()" /><span class="slider"></span></label>
               </div>
               <div class="student-setting-row">
                 <div>
@@ -1570,10 +1533,10 @@
             <section class="student-panel student-priority-panel" aria-labelledby="student-priority-heading">
               <div class="student-panel-heading student-priority-heading">
                 <div>
-                  <h3 id="student-priority-heading">Fair priority score</h3>
-                  <p>How the proposed model assesses support priority.</p>
+                  <h3 id="student-priority-heading">Support priority</h3>
+                  <p>Calculated from the information saved in your student account.</p>
                 </div>
-                <div id="comrade-priority-total" class="student-priority-total">76.5</div>
+                <div id="comrade-priority-total" class="student-priority-total">—</div>
               </div>
               <div class="student-priority-metrics">
                 <div class="student-priority-metric">
@@ -1606,7 +1569,7 @@
   <!-- Mobile dashboard navigation is handled by the primary top navigation. -->
 
   <!-- Processing Modal (Clean, No Green Pulse) -->
-  <div id="proc-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  <div id="proc-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="proc-title" aria-live="polite">
     <div class="meza-card w-full max-w-sm p-8 text-center shadow-2xl space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 flex items-center justify-center">
         <svg class="w-7 h-7 text-[#4F46E5] animate-spin" viewBox="0 0 24 24" fill="none">
@@ -1614,15 +1577,41 @@
           <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
         </svg>
       </div>
-      <h3 id="proc-title" class="text-lg font-extrabold text-[#111827]">Sending M-Pesa prompt...</h3>
-      <p id="proc-desc" class="text-xs text-[#6B7280]">Check your phone and enter your PIN to confirm.</p>
+      <h3 id="proc-title" class="text-lg font-extrabold text-[#111827]">Preparing secure checkout…</h3>
+      <p id="proc-desc" class="text-xs text-[#6B7280]">Your request is being sent securely. Do not close this page while the request is being submitted.</p>
+      <p id="proc-reference" class="text-[10px] font-mono text-[#6B7280] break-all"></p>
     </div>
   </div>
 
+  <div id="donation-success" class="donation-success hidden" role="dialog" aria-modal="true" aria-labelledby="donation-success-title">
+    <div class="donation-success-inner">
+      <div class="donation-success-mark" aria-hidden="true">✓</div>
+      <p class="donation-success-kicker">A confirmed contribution</p>
+      <h1 id="donation-success-title">Thank you for showing up.</h1>
+      <p class="donation-success-copy" id="donation-thanks-copy">Your contribution has been confirmed and recorded in the Meza meal-support fund.</p>
+      <section class="donation-receipt" id="donation-receipt" aria-label="Donation receipt">
+        <div class="receipt-heading"><span>MEZA</span><strong>PAYMENT RECEIPT</strong></div>
+        <div class="receipt-amount" id="receipt-amount">KES 0</div>
+        <div class="receipt-confirmed">M-Pesa payment confirmed</div>
+        <div class="receipt-rule"></div>
+        <div class="receipt-row"><span>Meza reference</span><strong id="receipt-reference">—</strong></div>
+        <div class="receipt-row"><span>M-Pesa receipt</span><strong id="receipt-mpesa">Pending</strong></div>
+        <div class="receipt-row"><span>Provider transaction</span><strong id="receipt-transaction">—</strong></div>
+        <div class="receipt-row"><span>Date confirmed</span><strong id="receipt-date">—</strong></div>
+        <div class="receipt-footer">Keep this receipt for your records. Student allocations are administered separately.</div>
+      </section>
+      <div class="donation-success-actions">
+        <button type="button" class="donation-print-button" onclick="printDonationReceipt()">Print receipt</button>
+        <button type="button" class="donation-home-button" onclick="dismissDonationSuccess()">Return to Meza</button>
+      </div>
+      <p class="donation-success-note">Your contribution is now part of the reconciled meal-support fund.</p>
+    </div>
+  </div>
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-24 md:bottom-6 right-5 z-50 hidden meza-card px-4 py-3 text-xs font-bold text-[#111827] flex items-center gap-2.5 shadow-xl">
-    <span class="w-2 h-2 rounded-full bg-[#4F46E5]"></span>
-    <span id="toast-msg">Done</span>
+  <div id="toast" class="meza-toast fixed bottom-24 md:bottom-6 right-5 z-[120] hidden" role="status" aria-live="polite">
+    <span id="toast-icon" class="meza-toast-icon" aria-hidden="true">i</span>
+    <span class="meza-toast-copy"><strong id="toast-label">Notice</strong><span id="toast-msg">Ready.</span></span>
+    <button type="button" class="meza-toast-close" aria-label="Dismiss notification" onclick="document.getElementById('toast').classList.add('hidden')">×</button>
   </div>
 
   <script>
@@ -2284,13 +2273,30 @@
       `;
     }
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      t.classList.remove('hidden');
+    function showToast(msg, type = "info") {
+      const toast = document.getElementById("toast");
+      const message = document.getElementById("toast-msg");
+      if (!toast || !message) return;
+      const palette = {
+        success: ["#15803d", "#dcfce7", "Success"],
+        error: ["#b91c1c", "#fee2e2", "Error"],
+        warning: ["#a16207", "#fef3c7", "Warning"],
+        info: ["#1d4ed8", "#dbeafe", "Notice"]
+      };
+      const [color, background, label] = palette[type] || palette.info;
+      toast.style.setProperty("--toast-color", color);
+      toast.style.setProperty("--toast-background", background);
+      toast.dataset.type = type;
+      const icon = document.getElementById("toast-icon");
+      if (icon) icon.textContent = type === "success" ? "✓" : type === "error" ? "!" : type === "warning" ? "!" : "i";
+      const liveLabel = document.getElementById("toast-label");
+      if (liveLabel) liveLabel.textContent = label;
+      message.textContent = String(msg || "Something happened.");
+      toast.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), type === "error" ? 6500 : 4200);
     }
+    window.showToast = showToast;
 
     const footerYear = document.getElementById('footer-year');
     if (footerYear) footerYear.textContent = new Date().getFullYear();
