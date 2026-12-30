@@ -3,55 +3,187 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f5f7">
-  <title>Meza Administration</title>
+  <meta name="theme-color" content="#101b2c">
+  <title>Meza | Administration</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
   <style>
-    *{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#252d38;font:14px 'DM Sans',Arial,sans-serif}
-    header{background:#fff;border-bottom:1px solid #e2e6eb;padding:17px 26px;display:flex;align-items:center;justify-content:space-between}
-    .brand{font:600 26px 'Newsreader',Georgia,serif;letter-spacing:-1px}.brand small{display:block;font:700 9px 'DM Sans',sans-serif;letter-spacing:1.1px;text-transform:uppercase;color:#788493}
-    main{max-width:1180px;margin:0 auto;padding:32px 24px 80px}.top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}
-    h1{margin:0;font:400 42px 'Newsreader',Georgia,serif}h2{font-size:17px;margin:0 0 16px}p{color:#798391;line-height:1.7}
-    button{border:1px solid #294f83;background:#294f83;color:white;padding:10px 14px;font:600 12px 'DM Sans',sans-serif;border-radius:3px;cursor:pointer}
-    button.secondary{background:white;color:#32465f;border-color:#cbd3dc}button.danger{background:#fff;color:#9a463e;border-color:#d8b3ad}
-    button:disabled{opacity:.55;cursor:not-allowed}.panel{background:#fff;border:1px solid #e4e8ed;border-radius:9px;padding:21px;margin-bottom:18px}
-    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.metric{background:#fff;border:1px solid #e4e8ed;padding:16px;border-radius:8px}.metric span{display:block;color:#8792a0;font-size:10px}.metric strong{display:block;margin-top:6px;font-size:21px;font-variant-numeric:tabular-nums}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #edf0f3}.row:first-child{border-top:0}
-    .muted{color:#8a94a1;font-size:11px}.badge{display:inline-block;padding:4px 7px;background:#edf2f8;color:#3d5b83;font-size:9px;font-weight:700}
-    .review{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px 0;border-top:1px solid #e7ebef}.review:first-of-type{border-top:0}.review img{max-width:100%;max-height:340px;object-fit:contain;background:#f4f5f6;border:1px solid #e2e6eb}.review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.review textarea{width:100%;min-height:65px;border:1px solid #d5dce3;padding:9px;font:12px 'DM Sans',sans-serif}
-    input{padding:9px;border:1px solid #d5dce3;border-radius:3px;font:12px 'DM Sans',sans-serif}.hidden{display:none!important}#status{font-size:12px;color:#718093}
-    @media(max-width:800px){.metrics{grid-template-columns:repeat(2,1fr)}.review{grid-template-columns:1fr}main{padding:22px 14px 60px}header{padding:14px}.top{align-items:flex-start;flex-direction:column}}
+    :root{--navy:#101b2c;--navy2:#17263b;--ink:#1c2736;--muted:#758196;--line:#e6eaf0;--paper:#f5f7fa;--blue:#2c5b92;--blue-soft:#edf3fa;--green:#28775a;--green-soft:#edf7f2;--red:#a74e49;--red-soft:#fbefee;--amber:#966b25;--amber-soft:#fbf5e9}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px 'DM Sans',Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .shell{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}.sidebar{background:var(--navy);color:#f5f7fa;padding:24px 16px;display:flex;flex-direction:column;gap:28px;min-height:100vh;position:sticky;top:0;height:100vh}
+    .brand{padding:4px 14px 20px;border-bottom:1px solid #ffffff18}.brand-mark{font:500 31px 'Newsreader',Georgia,serif;letter-spacing:-1.3px}.brand small{display:block;color:#a9b8ca;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+    .nav-label{padding:0 14px;color:#7f91a9;font-size:9px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:3px 0 7px}
+    .nav{display:grid;gap:4px}.nav button{border:0;border-radius:6px;background:transparent;color:#bec8d7;text-align:left;padding:11px 14px;display:flex;align-items:center;gap:12px;font-size:12px;font-weight:600;transition:.15s}.nav button:hover{background:#ffffff0d;color:#fff}.nav button.active{background:#ffffff16;color:#fff;box-shadow:inset 2px 0 #c7a665}.nav .ico{width:17px;display:inline-flex;justify-content:center;color:#94a6bc;font-size:13px}
+    .sidebar-bottom{margin-top:auto;padding:15px 14px 4px;border-top:1px solid #ffffff18;color:#8fa0b6;font-size:10px;line-height:1.7}
+    .workspace{min-width:0}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:5}
+    .crumb{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#8c97a8;font-weight:700}.topbar-right{display:flex;align-items:center;gap:14px}.health{display:inline-flex;align-items:center;gap:7px;font-size:10px;color:var(--muted)}.dot{width:7px;height:7px;border-radius:50%;background:#c58a35}.dot.ok{background:#3d966f}.dot.bad{background:#b65b57}
+    .profile{display:flex;align-items:center;gap:10px;padding-left:14px;border-left:1px solid var(--line)}.avatar{height:31px;width:31px;border-radius:50%;background:#e8eef6;color:#355b83;display:grid;place-items:center;font-size:11px;font-weight:700}
+    .btn{border:1px solid var(--line);background:#fff;color:#39475a;border-radius:5px;padding:9px 13px;font-size:11px;font-weight:700}.btn:hover{background:#f8fafc}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.primary:hover{background:#234c7c}.btn.danger{border-color:#e7c7c5;background:#fff;color:var(--red)}.btn:disabled{opacity:.5;cursor:not-allowed}
+    .content{max-width:1600px;margin:0 auto;padding:33px 34px 64px}.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:26px}.eyebrow{font-size:9px;font-weight:700;letter-spacing:1.5px;color:#8792a3;text-transform:uppercase;margin-bottom:6px}h1{font:400 38px 'Newsreader',Georgia,serif;letter-spacing:-.7px;margin:0;color:#1c293a}h2{margin:0;font-size:14px;font-weight:700;color:#263447}h3{margin:0;font-size:12px;font-weight:700}p{color:var(--muted);line-height:1.65}
+    .subheading{font-size:12px;color:#7d899a;margin:8px 0 0}.view{display:none}.view.active{display:block}
+    .grid{display:grid;gap:15px}.kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:17px}.kpi{background:#fff;border:1px solid var(--line);padding:17px 17px 16px;border-radius:7px;min-width:0}.kpi-label{color:#7d8998;font-size:10px;font-weight:600}.kpi-value{font-size:23px;font-weight:700;letter-spacing:-.6px;margin-top:9px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi-foot{color:#9aa4b0;font-size:9px;margin-top:6px}
+    .cols{grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr);align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:7px;padding:20px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}.panel-note{font-size:10px;color:#9aa4b0}
+    .chart{height:220px;display:flex;align-items:stretch;gap:10px;border-bottom:1px solid var(--line);padding:18px 4px 0}.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:0}.bars{width:100%;height:175px;display:flex;align-items:flex-end;justify-content:center;gap:3px}.bar{width:min(19px,38%);min-height:2px;border-radius:3px 3px 0 0;background:#4777a8}.bar.alt{background:#c4d1df}.chart-label{font-size:8px;color:#919baa;white-space:nowrap}.legend{display:flex;gap:15px;margin-top:13px}.legend span{display:flex;align-items:center;gap:6px;color:#7b8798;font-size:9px}.swatch{height:7px;width:7px;border-radius:2px;background:#4777a8}.swatch.alt{background:#c4d1df}
+    .wallet-list{display:grid;gap:0}.wallet{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #edf0f4;gap:12px}.wallet:last-child{border-bottom:0}.wallet-name{font-size:11px;font-weight:600}.wallet-hint{color:#929dad;font-size:9px;margin-top:4px}.wallet-value{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+    .formrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.field{display:grid;gap:6px}.field label{font-size:9px;color:#778497;font-weight:700;letter-spacing:.5px;text-transform:uppercase}.field input,.field select,.field textarea,.toolbar input,.toolbar select{width:100%;border:1px solid #dce2e9;background:#fff;border-radius:4px;padding:10px 11px;color:#344256;font-size:11px;outline:none}.field input:focus,.field select:focus,.toolbar input:focus,.toolbar select:focus{border-color:#7394b6;box-shadow:0 0 0 2px #4777a813}
+    .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}.toolbar input{max-width:260px}.toolbar select{max-width:180px}.toolbar .spacer{flex:1}
+    .tablewrap{width:100%;overflow:auto;border:1px solid #edf0f4;border-radius:5px}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;background:#f8fafc;color:#8994a3;font-size:8px;letter-spacing:.8px;text-transform:uppercase;padding:11px 12px;font-weight:700}td{padding:12px;border-top:1px solid #edf0f4;color:#445166;font-size:10px}td strong{color:#243449;font-size:10px}.sub{display:block;color:#97a2b0;font-size:8px;margin-top:4px}.number{text-align:right;font-variant-numeric:tabular-nums}.empty{text-align:center;color:#98a2af;padding:28px 12px;font-size:11px}
+    .status{display:inline-flex;padding:4px 7px;border-radius:3px;background:#f0f3f7;color:#617083;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.25px}.status.completed,.status.approved{background:var(--green-soft);color:var(--green)}.status.pending,.status.processing,.status.pending_manual_review,.status.pending_review,.status.submission_unknown{background:var(--amber-soft);color:var(--amber)}.status.failed,.status.rejected,.status.reversed,.status.cancelled{background:var(--red-soft);color:var(--red)}
+    .actions{display:flex;gap:6px}.tiny{padding:6px 8px;font-size:9px}.review-list{display:grid;gap:12px}.review{display:grid;grid-template-columns:180px minmax(0,1fr);gap:15px;padding:15px;border:1px solid #e8ecf1;border-radius:5px}.review-image{background:#f5f7fa;border:1px dashed #dce2e9;min-height:115px;display:grid;place-items:center;color:#8490a0;font-size:10px;overflow:hidden}.review-image img{max-width:100%;max-height:230px;object-fit:contain}.review-meta{font-size:10px;color:#8994a4;line-height:1.8}.review textarea{width:100%;min-height:58px;border:1px solid #dce2e9;border-radius:4px;padding:8px;font-size:10px;margin-top:9px}
+    .incident{padding:14px;border:1px solid #e8ecf1;border-left:3px solid #bf8d49;border-radius:4px;margin-bottom:10px}.incident-title{font-size:11px;font-weight:700}.incident-meta{font-size:9px;color:#8d98a6;margin:5px 0 9px}.incident-details{font-size:9px;color:#758194;white-space:pre-wrap;word-break:break-word;margin-bottom:8px}
+    .notice{font-size:10px;color:#8a95a4;line-height:1.6}.banner{padding:12px 14px;background:#f6f8fb;border:1px solid #e6ebf1;border-radius:5px;color:#6e7a8c;font-size:10px;line-height:1.6;margin-bottom:16px}
+    .toast{position:fixed;right:24px;bottom:24px;z-index:20;padding:12px 15px;background:#16263a;color:#fff;border-radius:5px;font-size:11px;box-shadow:0 12px 40px #10243b2b;max-width:min(420px,calc(100vw - 32px))}
+    .hidden{display:none!important}#auth-gate{max-width:420px;margin:12vh auto;padding:34px;background:#fff;border:1px solid var(--line);border-radius:9px;text-align:center}#auth-gate h1{font-size:34px}
+    @media(max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:980px){.shell{grid-template-columns:1fr}.sidebar{height:auto;min-height:0;position:relative;padding:12px 14px;gap:10px}.brand{padding:4px 8px 10px;border:0}.brand-mark{font-size:25px}.sidebar-bottom{display:none}.nav-label{display:none}.nav{display:flex;overflow:auto;padding-bottom:3px}.nav button{white-space:nowrap;padding:9px 11px}.topbar{height:62px;padding:0 18px}.content{padding:24px 18px 50px}}
+    @media(max-width:700px){.content{padding:21px 12px 42px}.pagehead{align-items:flex-start;flex-direction:column}.pagehead h1{font-size:32px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{padding:13px}.kpi-value{font-size:20px}.cols{grid-template-columns:1fr}.formrow{grid-template-columns:1fr}.review{grid-template-columns:1fr}.review-image{min-height:90px}.topbar{padding:0 12px}.crumb{font-size:9px}.health{display:none}.profile{padding-left:8px}}
   </style>
 </head>
 <body>
-  <header><div class="brand">meza.<small>Administration</small></div><div><span id="admin-user" class="muted"></span> <button id="sign-in">Sign in with Google</button> <button id="sign-out" class="secondary hidden">Sign out</button></div></header>
-  <main>
-    <div class="top"><div><div class="muted">OPERATIONS & FINANCIAL CONTROL</div><h1>Meza control room</h1><p>Private student verification, allocation oversight and payment reconciliation.</p></div><div id="status">Sign in with an authorised administrator account.</div></div>
-    <section id="admin-content" class="hidden">
-      <div class="metrics">
-        <div class="metric"><span>Available meal-support fund</span><strong id="fund-balance">—</strong></div>
-        <div class="metric"><span>Collection clearing</span><strong id="collection-balance">—</strong></div>
-        <div class="metric"><span>Paylix payout wallet ledger</span><strong id="payout-wallet">—</strong></div>
-        <div class="metric"><span>Unresolved finance incidents</span><strong id="incident-count">—</strong></div>
+  <div id="auth-gate" class="hidden">
+    <div class="brand-mark">meza.</div>
+    <div class="eyebrow">Private administration</div>
+    <h1>Control room</h1>
+    <p>Sign in with the Google account authorised to administer Meza.</p>
+    <button class="btn primary" id="sign-in">Continue with Google</button>
+    <div class="notice" style="margin-top:18px">Access is restricted to Firebase UIDs listed in the server's ADMIN_FIREBASE_UIDS setting.</div>
+  </div>
+
+  <div id="admin-app" class="shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">meza.</div><small>Operations console</small></div>
+      <div>
+        <div class="nav-label">Workspace</div>
+        <nav class="nav" aria-label="Administration sections">
+          <button data-tab="overview" class="active"><span class="ico">⌂</span>Overview</button>
+          <button data-tab="verifications"><span class="ico">◈</span>Verification queue <span id="nav-review-count" class="status">0</span></button>
+          <button data-tab="students"><span class="ico">♙</span>Students</button>
+          <button data-tab="donations"><span class="ico">↘</span>Donations</button>
+          <button data-tab="payouts"><span class="ico">↗</span>Payouts</button>
+          <button data-tab="finance"><span class="ico">▤</span>Finance & ledger</button>
+          <button data-tab="incidents"><span class="ico">⚑</span>Incidents <span id="nav-incident-count" class="status">0</span></button>
+        </nav>
       </div>
-      <section class="panel"><h2>Student verification reviews</h2><div id="reviews">Loading…</div></section>
-      <section class="panel"><h2>Allocate meal-support funds</h2>
-        <p>Only verified students can receive an allocation. Allocation is limited by the available fund ledger balance.</p>
-        <div style="display:flex;gap:9px;flex-wrap:wrap"><input id="allocation-user" placeholder="Student user UUID" style="min-width:260px"><input id="allocation-amount" type="number" min="10" placeholder="Amount (KES)"><input id="allocation-note" placeholder="Reason or reference" style="min-width:180px"><button id="allocate">Allocate</button></div>
-        <div class="muted" style="margin-top:8px">Use the student's internal UUID from the approved-student list or API; public handles are not allocation identifiers.</div>
-      </section>
-      <section class="panel"><h2>Fund the Paylix payout wallet</h2>
-        <p>Request an M-Pesa STK Push to add operating funds to the Paylix payout wallet. The ledger is updated only after Paylix confirms the top-up. Keep the separate Paylix service-fee wallet funded as well.</p>
-        <div style="display:flex;gap:9px;flex-wrap:wrap"><input id="topup-phone" type="tel" placeholder="Safaricom phone number"><input id="topup-amount" type="number" min="10" max="250000" placeholder="Top-up amount (KES)"><button id="topup">Request wallet top-up</button></div>
-        <div id="topup-status" class="muted" style="margin-top:8px"></div>
-      </section>
-      <section class="panel"><h2>Approved students</h2><div id="students">Loading…</div></section>
-      <section class="panel"><h2>Recent donations</h2><div id="donations">Loading…</div></section>
-      <section class="panel"><h2>Recent payouts</h2><div id="payouts">Loading…</div></section>
-    </section>
-  </main>
+      <div class="sidebar-bottom">MEZA · PRIVATE OPERATIONS<br>All financial totals are sourced from database ledger records. Provider balances require reconciliation.</div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="crumb" id="breadcrumb">MEZA / OVERVIEW</div>
+        <div class="topbar-right">
+          <span class="health"><i id="health-dot" class="dot"></i><span id="health-label">Checking services</span></span>
+          <button class="btn" id="refresh">Refresh data</button>
+          <div class="profile"><div class="avatar" id="avatar">A</div><span id="admin-user" class="notice"></span><button class="btn" id="sign-out">Sign out</button></div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section id="view-overview" class="view active">
+          <div class="pagehead">
+            <div><div class="eyebrow">OPERATIONS & FINANCIAL CONTROL</div><h1>Overview</h1><p class="subheading">A current view of Meza's student support and payment activity.</p></div>
+            <div class="notice" id="updated-at">Not yet refreshed</div>
+          </div>
+          <div class="grid kpis">
+            <div class="kpi"><div class="kpi-label">Confirmed contributions</div><div class="kpi-value" id="kpi-contributions">—</div><div class="kpi-foot" id="kpi-contribution-count">—</div></div>
+            <div class="kpi"><div class="kpi-label">Funds allocated</div><div class="kpi-value" id="kpi-allocated">—</div><div class="kpi-foot">Posted to student wallets</div></div>
+            <div class="kpi"><div class="kpi-label">Successful payouts</div><div class="kpi-value" id="kpi-payouts">—</div><div class="kpi-foot" id="kpi-payout-count">—</div></div>
+            <div class="kpi"><div class="kpi-label">Verified students</div><div class="kpi-value" id="kpi-students">—</div><div class="kpi-foot">Current verification only</div></div>
+            <div class="kpi"><div class="kpi-label">Pending reviews</div><div class="kpi-value" id="kpi-reviews">—</div><div class="kpi-foot">Require human decision</div></div>
+            <div class="kpi"><div class="kpi-label">Open incidents</div><div class="kpi-value" id="kpi-incidents">—</div><div class="kpi-foot">Financial reconciliation items</div></div>
+          </div>
+          <div class="grid cols">
+            <section class="panel">
+              <div class="panel-head"><div><h2>Payment activity</h2><div class="panel-note">Last 14 days · KES</div></div><span class="status">Reconciled events</span></div>
+              <div id="overview-chart" class="chart"></div>
+              <div class="legend"><span><i class="swatch"></i>Contributions</span><span><i class="swatch alt"></i>Student payouts</span></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>Provider wallet ledger</h2><span class="panel-note">KES balances</span></div>
+              <div id="overview-wallets" class="wallet-list"></div>
+              <div class="notice" style="margin-top:12px">Internal ledger balances are not live Paylix wallet queries. Reconcile the provider dashboard before funding or releasing payouts.</div>
+            </section>
+          </div>
+          <section class="panel" style="margin-top:15px">
+            <div class="panel-head"><h2>Operational readiness</h2><span class="panel-note">Server health endpoint</span></div>
+            <div id="readiness" class="wallet-list"></div>
+          </section>
+        </section>
+
+        <section id="view-verifications" class="view">
+          <div class="pagehead"><div><div class="eyebrow">STUDENT ELIGIBILITY</div><h1>Verification queue</h1><p class="subheading">Review private documents and make the final eligibility decision.</p></div></div>
+          <div class="banner">OCR is an assistance signal, not an approval decision. Open each private document, compare the institution, name and registration details, and record a clear reason when rejecting a submission.</div>
+          <div id="reviews" class="review-list"></div>
+        </section>
+
+        <section id="view-students" class="view">
+          <div class="pagehead"><div><div class="eyebrow">STUDENT ACCOUNTS</div><h1>Students</h1><p class="subheading">Search accounts, inspect their verification status and prepare wallet allocations.</p></div></div>
+          <div class="panel">
+            <div class="toolbar"><input id="student-search" placeholder="Search handle, name or email"><select id="student-status"><option value="all">All statuses</option><option value="approved">Approved</option><option value="pending_manual_review">Pending review</option><option value="email_verified">Email verified</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="not_started">Not started</option></select><button class="btn" id="student-export">Export CSV</button></div>
+            <div class="tablewrap"><table><thead><tr><th>Student</th><th>Institution</th><th>Status</th><th>Verified until</th><th>Created</th><th>Action</th></tr></thead><tbody id="students"></tbody></table></div>
+          </div>
+          <div class="panel" style="margin-top:15px">
+            <div class="panel-head"><h2>Allocate meal-support funds</h2><span class="panel-note">Manual authorisation</span></div>
+            <div class="formrow">
+              <div class="field"><label>Selected student UUID</label><input id="allocation-user" placeholder="Choose a verified student above"></div>
+              <div class="field"><label>Amount (KES)</label><input id="allocation-amount" type="number" min="10" max="70000" step="1" placeholder="100"></div>
+              <div class="field"><label>Internal note</label><input id="allocation-note" maxlength="300" placeholder="Allocation reason / reference"></div>
+            </div>
+            <div style="margin-top:12px"><button class="btn primary" id="allocate">Post allocation to ledger</button></div>
+          </div>
+        </section>
+
+        <section id="view-donations" class="view">
+          <div class="pagehead"><div><div class="eyebrow">INCOMING FUNDS</div><h1>Donations</h1><p class="subheading">M-Pesa collections confirmed by Paylix callback.</p></div></div>
+          <div class="panel">
+            <div class="toolbar"><input id="donation-search" placeholder="Search donation or provider reference"><select id="donation-status"><option value="all">All statuses</option><option>completed</option><option>pending</option><option>processing</option><option>failed</option><option>cancelled</option><option>reversed</option></select><button class="btn" id="donation-export">Export CSV</button></div>
+            <div class="tablewrap"><table><thead><tr><th>Created</th><th>Donation reference</th><th>Amount</th><th>Provider fee</th><th>Receipt</th><th>Status</th><th>Provider</th><th>Action</th></tr></thead><tbody id="donations"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="view-payouts" class="view">
+          <div class="pagehead"><div><div class="eyebrow">OUTGOING SUPPORT</div><h1>Student payouts</h1><p class="subheading">Track reservations and payout delivery confirmations from Paylix.</p></div></div>
+          <div class="panel">
+            <div class="toolbar"><input id="payout-search" placeholder="Search student or provider reference"><select id="payout-status"><option value="all">All statuses</option><option>completed</option><option>reserved</option><option>pending</option><option>processing</option><option>pending_review</option><option>submission_unknown</option><option>failed</option><option>cancelled</option><option>reversed</option></select><button class="btn" id="payout-export">Export CSV</button></div>
+            <div class="tablewrap"><table><thead><tr><th>Created</th><th>Student</th><th>Reference</th><th>Amount</th><th>Status</th><th>Provider transaction</th><th>Action</th></tr></thead><tbody id="payouts"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="view-finance" class="view">
+          <div class="pagehead"><div><div class="eyebrow">ACCOUNTING & RECONCILIATION</div><h1>Finance & ledger</h1><p class="subheading">Internal double-entry records for contributions, allocations, reservations and provider wallets.</p></div><button class="btn" id="ledger-export">Export ledger CSV</button></div>
+          <div class="grid cols">
+            <section class="panel"><div class="panel-head"><h2>Provider wallet balances</h2><span class="panel-note">Ledger balances · KES</span></div><div id="finance-wallets" class="wallet-list"></div></section>
+            <section class="panel">
+              <div class="panel-head"><h2>Fund Paylix wallet</h2><span class="panel-note">M-Pesa STK top-up</span></div>
+              <div class="banner">Payout wallet funds student B2C transfers. Service wallet pays Paylix transaction fees. These are separate balances and must be funded independently.</div>
+              <div class="formrow" style="grid-template-columns:1fr 1fr">
+                <div class="field"><label>Wallet to fund</label><select id="topup-wallet"><option value="payout">Payout wallet</option><option value="service">Service-fee wallet</option></select></div>
+                <div class="field"><label>Amount (KES)</label><input id="topup-amount" type="number" min="10" max="250000" step="1" placeholder="5000"></div>
+                <div class="field" style="grid-column:1/-1"><label>Safaricom payer number</label><input id="topup-phone" type="tel" placeholder="0712 345 678"></div>
+              </div>
+              <div style="margin-top:12px"><button class="btn primary" id="topup">Request wallet top-up</button></div>
+              <div id="topup-status" class="notice" style="margin-top:10px"></div>
+            </section>
+          </div>
+          <section class="panel" style="margin-top:15px">
+            <div class="panel-head"><h2>Wallet top-up history</h2><span class="panel-note">Callback-confirmed deposits only</span></div>
+            <div class="tablewrap"><table><thead><tr><th>Date</th><th>Wallet</th><th>Reference</th><th>Amount</th><th>Status</th><th>Provider transaction</th><th>Action</th></tr></thead><tbody id="topups"></tbody></table></div>
+          </section>
+          <section class="panel" style="margin-top:15px">
+            <div class="panel-head"><h2>General ledger</h2><span class="panel-note">Most recent 150 entries</span></div>
+            <div class="tablewrap"><table><thead><tr><th>Date</th><th>Journal</th><th>Description</th><th>Account</th><th>Debit / Credit</th><th>Reference</th></tr></thead><tbody id="ledger"></tbody></table></div>
+          </section>
+        </section>
+
+        <section id="view-incidents" class="view">
+          <div class="pagehead"><div><div class="eyebrow">EXCEPTIONS & CONTROL</div><h1>Finance incidents</h1><p class="subheading">Investigate provider mismatches, reversals and unmatched callback events.</p></div></div>
+          <div class="banner">Resolve an incident only after checking the provider dashboard and related ledger entries. Resolution notes are stored in the audit trail.</div>
+          <div id="incidents"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <script type="module" src="/assets/js/meza-admin.js"></script>
 </body>
 </html>

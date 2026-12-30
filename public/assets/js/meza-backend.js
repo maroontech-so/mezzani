@@ -69,6 +69,25 @@ function formatKes(amount) {
   return "KES " + Number(amount || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+async function loadPublicSummary() {
+  try {
+    const summary = await api("/public/summary");
+    const s = state();
+    if (s) {
+      s.totalDisbursedKes = Number(summary.successfulPayoutsKes || 0);
+      s.lunchesShared = Math.floor(s.totalDisbursedKes / 100);
+      s.approvedStudentCount = Number(summary.approvedStudents || 0);
+      s.impactSeries = (summary.weeklyPayouts || []).map((item) => ({
+        label: new Date(item.day + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "short" }),
+        kes: Number(item.amountKes || 0)
+      })).filter((item) => item.kes > 0);
+      if (typeof window.renderAll === "function") window.renderAll();
+    }
+  } catch (error) {
+    console.warn("Meza public metrics are temporarily unavailable:", error.message);
+  }
+}
+
 async function loadStudentOverview() {
   if (!auth?.currentUser) return null;
   const data = await api("/student/overview");
@@ -239,7 +258,7 @@ window.confirmInstitutionalOtp = async function () {
   if (!auth?.currentUser) return notify("Sign in before verifying your institution email.");
   const email = document.getElementById("kyc-email")?.value.trim();
   const otp = document.getElementById("kyc-email-otp")?.value.trim();
-  if (!/^d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
+  if (!/^\\d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
   try {
     await api("/verification/email/confirm-otp", {
       method: "POST",
@@ -380,6 +399,7 @@ window.executeDonation = async function (rail) {
 };
 
 if (auth) {
+  loadPublicSummary();
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
       const s = state();

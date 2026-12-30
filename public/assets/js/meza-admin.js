@@ -1,20 +1,34 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-const configResponse = await fetch("/api/config");
-const config = await configResponse.json();
-let auth;
-if (config.firebase?.apiKey && config.firebase?.projectId && config.firebase?.appId) {
-  auth = getAuth(initializeApp(config.firebase));
-}
-const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: "select_account" });
+const $ = (id) => document.getElementById(id);
+const money = (value) => "KES " + Number(value || 0).toLocaleString("en-KE");
+const dateTime = (value) => value ? new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const shortDate = (value) => value ? new Date(value).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const cache = { dashboard:null, finance:null, reviews:[], students:[], donations:[], payouts:[], topups:[], ledger:[], incidents:[], health:null };
+let auth = null;
+let provider = null;
 let adminUser = null;
 
-const $ = (id) => document.getElementById(id);
-const money = (v) => "KES " + Number(v || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function status(message) { $("status").textContent = message; }
-
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.add("hidden"), 4200);
+}
+function status(message) {
+  const el = $("health-label");
+  if (el) el.textContent = message;
+}
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+function badge(value) {
+  return '<span class="status ' + esc(String(value || "unknown").toLowerCase()) + '">' + esc(String(value || "unknown").replaceAll("_"," ")) + "</span>";
+}
 async function request(path, options = {}) {
   if (!auth?.currentUser) throw new Error("Sign in first.");
   const headers = new Headers(options.headers || {});
@@ -22,193 +36,458 @@ async function request(path, options = {}) {
   if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch("/api" + path, { ...options, headers });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || "Request failed.");
+  if (!response.ok) {
+    const error = new Error(payload.message || "The request could not be completed.");
+    error.status = response.status;
+    throw error;
+  }
   return payload;
 }
 
-async function loadAll() {
-  try {
-    const [finance,reviews,students,donations,payouts] = await Promise.all([
-      request("/admin/finance/summary"),
-      request("/admin/verifications"),
-      request("/admin/students"),
-      request("/admin/donations"),
-      request("/admin/payouts")
-    ]);
-    const accounts = Object.fromEntries(finance.accounts.map((a) => [a.code,a.balanceKes]));
-    $("fund-balance").textContent = money(accounts.FUND_MEALS);
-    $("collection-balance").textContent = money(accounts.ASSET_COLLECTIONS);
-    $("payout-wallet").textContent = money(accounts.ASSET_PAYOUT_WALLET);
-    $("incident-count").textContent = finance.unresolvedIncidents;
-    renderReviews(reviews.reviews || []);
-    renderStudents(students.students || []);
-    renderTable("donations", donations.donations || [], (d) => d.public_id + " · " + money(d.amount_kes) + " · " + d.status);
-    renderTable("payouts", payouts.payouts || [], (p) => p.public_handle + " · " + money(p.amount_kes) + " · " + p.status);
-    status("Connected as " + (adminUser?.email || "administrator"));
-  } catch (error) {
-    status(error.message);
-  }
+function switchTab(name) {
+  document.querySelectorAll("[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
+  document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === "view-" + name));
+  $("breadcrumb").textContent = "MEZA / " + name.replaceAll("-"," ").toUpperCase();
+  const titles = { overview:"Overview",verifications:"Verification queue",students:"Students",donations:"Donations",payouts:"Student payouts",finance:"Finance & ledger",incidents:"Finance incidents" };
+  document.title = "Meza | " + (titles[name] || "Administration");
 }
+document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
 
-function renderTable(id, rows, label) {
-  const target = $(id);
-  target.replaceChildren();
-  if (!rows.length) { target.textContent = "No records yet."; return; }
-  rows.slice(0,40).forEach((row) => {
-    const div = document.createElement("div");
-    div.className = "row";
-    div.textContent = label(row);
-    target.appendChild(div);
-  });
-}
-
-function renderStudents(rows) {
-  const target = $("students");
-  target.replaceChildren();
-  if (!rows.length) { target.textContent = "No approved students yet."; return; }
-  rows.forEach((student) => {
-    const div = document.createElement("div");
-    div.className = "row";
-    const left = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = student.public_handle + " · " + (student.display_name || "Student");
-    const sub = document.createElement("div");
-    sub.className = "muted";
-    sub.textContent = "UUID: " + student.id + " · Institution: " + (student.institution_code || "—");
-    left.append(title,sub);
-    const button = document.createElement("button");
-    button.className = "secondary";
-    button.textContent = "Use UUID";
-    button.onclick = () => { $("allocation-user").value = student.id; };
-    div.append(left,button);
-    target.appendChild(div);
-  });
-}
-
-function renderReviews(rows) {
-  const target = $("reviews");
-  target.replaceChildren();
-  if (!rows.length) { target.textContent = "No pending manual reviews."; return; }
-  rows.forEach((review) => {
-    const wrapper = document.createElement("article");
-    wrapper.className = "review";
-    const imageBox = document.createElement("div");
-    const imageButton = document.createElement("button");
-    imageButton.className = "secondary";
-    imageButton.textContent = "Load private document";
-    const image = document.createElement("img");
-    image.alt = "Private student verification document";
-    image.className = "hidden";
-    imageButton.onclick = async () => {
-      try {
-        const response = await fetch("/api/admin/verifications/" + review.id + "/document", {
-          headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken() }
-        });
-        if (!response.ok) throw new Error("The document is unavailable or its retention period has ended.");
-        const blob = await response.blob();
-        image.src = URL.createObjectURL(blob);
-        image.classList.remove("hidden");
-        imageButton.textContent = "Document loaded";
-      } catch (error) { status(error.message); }
-    };
-    imageBox.append(imageButton,image);
-    const details = document.createElement("div");
-    const h = document.createElement("h3");
-    h.textContent = review.declared_name + " · " + review.public_handle;
-    const p = document.createElement("p");
-    p.textContent = review.institution_name + " · " + review.document_type + " · " + review.ocr_outcome + " · OCR match " + review.ocr_confidence + "%";
-    const notes = document.createElement("textarea");
-    notes.placeholder = "Reviewer notes (do not copy unnecessary identity data)";
-    const actions = document.createElement("div");
-    actions.className = "review-actions";
-    const approve = document.createElement("button");
-    approve.textContent = "Approve";
-    approve.onclick = () => decide(review.id,"approved",notes.value);
-    const reject = document.createElement("button");
-    reject.className = "danger";
-    reject.textContent = "Reject";
-    reject.onclick = () => decide(review.id,"rejected",notes.value);
-    actions.append(approve,reject);
-    details.append(h,p,notes,actions);
-    wrapper.append(imageBox,details);
-    target.appendChild(wrapper);
-  });
-}
-
-async function decide(id,decision,notes) {
-  try {
-    await request("/admin/verifications/" + id + "/decision", { method:"POST", body:JSON.stringify({decision,notes}) });
-    status("Verification " + decision + ".");
-    await loadAll();
-  } catch (error) { status(error.message); }
-}
-
-$("sign-in").addEventListener("click", async () => {
-  if (!auth) return status("Firebase client configuration is missing.");
-  try { await signInWithPopup(auth,provider); } catch (error) { status(error.message); }
-});
-$("sign-out").addEventListener("click", () => signOut(auth));
-$("topup").addEventListener("click", async () => {
-  const phone = $("topup-phone").value.trim();
-  const amount = Number($("topup-amount").value);
-  if (!phone || !Number.isInteger(amount) || amount < 10 || amount > 250000) {
-    $("topup-status").textContent = "Enter a valid Safaricom phone number and an amount between KES 10 and KES 250,000.";
+function renderChart(rows) {
+  const container = $("overview-chart");
+  container.replaceChildren();
+  if (!rows?.length || !rows.some((row) => row.donationsKes || row.payoutsKes)) {
+    container.innerHTML = '<div class="empty" style="width:100%;align-self:center">No confirmed payment activity in the last 14 days.</div>';
     return;
   }
-  const button = $("topup");
-  button.disabled = true;
-  $("topup-status").textContent = "Requesting Paylix wallet top-up…";
-  try {
-    const result = await request("/admin/paylix/payout-wallet/topups", {
-      method:"POST",
-      body:JSON.stringify({ phone, amount })
-    });
-    $("topup-status").textContent = result.message + " Reference: " + result.reference;
-    $("topup-amount").value = "";
-    await loadAll();
-  } catch (error) {
-    $("topup-status").textContent = error.message;
-  } finally {
-    button.disabled = false;
+  const max = Math.max(1, ...rows.flatMap((row) => [row.donationsKes,row.payoutsKes]));
+  rows.forEach((row) => {
+    const col = document.createElement("div");
+    col.className = "chart-col";
+    const bars = document.createElement("div");
+    bars.className = "bars";
+    for (const [value,cls] of [[row.donationsKes,"bar"],[row.payoutsKes,"bar alt"]]) {
+      const bar = document.createElement("i");
+      bar.className = cls;
+      bar.style.height = Math.max(value ? 4 : 2,(value/max)*100) + "%";
+      bar.title = money(value);
+      bars.appendChild(bar);
+    }
+    const label = document.createElement("span");
+    label.className = "chart-label";
+    label.textContent = new Date(row.day + "T00:00:00").toLocaleDateString("en-KE",{day:"numeric",month:"short"});
+    col.append(bars,label);
+    container.appendChild(col);
+  });
+}
+function accountList(accounts) {
+  const labels = {
+    ASSET_COLLECTIONS:["Collection channel clearing","Incoming money confirmed by Paylix"],
+    ASSET_PAYOUT_WALLET:["Payout wallet","Provider money available for student transfers"],
+    ASSET_SERVICE_WALLET:["Service-fee wallet","Provider wallet used for Paylix fees"],
+    FUND_MEALS:["Unallocated meal-support fund","Funds available for admin allocation"],
+    PAYOUTS_PAYABLE:["Payouts reserved","Funds reserved for payout settlement"],
+    OPERATING_FUNDING:["Operating funding control","Offset for provider wallet top-ups"]
+  };
+  const rows = accounts.filter((item) => labels[item.code]);
+  return rows.map((item) => {
+    const [label,hint] = labels[item.code];
+    return '<div class="wallet"><div><div class="wallet-name">' + esc(label) + '</div><div class="wallet-hint">' + esc(hint) + '</div></div><div class="wallet-value">' + money(item.balanceKes) + '</div></div>';
+  }).join("") || '<div class="empty">No ledger accounts have been created.</div>';
+}
+function renderOverview() {
+  const d = cache.dashboard || {};
+  $("kpi-contributions").textContent = money(d.contributions?.amountKes);
+  $("kpi-contribution-count").textContent = (d.contributions?.count || 0) + " confirmed donations";
+  $("kpi-allocated").textContent = money(d.allocatedKes);
+  $("kpi-payouts").textContent = money(d.payouts?.amountKes);
+  $("kpi-payout-count").textContent = (d.payouts?.count || 0) + " successful · " + (d.payouts?.pendingCount || 0) + " pending";
+  $("kpi-students").textContent = Number(d.students?.approved || 0).toLocaleString("en-KE");
+  $("kpi-reviews").textContent = d.pendingReviews ?? 0;
+  $("kpi-incidents").textContent = d.unresolvedIncidents ?? 0;
+  $("nav-review-count").textContent = d.pendingReviews ?? 0;
+  $("nav-incident-count").textContent = d.unresolvedIncidents ?? 0;
+  $("updated-at").textContent = "Updated " + dateTime(d.generatedAt);
+  $("overview-wallets").innerHTML = accountList(cache.finance?.accounts || []);
+  renderChart(d.daily || []);
+  renderReadiness(cache.health || {});
+}
+function renderReadiness(health) {
+  const items = [
+    ["API",health.ok ? "Connected" : "Unavailable",Boolean(health.ok)],
+    ["PostgreSQL",health.database || "Unknown",health.database === "connected"],
+    ["Firebase Admin",health.authConfigured ? "Configured" : "Missing",Boolean(health.authConfigured)],
+    ["Email delivery",health.emailConfigured ? "Configured" : "Missing",Boolean(health.emailConfigured)],
+    ["Paylix",health.paylixConfigured ? "Configured" : "Missing",Boolean(health.paylixConfigured)]
+  ];
+  $("health-dot").className = "dot " + (health.ok && health.database === "connected" ? "ok" : "bad");
+  status(health.ok ? "Services responding" : "Service unavailable");
+  $("readiness").innerHTML = items.map(([label,value,ok]) =>
+    '<div class="wallet"><div class="wallet-name">' + esc(label) + '</div><div>' + badge(ok ? "ready" : "not configured") + ' <span class="notice">' + esc(value) + '</span></div></div>'
+  ).join("");
+}
+function renderReviews() {
+  const target = $("reviews");
+  target.replaceChildren();
+  if (!cache.reviews.length) {
+    target.innerHTML = '<div class="panel empty">There are no pending student verifications.</div>';
+    return;
   }
-});
+  cache.reviews.forEach((review) => {
+    const article = document.createElement("article");
+    article.className = "review";
+    const imageBox = document.createElement("div");
+    imageBox.className = "review-image";
+    const load = document.createElement("button");
+    load.className = "btn";
+    load.textContent = "Open private document";
+    const image = document.createElement("img");
+    image.className = "hidden";
+    image.alt = "Private student verification evidence";
+    load.addEventListener("click", async () => {
+      load.disabled = true;
+      try {
+        const response = await fetch("/api/admin/verifications/" + encodeURIComponent(review.id) + "/document", {
+          headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken() },
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Private document unavailable or past its retention date.");
+        const blob = await response.blob();
+        if (image.dataset.url) URL.revokeObjectURL(image.dataset.url);
+        image.dataset.url = URL.createObjectURL(blob);
+        image.src = image.dataset.url;
+        image.classList.remove("hidden");
+        load.textContent = "Reload document";
+      } catch (error) { showToast(error.message); }
+      finally { load.disabled = false; }
+    });
+    imageBox.append(load,image);
 
-$("allocate").addEventListener("click", async () => {
+    const detail = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = (review.declared_name || "Student") + " · " + review.public_handle;
+    const meta = document.createElement("div");
+    meta.className = "review-meta";
+    meta.textContent = [
+      review.institution_name,
+      review.document_type,
+      "OCR: " + review.ocr_outcome,
+      "Confidence: " + Number(review.ocr_confidence || 0) + "%",
+      "Submitted: " + dateTime(review.created_at),
+      "Retention ends: " + dateTime(review.purge_after)
+    ].join(" · ");
+    const notes = document.createElement("textarea");
+    notes.placeholder = "Reviewer notes. Record the reason for your decision without copying unnecessary identity data.";
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const approve = document.createElement("button");
+    approve.className = "btn primary tiny";
+    approve.textContent = "Approve student";
+    approve.addEventListener("click", () => decideReview(review.id,"approved",notes.value,approve));
+    const reject = document.createElement("button");
+    reject.className = "btn danger tiny";
+    reject.textContent = "Reject submission";
+    reject.addEventListener("click", () => decideReview(review.id,"rejected",notes.value,reject));
+    actions.append(approve,reject);
+    detail.append(title,meta,notes,actions);
+    article.append(imageBox,detail);
+    target.appendChild(article);
+  });
+}
+async function decideReview(id,decision,notes,button) {
+  if (decision === "rejected" && notes.trim().length < 5) return showToast("Add a clear reason before rejecting a student.");
+  button.disabled = true;
+  try {
+    await request("/admin/verifications/" + encodeURIComponent(id) + "/decision", {
+      method:"POST",body:JSON.stringify({decision,notes})
+    });
+    showToast("Student verification " + decision + ".");
+    await loadAll();
+  } catch (error) { showToast(error.message); }
+  finally { button.disabled = false; }
+}
+function renderStudents() {
+  const body = $("students");
+  body.replaceChildren();
+  const q = $("student-search").value.trim().toLowerCase();
+  const statusFilter = $("student-status").value;
+  const rows = cache.students.filter((item) => {
+    const text = [item.public_handle,item.display_name,item.email,item.institution_code,item.id].join(" ").toLowerCase();
+    return (!q || text.includes(q)) && (statusFilter === "all" || item.verification_status === statusFilter);
+  });
+  if (!rows.length) return body.innerHTML = '<tr><td class="empty" colspan="6">No matching student records.</td></tr>';
+  rows.forEach((student) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td><strong>' + esc(student.public_handle) + '</strong><span class="sub">' + esc(student.display_name || student.email || "Student") + '</span></td>' +
+      '<td>' + esc(student.institution_code || "—") + '</td><td>' + badge(student.verification_status) + '</td>' +
+      '<td>' + esc(shortDate(student.verified_until)) + '</td><td>' + esc(shortDate(student.created_at)) + '</td><td><div class="actions"><button class="btn tiny" data-copy="' + esc(student.id) + '">Copy UUID</button>' +
+      (student.verification_status === "approved" ? '<button class="btn primary tiny" data-allocate="' + esc(student.id) + '">Allocate</button>' : '') + '</div></td>';
+    body.appendChild(tr);
+  });
+  body.querySelectorAll("[data-copy]").forEach((button) => button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(button.dataset.copy);
+    showToast("Student UUID copied.");
+  }));
+  body.querySelectorAll("[data-allocate]").forEach((button) => button.addEventListener("click", () => {
+    $("allocation-user").value = button.dataset.allocate;
+    $("allocation-amount").focus();
+  }));
+}
+function filteredRows(type) {
+  const map = {
+    donation:{rows:cache.donations,q:$("donation-search").value.trim().toLowerCase(),status:$("donation-status").value},
+    payout:{rows:cache.payouts,q:$("payout-search").value.trim().toLowerCase(),status:$("payout-status").value}
+  };
+  const spec = map[type];
+  return spec.rows.filter((row) => {
+    const text = Object.values(row).join(" ").toLowerCase();
+    return (!spec.q || text.includes(spec.q)) && (spec.status === "all" || row.status === spec.status);
+  });
+}
+function reconcileButton(kind,id) {
+  return '<button class="btn tiny" data-reconcile="' + esc(kind) + '" data-id="' + esc(id) + '">Reconcile</button>';
+}
+function renderDonations() {
+  const body = $("donations");
+  body.replaceChildren();
+  const rows = filteredRows("donation");
+  if (!rows.length) return body.innerHTML = '<tr><td colspan="8" class="empty">No donations match this filter.</td></tr>';
+  rows.forEach((d) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td>' + esc(dateTime(d.created_at)) + '</td><td><strong>' + esc(d.external_reference || d.public_id) + '</strong><span class="sub">' + esc(d.public_id) + '</span></td>' +
+      '<td class="number">' + money(d.amount_kes) + '</td><td class="number">' + money(d.provider_fee_kes) + '</td><td>' + esc(d.mpesa_receipt || "—") + '</td><td>' + badge(d.status) + '</td>' +
+      '<td>' + esc(d.provider_transaction_id || "—") + '</td><td>' + reconcileButton("donations",d.public_id) + '</td>';
+    body.appendChild(tr);
+  });
+  bindReconcile(body);
+}
+function renderPayouts() {
+  const body = $("payouts");
+  body.replaceChildren();
+  const rows = filteredRows("payout");
+  if (!rows.length) return body.innerHTML = '<tr><td colspan="7" class="empty">No payout records match this filter.</td></tr>';
+  rows.forEach((p) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td>' + esc(dateTime(p.created_at)) + '</td><td><strong>' + esc(p.public_handle) + '</strong></td>' +
+      '<td>' + esc(p.external_reference || p.public_id) + '</td><td class="number">' + money(p.amount_kes) + '</td><td>' + badge(p.status) + '</td>' +
+      '<td>' + esc(p.provider_transaction_id || "—") + '</td><td>' + reconcileButton("payouts",p.public_id) + '</td>';
+    body.appendChild(tr);
+  });
+  bindReconcile(body);
+}
+function bindReconcile(container) {
+  container.querySelectorAll("[data-reconcile]").forEach((button) => button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const result = await request("/admin/paylix/reconcile/" + button.dataset.reconcile + "/" + encodeURIComponent(button.dataset.id), {method:"POST",body:"{}"});
+      const message = "Local: " + result.localStatus + " · Paylix: " + result.providerStatus + " · Amount matches: " + result.amountMatches;
+      showToast(message);
+      await loadAll();
+    } catch (error) { showToast(error.message); }
+    finally { button.disabled = false; }
+  }));
+}
+function renderTopups() {
+  const body = $("topups");
+  body.replaceChildren();
+  if (!cache.topups.length) return body.innerHTML = '<tr><td colspan="7" class="empty">No wallet top-ups have been requested.</td></tr>';
+  cache.topups.forEach((t) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td>' + esc(dateTime(t.created_at)) + '</td><td>' + esc(t.wallet) + '</td><td>' + esc(t.external_reference) + '</td>' +
+      '<td class="number">' + money(t.amount_kes) + '</td><td>' + badge(t.status) + '</td><td>' + esc(t.provider_transaction_id || "—") + '</td>' +
+      '<td>' + reconcileButton("topups",t.id) + '</td>';
+    body.appendChild(tr);
+  });
+  bindReconcile(body);
+}
+function renderLedger() {
+  const body = $("ledger");
+  body.replaceChildren();
+  if (!cache.ledger.length) return body.innerHTML = '<tr><td colspan="6" class="empty">No ledger transactions have been posted.</td></tr>';
+  cache.ledger.forEach((entry) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td>' + esc(dateTime(entry.created_at)) + '</td><td>' + badge(entry.event_type) + '</td><td>' + esc(entry.description) + '</td>' +
+      '<td>' + esc(entry.account_label) + '<span class="sub">' + esc(entry.account_code) + '</span></td><td class="number">' +
+      (entry.side === "debit" ? "Dr " : "Cr ") + money(entry.amount_kes) + '</td><td>' + esc(entry.reference) + '</td>';
+    body.appendChild(tr);
+  });
+}
+function renderIncidents() {
+  const target = $("incidents");
+  target.replaceChildren();
+  if (!cache.incidents.length) return target.innerHTML = '<div class="panel empty">There are no finance incidents recorded.</div>';
+  cache.incidents.forEach((incident) => {
+    const article = document.createElement("article");
+    article.className = "incident";
+    const heading = document.createElement("div");
+    heading.className = "incident-title";
+    heading.textContent = incident.incident_type.replaceAll("_"," ");
+    const meta = document.createElement("div");
+    meta.className = "incident-meta";
+    meta.textContent = incident.source_type + " · " + dateTime(incident.created_at) + (incident.resolved_at ? " · Resolved " + dateTime(incident.resolved_at) : " · Open");
+    const detail = document.createElement("div");
+    detail.className = "incident-details";
+    detail.textContent = JSON.stringify(incident.details || {},null,2);
+    article.append(heading,meta,detail);
+    if (!incident.resolved_at) {
+      const button = document.createElement("button");
+      button.className = "btn tiny";
+      button.textContent = "Resolve incident";
+      button.addEventListener("click", async () => {
+        const note = prompt("Record the checks performed and how the incident was resolved:");
+        if (!note || note.trim().length < 5) return;
+        button.disabled = true;
+        try {
+          await request("/admin/incidents/" + incident.id + "/resolve", {method:"POST",body:JSON.stringify({resolutionNote:note.trim()})});
+          showToast("Incident resolved and recorded.");
+          await loadAll();
+        } catch (error) { showToast(error.message); }
+        finally { button.disabled = false; }
+      });
+      article.append(button);
+    } else {
+      const note = document.createElement("div");
+      note.className = "notice";
+      note.textContent = "Resolution: " + (incident.resolution_note || "Recorded");
+      article.append(note);
+    }
+    target.appendChild(article);
+  });
+}
+async function loadAll() {
+  $("refresh").disabled = true;
+  status("Refreshing operations data");
+  try {
+    const [dashboard,finance,reviews,students,donations,payouts,topups,ledger,incidents,health] = await Promise.all([
+      request("/admin/dashboard"),
+      request("/admin/finance/summary"),
+      request("/admin/verifications"),
+      request("/admin/students?status=all&limit=500"),
+      request("/admin/donations"),
+      request("/admin/payouts"),
+      request("/admin/wallet-topups"),
+      request("/admin/ledger?limit=150"),
+      request("/admin/incidents"),
+      fetch("/api/health",{cache:"no-store"}).then(async (r) => {if(!r.ok)throw new Error("Health check failed");return r.json();})
+    ]);
+    Object.assign(cache,{dashboard,finance,reviews:reviews.reviews || [],students:students.students || [],donations:donations.donations || [],payouts:payouts.payouts || [],topups:topups.topups || [],ledger:ledger.entries || [],incidents:incidents.incidents || [],health});
+    renderOverview();
+    renderReviews();
+    renderStudents();
+    renderDonations();
+    renderPayouts();
+    renderTopups();
+    renderLedger();
+    renderIncidents();
+    status("All systems checked");
+  } catch (error) {
+    status("Refresh failed");
+    showToast(error.message);
+  } finally {
+    $("refresh").disabled = false;
+  }
+}
+function exportCsv(name, rows, columns) {
+  if (!rows.length) return showToast("There are no rows to export.");
+  const values = [columns.map((col) => col[0]).join(",")].concat(rows.map((row) => columns.map((col) => {
+    const value = String(col[1](row) ?? "");
+    return '"' + value.replaceAll('"','""') + '"';
+  }).join(",")));
+  const blob = new Blob([values.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+$("refresh").addEventListener("click",loadAll);
+$("student-search").addEventListener("input",renderStudents);
+$("student-status").addEventListener("change",renderStudents);
+$("donation-search").addEventListener("input",renderDonations);
+$("donation-status").addEventListener("change",renderDonations);
+$("payout-search").addEventListener("input",renderPayouts);
+$("payout-status").addEventListener("change",renderPayouts);
+$("student-export").addEventListener("click",() => exportCsv("meza-students.csv",cache.students,[["Handle",x=>x.public_handle],["Name",x=>x.display_name],["Email",x=>x.email],["Institution",x=>x.institution_code],["Status",x=>x.verification_status],["Verified until",x=>x.verified_until]]));
+$("donation-export").addEventListener("click",() => exportCsv("meza-donations.csv",cache.donations,[["Reference",x=>x.external_reference],["Amount KES",x=>x.amount_kes],["Status",x=>x.status],["Provider transaction",x=>x.provider_transaction_id],["M-Pesa receipt",x=>x.mpesa_receipt],["Provider fee",x=>x.provider_fee_kes],["Created",x=>x.created_at]]));
+$("payout-export").addEventListener("click",() => exportCsv("meza-payouts.csv",cache.payouts,[["Student",x=>x.public_handle],["Reference",x=>x.external_reference],["Amount KES",x=>x.amount_kes],["Status",x=>x.status],["Provider transaction",x=>x.provider_transaction_id],["Created",x=>x.created_at]]));
+$("ledger-export").addEventListener("click",() => exportCsv("meza-ledger.csv",cache.ledger,[["Journal",x=>x.event_type],["Reference",x=>x.reference],["Description",x=>x.description],["Account",x=>x.account_code],["Side",x=>x.side],["Amount KES",x=>x.amount_kes],["Date",x=>x.created_at]]));
+
+$("allocate").addEventListener("click",async () => {
   const userId = $("allocation-user").value.trim();
   const amount = Number($("allocation-amount").value);
   const note = $("allocation-note").value.trim();
-  if (!userId || !Number.isInteger(amount) || amount < 10) return status("Enter a student UUID and a whole KES amount.");
+  if (!userId || !Number.isInteger(amount) || amount < 10 || amount > 70000) return showToast("Choose an approved student and enter a whole KES amount between 10 and 70,000.");
+  const button = $("allocate");
+  button.disabled = true;
   try {
-    await request("/admin/allocations",{method:"POST",body:JSON.stringify({userId,amount,note})});
-    status("Allocation recorded in the ledger.");
+    const result = await request("/admin/allocations",{method:"POST",body:JSON.stringify({userId,amount,note})});
+    showToast("KES " + result.allocated.toLocaleString("en-KE") + " allocated. New wallet balance: " + money(result.balance));
     $("allocation-amount").value="";
+    $("allocation-note").value="";
     await loadAll();
-  } catch (error) { status(error.message); }
+  } catch (error) { showToast(error.message); }
+  finally { button.disabled = false; }
+});
+$("topup").addEventListener("click",async () => {
+  const amount = Number($("topup-amount").value);
+  const phone = $("topup-phone").value.trim();
+  const wallet = $("topup-wallet").value;
+  if (!phone || !Number.isInteger(amount) || amount < 10 || amount > 250000) return showToast("Enter a valid Safaricom number and a top-up between KES 10 and 250,000.");
+  const button = $("topup");
+  button.disabled = true;
+  $("topup-status").textContent = "Requesting M-Pesa prompt…";
+  try {
+    const result = await request("/admin/paylix/payout-wallet/topups",{method:"POST",body:JSON.stringify({amount,phone,wallet})});
+    $("topup-status").textContent = result.message + " · " + result.reference;
+    $("topup-amount").value="";
+    showToast("Wallet top-up initiated. Awaiting Paylix confirmation.");
+    await loadAll();
+  } catch (error) {
+    $("topup-status").textContent = error.message;
+    showToast(error.message);
+  } finally { button.disabled = false; }
 });
 
-if (auth) {
-  onAuthStateChanged(auth, async (user) => {
-    $("sign-in").classList.toggle("hidden",Boolean(user));
-    $("sign-out").classList.toggle("hidden",!user);
+$("sign-in").addEventListener("click",async () => {
+  if (!auth || !provider) return showToast("Firebase Web configuration is missing on the server.");
+  try { await signInWithPopup(auth,provider); }
+  catch (error) { showToast(error.code === "auth/unauthorized-domain" ? "Add this hostname to Firebase Authentication's authorised domains." : error.message); }
+});
+$("sign-out").addEventListener("click",() => signOut(auth));
+
+const configResponse = await fetch("/api/config",{cache:"no-store"});
+const configResult = await configResponse.json().catch(() => ({}));
+if (configResult.firebase?.apiKey && configResult.firebase?.projectId && configResult.firebase?.appId) {
+  auth = getAuth(initializeApp(configResult.firebase));
+  provider = new GoogleAuthProvider();
+  provider.setCustomParameters({prompt:"select_account"});
+  onAuthStateChanged(auth,async (user) => {
+    $("admin-app").classList.toggle("hidden",!user);
+    $("auth-gate").classList.toggle("hidden",Boolean(user));
     if (!user) {
-      $("admin-content").classList.add("hidden");
-      $("admin-user").textContent="";
       adminUser=null;
-      status("Sign in with an authorised administrator account.");
       return;
     }
     try {
-      const profile = await request("/me");
-      if (profile.user.role !== "admin") {
+      const profile=await request("/me");
+      if (profile.user?.role !== "admin") {
         await signOut(auth);
-        throw new Error("This Firebase account is not in ADMIN_FIREBASE_UIDS on Render.");
+        showToast("This Firebase account is not an authorised Meza administrator.");
+        return;
       }
       adminUser=user;
-      $("admin-user").textContent=user.email || "";
-      $("admin-content").classList.remove("hidden");
+      $("admin-user").textContent=user.email || "Administrator";
+      $("avatar").textContent=(user.displayName || user.email || "A").slice(0,1).toUpperCase();
       await loadAll();
-    } catch (error) { status(error.message); }
+    } catch (error) {
+      await signOut(auth).catch(() => {});
+      showToast(error.message);
+    }
   });
 } else {
-  status("Firebase is not configured. Add the Firebase web settings to Render.");
+  $("auth-gate").classList.remove("hidden");
+  $("auth-gate").querySelector("p").textContent="Firebase is not configured. Add your Firebase Web App settings to the Render environment.";
+  $("sign-in").disabled=true;
 }
