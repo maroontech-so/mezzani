@@ -47,6 +47,23 @@ export async function upsertAuthenticatedUser(decoded) {
   return result.rows[0];
 }
 
+export async function optionalAuth(req, res, next) {
+  const header = req.get("authorization") || "";
+  const match = header.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return next();
+  try {
+    if (!admin.apps.length) initializeFirebase();
+    if (!admin.apps.length) return res.status(503).json({ error: "AUTH_NOT_CONFIGURED", message: "Firebase Authentication is not configured on the server." });
+    const decoded = await admin.auth().verifyIdToken(match[1], true);
+    req.firebaseUser = decoded;
+    req.user = await upsertAuthenticatedUser(decoded);
+    return next();
+  } catch (error) {
+    console.error("Optional authentication rejected:", error.message);
+    return res.status(401).json({ error: "INVALID_AUTH", message: "Your signed-in session is invalid or expired. Sign in again." });
+  }
+}
+
 export async function requireAuth(req, res, next) {
   try {
     if (!admin.apps.length) initializeFirebase();
