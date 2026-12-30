@@ -85,7 +85,7 @@ Student identity images are sensitive records. The application refuses new KYC u
 
 ## Image delivery
 
-The Docker build runs `npm run images:optimize` through Sharp. It converts the repository's student and meal photographs into local WebP assets under `public/assets/images`; the hero image is preloaded and lower-page images use lazy loading. The source JPEGs remain in the repository as the editable originals.
+The Docker build runs `npm run build`. Tailwind utilities are compiled and minified into a local CSS file; the browser no longer runs Tailwind's CDN compiler. Sharp converts the repository's student and meal photographs into local WebP assets under `public/assets/images`; the hero image is preloaded and lower-page images use lazy loading. The source JPEGs remain in the repository as editable originals.
 
 ## Paylix setup
 
