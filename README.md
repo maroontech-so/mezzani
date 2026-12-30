@@ -4,7 +4,7 @@ Meza is a Kenyan student meal-support network designed around privacy, fair allo
 
 ## Homepage
 
-The public homepage source is maintained as a gzip-compressed, Base64-encoded source artifact at `.source/homepage.html.gz.b64`. This keeps the GitHub contents API transfer small while preserving the complete standalone HTML source.
+The canonical public homepage source is stored as gzip-compressed, Base64-encoded segments under `.source/`. This keeps source transfers reliable while preserving the complete standalone HTML document. The restoration script concatenates the ordered segments, validates the archive and generates the root `index.html`.
 
 To restore the readable homepage locally:
 
