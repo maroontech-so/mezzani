@@ -44,7 +44,7 @@
     .hero-photo-bg {
       background:
         linear-gradient(115deg, rgba(14, 9, 38, 0.88) 0%, rgba(32, 18, 92, 0.72) 55%, rgba(17, 24, 39, 0.55) 100%),
-        url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
+        url('/assets/images/students-hero.webp') center/cover no-repeat;
       color: #FFFFFF;
     }
 
@@ -303,7 +303,7 @@
     .landing-hero-meta span { display:flex; align-items:center; gap:7px; }
     .landing-hero-meta b { color:#2e568f; font-weight:700; }
 
-    .meal-illustration { position:relative; min-height:490px; background:#c8c9c7 url('./students%20image.jpeg') center 43%/cover no-repeat; overflow:hidden; border:1px solid #dfe3e5; }
+    .meal-illustration { position:relative; min-height:490px; background:#c8c9c7 url('/assets/images/students-hero.webp') center 43%/cover no-repeat; overflow:hidden; border:1px solid #dfe3e5; }
     .meal-illustration:before { content:''; position:absolute; inset:0; z-index:1; background:linear-gradient(180deg,rgba(20,27,34,.12) 0%,rgba(20,27,34,.02) 43%,rgba(20,27,34,.62) 100%); }
     .meal-illustration:after { content:''; position:absolute; z-index:1; left:0; right:0; bottom:0; height:1px; background:rgba(255,255,255,.55); }
     .meal-illustration svg, .meal-ticket { display:none; }
@@ -650,13 +650,11 @@
     }
   </style>
 
+  <link rel="preload" as="image" href="/assets/images/students-hero.webp" fetchpriority="high">
 </head>
 <body>
 
-  <div class="preview-notice">
-    <div class="preview-notice-inner"><span class="preview-dot" aria-hidden="true"></span><strong>Platform preview</strong><span>— contributions and student payouts are not yet live.</span></div>
-  </div>
-  <header class="site-header">
+<header class="site-header">
     <div class="site-header-inner">
       <button type="button" onclick="switchView('home')" class="meza-wordmark" aria-label="Meza home">
         <span class="meza-mark" aria-hidden="true">m</span>
@@ -689,24 +687,18 @@
     <section id="view-landing" class="view active">
       <div class="landing-hero">
         <div class="landing-hero-copy">
-          <div class="landing-kicker">A Kenyan student meal-support network</div>
-          <h1>Study should not have to <em>compete with hunger.</em></h1>
-          <p>Meza is being built to make meal support easier to give, fairer to distribute and more private to receive. It connects people who can contribute with university and college students who need a little help getting through the day.</p>
+          <div class="landing-kicker">Meza · Student meal support</div>
+          <h1>A meal should never stand between a student and <em>their next class.</em></h1>
+          <p>Meza connects people who want to help with verified university students who need support with everyday meals. Contributions, student verification and allocations are recorded through one accountable platform.</p>
           <div class="landing-hero-actions">
-            <button onclick="switchView('patron')" class="landing-button">Explore the giving flow <span aria-hidden="true">↗</span></button>
+            <button onclick="switchView('patron')" class="landing-button">Support a student <span aria-hidden="true">↗</span></button>
             <button onclick="switchView('comrade')" class="landing-button secondary">Student access</button>
           </div>
           <div class="landing-hero-meta">
-            <span><b>01</b> Private by design</span>
-            <span><b>02</b> Rules before distribution</span>
-            <span><b>03</b> Accountable records</span>
+            <span><b>01</b> Private student verification</span>
+            <span><b>02</b> Confirmed M-Pesa contributions</span>
+            <span><b>03</b> Accountable allocations</span>
           </div>
-        </div>
-
-        <div class="meal-illustration" role="img" aria-label="Students gathered in a campus learning space.">
-          <div class="hero-image-label">Student life / Kenya</div>
-
-          <div class="illustration-caption">Student life, seen with dignity</div>
         </div>
       </div>
 
@@ -729,7 +721,7 @@
           </div>
           <aside class="story-aside">
             <figure class="story-photo">
-              <img src="./food.jpeg" alt="A shared table with familiar, affordable Kenyan meals." width="512" height="384" loading="lazy" decoding="async" />
+              <img src="/assets/images/food.webp" alt="A shared table with familiar, affordable Kenyan meals." width="512" height="384" loading="lazy" decoding="async" />
               <figcaption>Everyday food, shared spaces and the ordinary rhythm of campus life.</figcaption>
             </figure>
             <strong>Help should be accessible without becoming a spectacle.</strong>
@@ -770,7 +762,7 @@
           </div>
           <div class="process-food-feature">
             <figure>
-              <img src="./food-clean.jpeg" alt="A selection of prepared meals including chapati, beans, greens, eggs and sandwiches." width="512" height="384" loading="lazy" decoding="async" />
+              <img src="/assets/images/food-clean.webp" alt="A selection of prepared meals including chapati, beans, greens, eggs and sandwiches." width="512" height="384" loading="lazy" decoding="async" />
               <figcaption>Meals are practical support: familiar food, available near where students study.</figcaption>
             </figure>
             <div class="process-food-copy">
@@ -788,7 +780,7 @@
             <div class="landing-kicker">A clear allocation method</div>
             <div class="section-heading">
               <h2 id="allocation-heading">Fairness needs a method people can understand.</h2>
-              <p>Meza's allocation model is intended to combine a transparent queue with clear eligibility rules. It should not depend on who tells the most compelling story or who can attract the most attention.</p>
+              <p>Meza allocates the confirmed meal-support fund to eligible students through documented administrator decisions and a transaction ledger. Allocation decisions remain separate from the donor's payment.</p>
               <p>The initial model uses waiting time, declared circumstances and rotation to help determine priority. The weights and any exceptions must be published before real funds are distributed.</p>
             </div>
             <div class="mt-6"><a class="landing-link" href="#transparency" onclick="goToLandingSection('transparency'); return false;">What Meza will report <span aria-hidden="true">→</span></a></div>
@@ -830,12 +822,12 @@
               <h2 id="transparency-heading">Trust should be visible in the records.</h2>
               <p>A donor should be able to understand what happened to the money without learning who received it. Meza's public reporting will use reconciled financial records and aggregate figures only.</p>
             </div>
-            <div class="preview-disclosure"><strong>Current status:</strong> This is a product preview. Live donations, allocations and student payouts are not connected yet. No impact totals are presented as verified platform results.</div>
+            
           </div>
           <div>
             <div class="flex items-center justify-between pb-4 border-b border-[#dfe3e5]">
-              <span class="text-[10px] font-bold uppercase tracking-[1.2px] text-[#68737d]">Proposed public reporting</span>
-              <span class="text-[10px] font-bold text-[#c15b42]">REPORTING FRAMEWORK</span>
+              <span class="text-[10px] font-bold uppercase tracking-[1.2px] text-[#68737d]">Public financial reporting</span>
+              <span class="text-[10px] font-bold text-[#2e568f]">LEDGER-SOURCED</span>
             </div>
             <div class="report-table">
               <div class="report-row"><strong>Contributions received</strong><span>Confirmed transactions only</span></div>
@@ -855,7 +847,7 @@
           <div>
             <div class="landing-kicker">For students</div>
             <h2 id="student-invite-heading">You should be able to ask for support without being put on display.</h2>
-            <p>Meza is being designed for university and college students who need help with a meal. Registration, eligibility checks and support status are intended to remain private.</p>
+            <p>University students can register, verify their institutional email and submit student evidence privately. Their verification status and support information remain within their account.</p>
           </div>
           <button onclick="switchView('comrade')" class="landing-button">Student access <span aria-hidden="true">↗</span></button>
         </div>
@@ -867,11 +859,11 @@
             <div>
               <div class="landing-kicker">For contributors</div>
               <h2 id="contribute-heading">A practical way to stand with a student.</h2>
-              <p>Explore the proposed contribution flow and see how Meza intends to separate payments, allocation and confirmed support.</p>
+              <p>Make a secure M-Pesa contribution. The shared fund is credited only after the payment provider confirms the transaction.</p>
             </div>
             <button onclick="switchView('patron')" class="landing-button">View contribution flow <span aria-hidden="true">↗</span></button>
           </div>
-          <p class="text-[10px] text-[#8a929a] mt-2">The giving interface is currently a demonstration and does not process real payments.</p>
+          
         </div>
       </section>
 
@@ -880,7 +872,7 @@
           <div class="landing-footer-top">
             <div>
               <div class="footer-wordmark">meza.</div>
-              <p class="footer-note">A student meal-support network being developed around privacy, fair allocation and financial accountability.</p>
+              <p class="footer-note">A Kenyan student meal-support network built around private verification, confirmed contributions and accountable student support.</p>
             </div>
             <div class="footer-links">
               <button onclick="switchView('home')">Home</button>
@@ -891,7 +883,7 @@
               <button onclick="switchView('login')">Login</button>
             </div>
           </div>
-          <div class="footer-bottom"><span>© <span id="footer-year">2026</span> Meza. Student meal support network.</span><span>Platform preview · Contributions and payouts are not yet active.</span></div>
+          <div class="footer-bottom"><span>© <span id="footer-year">2026</span> Meza. Student meal support network.</span><span>Private by design. Accountable by record.</span></div>
         </div>
       </footer>
     </section>
@@ -903,7 +895,7 @@
       <div class="info-page">
         <div class="info-page-kicker">About Meza</div>
         <h1 class="info-page-title" id="about-page-title">Support should reach a student without putting them on display.</h1>
-        <p class="info-page-lead">Meza is a Kenyan student meal-support network being developed to connect people who can contribute with university and college students who need help meeting the everyday cost of a meal. The work is built around three responsibilities: protect the student's dignity, explain how support is allocated and account for every shilling.</p>
+        <p class="info-page-lead">Meza is a Kenyan student meal-support network connecting contributors with university students who need help meeting the everyday cost of a meal. The platform is built around three responsibilities: protect student dignity, explain how support is allocated and account for every shilling.</p>
 
         <div class="info-image-pair">
           <figure>
@@ -950,7 +942,7 @@
           </div>
         </section>
 
-        <div class="info-status-note"><strong>Current status:</strong> Meza's public website is a prototype. Student verification, live contributions, allocation and payouts are still being developed and are not currently operating through this page.</div>
+        
         <button type="button" onclick="switchView('faq')" class="page-back-link">Read frequently asked questions <span aria-hidden="true">→</span></button>
       </div>
     </section>
@@ -960,18 +952,18 @@
       <div class="info-page">
         <div class="info-page-kicker">Contact Meza</div>
         <h1 class="info-page-title" id="contact-page-title">Good work depends on clear communication.</h1>
-        <p class="info-page-lead">Meza welcomes thoughtful questions from students, contributors, university and college representatives, and potential partners. The platform is still being prepared for launch, so official operational contact channels will be published here once they are active and monitored.</p>
+        <p class="info-page-lead">Meza supports students, contributors, university representatives and programme partners. Use the relevant account and contribution pages for platform activity, and keep student identification documents and private account information out of public messages.</p>
 
         <div class="contact-grid">
           <article class="contact-item">
             <div class="contact-index">01</div>
             <h2>Students</h2>
-            <p>Questions about eligibility, enrolment verification, privacy or the future student-support process will be handled through a dedicated student-support channel before applications open.</p>
+            <p>Students can create an account, verify an institutional email address and submit proof of current enrolment through the private student verification flow.</p>
           </article>
           <article class="contact-item">
             <div class="contact-index">02</div>
             <h2>Contributors</h2>
-            <p>Questions about contributions, allocation rules, payment confirmation and financial reporting will have a dedicated support route before live payments are enabled.</p>
+            <p>Contributors can make M-Pesa payments and check their payment status. A donation is recorded only after the payment provider confirms it.</p>
           </article>
           <article class="contact-item">
             <div class="contact-index">03</div>
@@ -1256,7 +1248,7 @@
         <!-- AUTH GATE -->
         <div id="comrade-auth-gate" class="meza-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
           <!-- Left Visual Brand Panel -->
-          <div class="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-10 text-white" style="background: linear-gradient(160deg, rgba(14,9,38,0.88), rgba(79,70,229,0.78)), url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80') center/cover;">
+          <div class="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-10 text-white" style="background: linear-gradient(160deg, rgba(14,9,38,0.88), rgba(79,70,229,0.78)), url('/assets/images/students-hero.webp') center/cover;">
             <div>
               <div class="text-xs font-bold uppercase tracking-wider text-white/75">For University Students</div>
               <h2 class="text-3xl font-extrabold leading-tight mt-2">Private support when you need it most.</h2>
