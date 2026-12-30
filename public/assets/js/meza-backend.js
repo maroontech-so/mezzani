@@ -196,8 +196,16 @@ function updateInstitutionDomainNote() {
     return;
   }
   const manualButton = document.getElementById("manual-institution-review-button");
+  const otpButton = document.getElementById("request-institutional-otp-button");
   const hasDomain = option.dataset.emailEnabled === "true";
-  if (manualButton) manualButton.classList.toggle("hidden", hasDomain);
+  if (manualButton) {
+    manualButton.classList.toggle("hidden", hasDomain);
+    manualButton.disabled = !platformHealth?.kycSubmissionsAvailable;
+  }
+  if (otpButton) {
+    otpButton.classList.toggle("hidden", !hasDomain);
+    otpButton.disabled = !hasDomain || !platformHealth?.kycSubmissionsAvailable || !platformHealth?.institutionalOtpAvailable;
+  }
   if (hasDomain) {
     note.textContent = "Institutional email verification is available for the institution's verified email domain.";
     note.dataset.state = "ready";
@@ -232,6 +240,7 @@ function setDonationButton(button, loading, text) {
 async function hashDonationPhone(phone) {
   let canonical = String(phone || "").replace(/\D/g, "");
   if (canonical.startsWith("0")) canonical = "254" + canonical.slice(1);
+  else if (canonical.startsWith("7") || canonical.startsWith("1")) canonical = "254" + canonical;
   const data = new TextEncoder().encode(canonical);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -872,6 +881,7 @@ async function loadPlatformHealth() {
     }
     if (otpButton) otpButton.disabled = !authReady || !kycReady || !emailReady;
     if (manualButton) manualButton.disabled = !authReady || !kycReady;
+    updateInstitutionDomainNote();
   } catch (error) {
     platformHealth = { donationsAvailable: false };
     if (banner) banner.dataset.state = "error";
