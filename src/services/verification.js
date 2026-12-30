@@ -132,45 +132,22 @@ export function evaluateOcr(text, declaredName, institution, registrationNumber)
   const normalizedText = rawText.toLowerCase();
   const targetName = String(declaredName || "").trim();
   const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const targetTokens = targetName.toLowerCase().split(/\s+/).filter((token) => token.length > 1);
+  const targetTokens = targetName.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 1);
   const lineScore = lines.reduce((best, line) => Math.max(best, similarity(line, targetName)), 0);
-  const allNameTokensPresent = targetTokens.length >= 2 && targetTokens.every((token) =>
-    new RegExp("\\b" + token.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\function evaluateOcr(text, declaredName, institution, registrationNumber) {
-  const normalizedText = String(text || "").toLowerCase();
-  const nameScore = similarity(normalizedText, declaredName);
-  const institutionFound = [institution.name, ...(institution.aliases || [])]
-    .some((alias) => normalizedText.includes(String(alias).toLowerCase()));
-  const registrationNormalized = String(registrationNumber || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const textNormalized = normalizedText.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const regPresent = registrationNormalized.length >= 4 && textNormalized.includes(registrationNormalized);
-  const patternFound = (institution.registration_patterns || []).some((pattern) => {
-    try { return new RegExp(pattern, "i").test(text); } catch { return false; }
-  });
-  const year = new Date().getFullYear();
-  const yearFound = normalizedText.includes(String(year)) || normalizedText.includes(String(year + 1));
-  const reasons = [];
-  if (nameScore < 0.72) reasons.push("name_not_confidently_matched");
-  if (!institutionFound) reasons.push("institution_name_not_found");
-  if (!regPresent || !patternFound) reasons.push("registration_number_not_confirmed");
-  if (!yearFound) reasons.push("current_academic_year_not_found");
-  const confidence = Math.round(nameScore * 100);
-  return {
-    outcome: reasons.length === 0 ? "likely_match" : "uncertain_match",
-    confidence,
-    reasons,
-    passed: reasons.length === 0
-  };
-}") + "\\b", "i").test(rawText)
-  );
+  const ocrTokens = new Set(normalizedText.split(/[^a-z0-9]+/).filter(Boolean));
+  const allNameTokensPresent = targetTokens.length >= 2 && targetTokens.every((token) => ocrTokens.has(token));
   const nameScore = Math.max(lineScore, allNameTokensPresent ? 0.9 : 0);
+
   const institutionFound = [institution.name, ...(institution.aliases || [])]
     .some((alias) => normalizedText.includes(String(alias).toLowerCase()));
+
   const registrationNormalized = String(registrationNumber || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const textNormalized = normalizedText.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const regPresent = registrationNormalized.length >= 4 && textNormalized.includes(registrationNormalized);
   const patternFound = (institution.registration_patterns || []).some((pattern) => {
     try { return new RegExp(pattern, "i").test(rawText); } catch { return false; }
   });
+
   const year = new Date().getFullYear();
   const yearFound = normalizedText.includes(String(year)) || normalizedText.includes(String(year + 1));
   const reasons = [];
@@ -178,6 +155,7 @@ export function evaluateOcr(text, declaredName, institution, registrationNumber)
   if (!institutionFound) reasons.push("institution_name_not_found");
   if (!regPresent || !patternFound) reasons.push("registration_number_not_confirmed");
   if (!yearFound) reasons.push("current_academic_year_not_found");
+
   return {
     outcome: reasons.length === 0 ? "likely_match" : "uncertain_match",
     confidence: Math.round(nameScore * 100),
