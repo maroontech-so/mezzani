@@ -8,6 +8,7 @@ const SYSTEM_ACCOUNTS = [
   ["EXPENSE_PAYLIX_FEES", "Paylix transaction processing fees", "expense"],
   ["FUND_MEALS", "Meal-support funds available for allocation", "liability"],
   ["PAYOUTS_PAYABLE", "Student payouts reserved and awaiting settlement", "liability"],
+  ["PAYOUT_PROVIDER_RESERVED", "Paylix payout-wallet funds reserved for submitted transfers", "liability"],
   ["OPERATING_FUNDING", "External operating funding control", "equity"]
 ];
 

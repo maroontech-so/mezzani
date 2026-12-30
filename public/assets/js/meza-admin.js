@@ -85,6 +85,7 @@ function accountList(accounts) {
     ASSET_COLLECTIONS:["Collection channel clearing","Incoming money confirmed by Paylix"],
     ASSET_PAYOUT_WALLET:["Payout wallet","Provider money available for student transfers"],
     ASSET_SERVICE_WALLET:["Service-fee wallet","Provider wallet used for Paylix fees"],
+    PAYOUT_PROVIDER_RESERVED:["Payout liquidity reserved","Paylix payout funds held for pending student transfers"],
     FUND_MEALS:["Unallocated meal-support fund","Funds available for admin allocation"],
     PAYOUTS_PAYABLE:["Payouts reserved","Funds reserved for payout settlement"],
     OPERATING_FUNDING:["Operating funding control","Offset for provider wallet top-ups"]

@@ -54,14 +54,19 @@ export function resolveTransactionStatus(current, incoming) {
 async function releasePayoutReservation(client, payout, reason) {
   const wallet = await ensureStudentWallet(client, payout.user_id);
   const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
+  const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+  const providerReserved = await accountByCode(client, "PAYOUT_PROVIDER_RESERVED");
+  const amount = Number(payout.amount_kes);
   await postJournal(client, {
     reference: "payout-release:" + payout.id,
     eventType: "payout_reservation_released",
-    description: "Release student payout reservation after failed provider submission",
+    description: "Release student and provider payout reservations after an unsuccessful transfer",
     metadata: { payoutId: payout.id, reason },
     entries: [
-      { accountId: payable.id, side: "debit", amount: Number(payout.amount_kes) },
-      { accountId: wallet.id, side: "credit", amount: Number(payout.amount_kes) }
+      { accountId: payable.id, side: "debit", amount },
+      { accountId: wallet.id, side: "credit", amount },
+      { accountId: providerReserved.id, side: "debit", amount },
+      { accountId: providerWallet.id, side: "credit", amount }
     ]
   });
 }
@@ -229,7 +234,7 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
             metadata: { payoutId: payout.id, providerTransactionId: String(data.transaction_id) },
             entries: [
               { accountId: payable.id, side: "debit", amount: Number(payout.amount_kes) },
-              { accountId: payoutWallet.id, side: "credit", amount: Number(payout.amount_kes) }
+              { accountId: (await accountByCode(client, "PAYOUT_PROVIDER_RESERVED")).id, side: "debit", amount: Number(payout.amount_kes) }
             ]
           });
           const postedFee = data.fee === undefined || data.fee === null ? Number(payout.provider_fee_kes || 0) : Number(data.fee);
@@ -508,47 +513,66 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
   if (!process.env.PAYLIX_API_KEY || !process.env.PAYLIX_CALLBACK_SECRET) return res.status(503).json({ error: "PAYLIX_NOT_CONFIGURED", message: "M-Pesa payouts are not configured yet." });
   const body = payoutSchema.parse(req.body);
   let payout;
-  try {
-    payout = await withTransaction(async (client) => {
-      const userResult = await client.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [req.user.id]);
-      const user = userResult.rows[0];
-      if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
-        throw Object.assign(new Error("Your student verification must be approved and current before requesting a payout."), { status: 403 });
-      }
-      if (!user.phone_ciphertext) throw Object.assign(new Error("Add and verify an M-Pesa number through student verification first."), { status: 409 });
-      const phone = decryptPII(user.phone_ciphertext);
-      const wallet = await ensureStudentWallet(client, user.id);
-      const balance = await getAccountBalance(wallet.id, client);
-      if (balance < body.amount) throw Object.assign(new Error("Your available meal-support balance is insufficient."), { status: 409 });
-      const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
-      const providerBalance = await getAccountBalance(providerWallet.id, client);
-      if (providerBalance < body.amount) {
-        throw Object.assign(new Error("The Paylix payout wallet has insufficient reconciled funds. Meza administrators must top it up before student payouts can be sent."), { status: 409 });
-      }
 
-      const id = crypto.randomUUID();
-      const externalReference = "MEZA-PAYOUT-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
-      const idempotencyKey = "meza-payout-" + id;
-      const created = await client.query(
-        "INSERT INTO payouts(id,user_id,phone_ciphertext,amount_kes,external_reference,idempotency_key,status) VALUES($1,$2,$3,$4,$5,$6,'reserved') RETURNING *",
-        [id, user.id, user.phone_ciphertext, body.amount, externalReference, idempotencyKey]
-      );
-      const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
-      await postJournal(client, {
-        reference: "payout-reserve:" + id,
-        eventType: "student_payout_reserved",
-        description: "Student M-Pesa payout reserved",
-        metadata: { payoutId: id },
-        entries: [
-          { accountId: wallet.id, side: "debit", amount: body.amount },
-          { accountId: payable.id, side: "credit", amount: body.amount }
-        ]
-      });
-      return { row: created.rows[0], phone };
+  payout = await withTransaction(async (client) => {
+    const userResult = await client.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [req.user.id]);
+    const user = userResult.rows[0];
+    if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
+      throw Object.assign(new Error("Your student verification must be approved and current before requesting a payout."), { status: 403 });
+    }
+    if (!user.phone_ciphertext) throw Object.assign(new Error("Add and verify an M-Pesa number through student verification first."), { status: 409 });
+
+    const active = await client.query(
+      "SELECT id FROM payouts WHERE user_id=$1 AND status IN ('reserved','pending','processing','pending_review','submission_unknown') LIMIT 1",
+      [user.id]
+    );
+    if (active.rowCount) {
+      throw Object.assign(new Error("You already have a payout awaiting a Paylix result. Check its status before requesting another."), { status: 409 });
+    }
+
+    const phone = decryptPII(user.phone_ciphertext);
+    const wallet = await ensureStudentWallet(client, user.id);
+    const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
+    const providerReserved = await accountByCode(client, "PAYOUT_PROVIDER_RESERVED");
+    const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
+    const lockIds = [wallet.id, providerWallet.id, providerReserved.id, payable.id].sort();
+    const locked = await client.query(
+      "SELECT id FROM ledger_accounts WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",
+      [lockIds]
+    );
+    if (locked.rowCount !== lockIds.length) throw new Error("One or more payout ledger accounts are missing.");
+
+    const studentBalance = await getAccountBalance(wallet.id, client);
+    if (studentBalance < body.amount) {
+      throw Object.assign(new Error("Your available meal-support balance is insufficient."), { status: 409 });
+    }
+    const providerBalance = await getAccountBalance(providerWallet.id, client);
+    if (providerBalance < body.amount) {
+      throw Object.assign(new Error("The Paylix payout wallet has insufficient available funds. Meza administrators must top it up before student payouts can be sent."), { status: 409 });
+    }
+
+    const id = crypto.randomUUID();
+    const externalReference = "MEZA-PAYOUT-" + id.replace(/-/g, "").slice(0,24).toUpperCase();
+    const idempotencyKey = "meza-payout-" + id;
+    const created = await client.query(
+      "INSERT INTO payouts(id,user_id,phone_ciphertext,amount_kes,external_reference,idempotency_key,status) VALUES($1,$2,$3,$4,$5,$6,'reserved') RETURNING *",
+      [id, user.id, user.phone_ciphertext, body.amount, externalReference, idempotencyKey]
+    );
+
+    await postJournal(client, {
+      reference: "payout-reserve:" + id,
+      eventType: "student_payout_reserved",
+      description: "Reserve student entitlement and Paylix payout-wallet liquidity",
+      metadata: { payoutId: id },
+      entries: [
+        { accountId: wallet.id, side: "debit", amount: body.amount },
+        { accountId: payable.id, side: "credit", amount: body.amount },
+        { accountId: providerWallet.id, side: "debit", amount: body.amount },
+        { accountId: providerReserved.id, side: "credit", amount: body.amount }
+      ]
     });
-  } catch (error) {
-    throw error;
-  }
+    return { row: created.rows[0], phone };
+  });
 
   try {
     const provider = await initiatePayout({
@@ -561,7 +585,7 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       "UPDATE payouts SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed','pending_review') THEN status WHEN $2='pending_review' THEN 'pending_review' ELSE 'pending' END,provider_fee_kes=CASE WHEN $4::bigint>0 THEN $4 ELSE provider_fee_kes END,provider_message=$3,updated_at=NOW() WHERE id=$5",
       [provider.transaction_id || null, provider.status, provider.status || "submitted", Number(provider.fee || 0), payout.row.id]
     );
-    res.status(202).json({ id: payout.row.public_id, status: provider.status || "pending", message: "Payout request submitted. It is not complete until Paylix confirms delivery." });
+    res.status(202).json({ id: payout.row.public_id, status: provider.status || "pending", message: "Payout request submitted. Both student and provider funds are reserved until Paylix confirms or rejects the transfer." });
   } catch (error) {
     if (error.status && error.status >= 400 && error.status < 500 && !error.ambiguous) {
       await withTransaction(async (client) => {
@@ -578,7 +602,7 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       throw error;
     }
     await query("UPDATE payouts SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE 'submission_unknown' END,provider_message=$1,updated_at=NOW() WHERE id=$2", [error.message.slice(0,300), payout.row.id]);
-    return res.status(202).json({ id: payout.row.public_id, status: "submission_unknown", message: "The provider response is uncertain. Funds remain reserved while the transaction is reconciled. Do not submit another payout." });
+    return res.status(202).json({ id: payout.row.public_id, status: "submission_unknown", message: "The provider response is uncertain. Student and provider funds remain reserved while the transaction is reconciled. Do not submit another payout." });
   }
 });
 
