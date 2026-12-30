@@ -7,7 +7,7 @@ import { z } from "zod";
 import { query, withTransaction } from "../db/index.js";
 import { requireAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
 import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, verifyPaylixCallback } from "../services/security.js";
-import { paylixConfigured, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
+import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
 import { sendInstitutionalOtp, confirmInstitutionalOtp, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
 
@@ -350,22 +350,41 @@ router.get("/institutions", async (req, res) => {
 
 router.get("/health", async (req, res) => {
   await query("SELECT 1");
+  const authConfigured = Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64));
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+  const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const emailConfigured = resendConfigured || smtpConfigured;
+  const piiEncryptionConfigured = Boolean(process.env.PII_ENCRYPTION_KEY);
+  const identityHashConfigured = Boolean(process.env.IDENTITY_HMAC_KEY);
+  const otpHmacConfigured = Boolean(process.env.OTP_HMAC_SECRET);
+  const kycStorageConfigured = process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
+  const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
+  const paylixConfiguredState = paylixConfigured();
+  const collectionChannel = await checkPaylixCollectionChannel();
+  const donationsAvailable = process.env.PAYMENTS_ENABLED === "true" && paylixConfiguredState && collectionChannel.ready && piiEncryptionConfigured;
+  const payoutProviderConfigured = Boolean(process.env.PAYLIX_API_KEY && process.env.PAYLIX_CALLBACK_SECRET && /^https:\/\//i.test(process.env.PAYLIX_CALLBACK_URL || ""));
+  const studentPayoutsAvailable = process.env.PAYOUTS_ENABLED === "true" && payoutProviderConfigured && piiEncryptionConfigured;
+
+  res.set("Cache-Control", "no-store");
   res.json({
     ok: true,
     service: "meza-api",
     database: "connected",
-    authConfigured: Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64)),
-    emailConfigured: Boolean((process.env.RESEND_API_KEY && process.env.RESEND_FROM) || (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)),
-    paylixConfigured: paylixConfigured(),
-    donationsAvailable: process.env.PAYMENTS_ENABLED !== "false" && paylixConfigured(),
-    studentPayoutsAvailable: process.env.PAYOUTS_ENABLED !== "false" && paylixConfigured(),
-    kycStorageConfigured: process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR),
-    kycSubmissionsAvailable: process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR),
-    piiEncryptionConfigured: Boolean(process.env.PII_ENCRYPTION_KEY),
-    otpHmacConfigured: Boolean(process.env.OTP_HMAC_SECRET),
-    identityHashConfigured: Boolean(process.env.IDENTITY_HMAC_KEY),
-    paymentsEnabled: process.env.PAYMENTS_ENABLED !== "false",
-    payoutsEnabled: process.env.PAYOUTS_ENABLED !== "false",
+    authConfigured,
+    emailConfigured,
+    emailProvider: resendConfigured ? "resend" : smtpConfigured ? "smtp" : "not_configured",
+    paylixConfigured: paylixConfiguredState,
+    paylixCollectionChannelReady: collectionChannel.ready,
+    paylixCollectionChannelStatus: collectionChannel.status,
+    donationsAvailable,
+    studentPayoutsAvailable,
+    kycStorageConfigured,
+    kycSubmissionsAvailable,
+    piiEncryptionConfigured,
+    otpHmacConfigured,
+    identityHashConfigured,
+    paymentsEnabled: process.env.PAYMENTS_ENABLED === "true",
+    payoutsEnabled: process.env.PAYOUTS_ENABLED === "true",
     time: new Date().toISOString()
   });
 });
