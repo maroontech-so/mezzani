@@ -512,8 +512,13 @@ async function googleSignIn() {
       customData: error?.customData || null
     });
     const code = String(error?.code || "");
-    const detail = code === "auth/invalid-credential"
-      ? "Google rejected the OAuth credential. Confirm Google is enabled in Firebase, a support email is selected, and this Render hostname is listed under Authentication authorised domains."
+    const rawMessage = String(error?.message || "").toLowerCase();
+    const isOAuthConfigurationError = code === "auth/invalid-credential" ||
+      rawMessage.includes("requested action is invalid") ||
+      rawMessage.includes("invalid oauth") ||
+      code === "auth/invalid-oauth-client-id";
+    const detail = isOAuthConfigurationError
+      ? "Firebase rejected the Google OAuth request. Check that Google is enabled, a support email is selected, the Firebase web app's API key/project/app ID match, and this Render hostname is listed under Authentication → Settings → Authorized domains."
       : authErrorMessage(error);
     notify(detail, "error");
   } finally {
