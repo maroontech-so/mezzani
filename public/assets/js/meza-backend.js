@@ -27,7 +27,7 @@ let loginPhoneRecaptcha = null;
 let loginPhoneConfirmation = null;
 let signupFlowInProgress = false;
 
-const initialized = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
+const initialized = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
 if (initialized) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
