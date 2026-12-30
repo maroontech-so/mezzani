@@ -118,3 +118,19 @@ test("signup email OTP and verified profile are enforced by the server", () => {
   assert.match(migration, /phone_verified_at/);
   assert.match(migration, /year_of_study/);
 });
+
+
+test("institutional email OTP is independent of KYC document storage readiness", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  const signupHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(backendSource, /otpButton\.disabled = !hasDomain \|\| !platformHealth\?\.authConfigured \|\| !platformHealth\?\.institutionalOtpAvailable;/);
+  assert.match(backendSource, /otpButton\.disabled = !authReady \|\| !emailReady;/);
+  const requestHandler = backendSource.slice(
+    backendSource.indexOf("window.requestInstitutionalOtp = async function"),
+    backendSource.indexOf("window.requestManualInstitutionReview = async function")
+  );
+  assert.doesNotMatch(requestHandler, /kycSubmissionsAvailable/);
+  assert.match(backendSource, /if \(!platformHealth\?\.kycSubmissionsAvailable\) return notify\("Your institutional email is verified, but student registration is paused/);
+  assert.match(signupHtml, /id="signup-storage-warning"/);
+  assert.match(backendSource, /storageWarning\.classList\.toggle\("hidden", kycReady\)/);
+});
