@@ -1156,6 +1156,7 @@ window.executeDonation = async function (rail) {
 };
 
 let platformHealth = null;
+document.getElementById("kyc-campus")?.addEventListener("change", updateInstitutionDomainNote);
 
 async function loadPlatformHealth() {
   const banner = document.getElementById("platform-status");
