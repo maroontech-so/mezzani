@@ -563,6 +563,8 @@ window.requestInstitutionalOtp = async function () {
   const email = document.getElementById("kyc-email")?.value.trim();
   const code = institutionCode();
   const institutionOption = document.getElementById("kyc-campus")?.selectedOptions?.[0];
+  if (!platformHealth?.kycSubmissionsAvailable) return notify("Student applications are temporarily unavailable because private, durable document storage has not passed the server readiness check. No documents have been accepted.", "error");
+  if (!platformHealth?.emailConfigured) return notify("Institutional email verification is unavailable. The administrator must configure Resend HTTPS email delivery before OTP verification can begin.", "error");
   if (!institutionState.loaded || institutionState.failed) return notify("The official institution register is unavailable. Refresh the page before continuing.", "error");
   if (!code || !institutionOption?.value) return notify("Select your university or college before continuing.", "error");
   if (institutionOption.dataset.emailEnabled !== "true") return notify("Meza does not yet have a verified institutional email domain for this institution. Contact support for an alternative manual verification route.", "warning");
@@ -587,6 +589,7 @@ window.requestInstitutionalOtp = async function () {
 
 window.requestManualInstitutionReview = async function () {
   if (!auth?.currentUser) return notify("Sign in with Firebase before requesting manual student review.", "error");
+  if (!platformHealth?.kycSubmissionsAvailable) return notify("Student applications are temporarily unavailable because private, durable document storage has not passed the server readiness check.", "error");
   const option = document.getElementById("kyc-campus")?.selectedOptions?.[0];
   if (!option?.value) return notify("Select your university or college first.", "error");
   if (option.dataset.emailEnabled === "true") return notify("This institution supports verified institutional email. Use the standard email verification route.", "warning");
@@ -641,6 +644,7 @@ window.confirmInstitutionalOtp = async function () {
 
 window.completeKycRegistration = async function () {
   if (!auth?.currentUser) return notify("Sign in with Google or email before submitting verification.");
+  if (!platformHealth?.kycSubmissionsAvailable) return notify("Student applications are temporarily unavailable because private, durable document storage has not passed the server readiness check.", "error");
   if (!institutionalEmailVerified && !state()?.institutionalEmailVerified && !manualInstitutionReviewRequested) return notify("Verify your institutional email or select the supported manual review route.", "error");
   if (!document.getElementById("kyc-consent")?.checked) return notify("Accept the document-processing privacy notice to continue.");
   if (!document.getElementById("kyc-adult")?.checked) return notify("Meza's current verification pilot is limited to applicants aged 18 and above.");
@@ -836,23 +840,50 @@ async function loadPlatformHealth() {
   try {
     platformHealth = await api("/health", { timeoutMs: 12000 });
     const paymentsReady = Boolean(platformHealth.donationsAvailable);
-    if (banner) banner.dataset.state = paymentsReady ? "ready" : "warning";
-    if (bannerText) bannerText.textContent = paymentsReady
-      ? "M-Pesa collection service is connected. Transactions are recorded only after Paylix confirmation."
-      : "M-Pesa collection is not yet available. Checkout will remain disabled until the provider and security checks are complete.";
+    const kycReady = Boolean(platformHealth.kycSubmissionsAvailable);
+    const emailReady = Boolean(platformHealth.emailConfigured);
+    const authReady = Boolean(platformHealth.authConfigured);
+    const notes = [];
+    if (paymentsReady) notes.push("M-Pesa collection is available");
+    else notes.push("M-Pesa collection is disabled or not fully verified");
+    if (!authReady) notes.push("account authentication is unavailable");
+    if (!emailReady) notes.push("institutional email verification needs an email provider");
+    if (!kycReady) notes.push("student applications are paused until private durable document storage is configured");
+    if (banner) banner.dataset.state = paymentsReady && authReady && emailReady && kycReady ? "ready" : "warning";
+    if (bannerText) bannerText.textContent = notes.join("; ") + ".";
     if (paymentNote) paymentNote.textContent = paymentsReady
-      ? "M-Pesa STK Push is available. Your contribution enters the meal-support fund only after Paylix's signed callback confirms payment."
-      : "M-Pesa is not ready on this server. No payment request can be submitted until Paylix and server-side security configuration are complete.";
+      ? "M-Pesa STK Push is available through the verified Paylix collection channel. A contribution enters the meal-support fund only after the signed provider callback confirms it."
+      : "M-Pesa checkout is disabled until Paylix credentials, the collection channel, callback verification and financial encryption pass the server readiness check.";
     if (paymentButton) {
       paymentButton.disabled = !paymentsReady;
-      paymentButton.title = paymentsReady ? "Request a secure M-Pesa STK prompt" : "M-Pesa collection is not configured";
+      paymentButton.title = paymentsReady ? "Request a secure M-Pesa STK prompt" : "M-Pesa collection is not available";
     }
+    const verificationNote = document.getElementById("student-verification-readiness");
+    const otpButton = document.getElementById("request-institutional-otp-button");
+    const manualButton = document.getElementById("manual-institution-review-button");
+    if (verificationNote) {
+      verificationNote.textContent = !authReady
+        ? "Student verification is unavailable because Firebase Authentication is not configured."
+        : !kycReady
+          ? "Student applications are temporarily paused. This deployment does not have verified durable private document storage and the required encryption configuration."
+          : !emailReady
+            ? "Institutional email codes are unavailable. An email provider must be configured before standard student verification can proceed."
+            : "Secure student verification is available. Select your institution to see its approved verification route.";
+    }
+    if (otpButton) otpButton.disabled = !authReady || !kycReady || !emailReady;
+    if (manualButton) manualButton.disabled = !authReady || !kycReady;
   } catch (error) {
     platformHealth = { donationsAvailable: false };
     if (banner) banner.dataset.state = "error";
     if (bannerText) bannerText.textContent = "Meza could not verify service readiness. Payment checkout is disabled.";
     if (paymentNote) paymentNote.textContent = "Service status could not be checked. Refresh the page before attempting a payment.";
     if (paymentButton) paymentButton.disabled = true;
+    const verificationNote = document.getElementById("student-verification-readiness");
+    if (verificationNote) verificationNote.textContent = "Secure service readiness could not be verified. Student verification and payment actions are disabled until the service responds.";
+    const otpButton = document.getElementById("request-institutional-otp-button");
+    const manualButton = document.getElementById("manual-institution-review-button");
+    if (otpButton) otpButton.disabled = true;
+    if (manualButton) manualButton.disabled = true;
   }
 }
 
