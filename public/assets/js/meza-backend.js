@@ -432,7 +432,7 @@ async function activateUser(user, navigate = true) {
       notify("Signed in. Complete or check your student verification.");
     }
   } catch (error) {
-    notify(error.message);
+    notify(errorMessage(error), "error");
   }
 }
 
@@ -505,7 +505,12 @@ window.requestInstitutionalOtp = async function () {
   if (!auth?.currentUser) return notify("Sign in with Google or email before starting student verification.");
   const email = document.getElementById("kyc-email")?.value.trim();
   const code = institutionCode();
-  if (!email) return notify("Enter your institutional email address.");
+  const institutionOption = document.getElementById("kyc-campus")?.selectedOptions?.[0];
+  if (!institutionState.loaded || institutionState.failed) return notify("The official institution register is unavailable. Refresh the page before continuing.", "error");
+  if (!code || !institutionOption?.value) return notify("Select your university or college before continuing.", "error");
+  if (institutionOption.dataset.emailEnabled !== "true") return notify("Meza does not yet have a verified institutional email domain for this institution. Contact support for an alternative manual verification route.", "warning");
+  if (!email) return notify("Enter your institutional email address.", "error");
+  if (!institutionOption.dataset.recognition) return notify("The selected institution is missing its recognition classification. Contact support.", "error");
   try {
     const result = await api("/verification/email/request-otp", {
       method: "POST",
@@ -547,7 +552,9 @@ window.completeKycRegistration = async function () {
   const registrationNumber = document.getElementById("kyc-student-id")?.value.trim();
   const file = document.getElementById("kyc-document")?.files?.[0];
   const phone = document.getElementById("kyc-phone")?.value.trim();
-  if (!registrationNumber || !file || !phone) return notify("Provide your registration number, M-Pesa number and one student proof image.");
+  const selectedInstitution = document.getElementById("kyc-campus")?.value;
+  if (!selectedInstitution) return notify("Choose your university or college from the official register.", "error");
+  if (!registrationNumber || !file || !phone) return notify("Provide your registration number, M-Pesa number and one student proof image.", "error");
 
   const body = new FormData();
   body.set("institution_code", institutionCode());
@@ -753,9 +760,6 @@ async function submitFeedback(event) {
 }
 
 document.getElementById("meza-feedback-form")?.addEventListener("submit", submitFeedback);
-document.getElementById("kyc-institution-search")?.addEventListener("input", () => {
-  if (institutionState.loaded) loadInstitutionRegister();
-});
 
 loadInstitutionRegister();
 loadPlatformHealth();
