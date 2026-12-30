@@ -64,6 +64,29 @@ In Firebase Console:
 
 The Firebase Web API key is intended for browser use. The Firebase Admin service account and its private key are server-only secrets.
 
+## Email delivery
+
+For Render-hosted deployments, use Resend's HTTPS API for institutional verification codes. Verify a sending domain in Resend, create an API key with email-send permission, and configure:
+
+- `RESEND_API_KEY`: server-only Resend API key.
+- `RESEND_FROM`: sender identity on the verified domain, for example `Meza Verification <verify@yourdomain.example>`.
+
+The backend uses HTTPS with a bounded request timeout. SMTP remains available as a fallback for hosts that permit outbound SMTP; Render free web services restrict outbound SMTP ports, so do not rely on port 587 for a free deployment. Never expose provider keys in browser code.
+
+## Institution register
+
+The institution selector is seeded from the Commission for University Education (CUE) Kenya approved-universities register dated 5 November 2026. It contains 89 records across public and private chartered universities, specialised degree-awarding institutions, constituent colleges and institutions with Letters of Interim Authority. These categories are deliberately kept separate; an institution with interim authority is not labelled a chartered university.
+
+Institutional email OTP is enabled only for domains that have been verified for the institution. Where CUE lists an institution but a verified student email domain is not published, an applicant may request a manual review using a verified Meza account email. The route is explicitly labelled, never auto-approves the applicant, and requires an authorised human reviewer to inspect the evidence. The register is a point-in-time catalogue and must be checked against current CUE notices before eligibility decisions are made.
+
+## Durable student-document storage
+
+Student identity images are sensitive records. The application refuses new KYC uploads unless both `KYC_STORAGE_DIR` and `KYC_STORAGE_DURABLE=true` are set. Set this flag only when the directory is mounted on a durable, access-controlled volume with a retention and backup policy. An ephemeral container filesystem is not suitable. The Render Blueprint attaches a private disk at `/var/data` and sets the flag accordingly. Render free web services do not support persistent disks, so student-document submission remains disabled on a free web service.
+
+## Image delivery
+
+The Docker build runs `npm run images:optimize` through Sharp. It converts the repository's student and meal photographs into local WebP assets under `public/assets/images`; the hero image is preloaded and lower-page images use lazy loading. The source JPEGs remain in the repository as the editable originals.
+
 ## Paylix setup
 
 Create a Paylix API key with **Collections**, **Read**, **Channels**, **Wallet**, **Payouts** and **Webhooks** permissions. Collections is used for STK Push, Channels supplies the configured `channel_id`, Read supports transaction reconciliation, Wallet funds the separate payout and service wallets, Payouts sends student transfers, and Webhooks retrieves the callback secret.
