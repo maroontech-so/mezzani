@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const money = (value) => "KES " + Number(value || 0).toLocaleString("en-KE");
 const dateTime = (value) => value ? new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const shortDate = (value) => value ? new Date(value).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "—";
-const cache = { dashboard:null, finance:null, reviews:[], students:[], donations:[], payouts:[], topups:[], ledger:[], incidents:[], health:null };
+const cache = { dashboard:null, finance:null, reviews:[], students:[], donations:[], payouts:[], topups:[], ledger:[], incidents:[], feedback:[], health:null };
 let auth = null;
 let provider = null;
 let adminUser = null;
@@ -39,6 +39,8 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const error = new Error(payload.message || "The request could not be completed.");
     error.status = response.status;
+    error.code = payload.error;
+    error.requestId = payload.requestId;
     throw error;
   }
   return payload;
@@ -48,7 +50,7 @@ function switchTab(name) {
   document.querySelectorAll("[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === "view-" + name));
   $("breadcrumb").textContent = "MEZA / " + name.replaceAll("-"," ").toUpperCase();
-  const titles = { overview:"Overview",verifications:"Verification queue",students:"Students",donations:"Donations",payouts:"Student payouts",finance:"Finance & ledger",incidents:"Finance incidents" };
+  const titles = { overview:"Overview",verifications:"Verification queue",students:"Students",donations:"Donations",payouts:"Student payouts",finance:"Finance & ledger",incidents:"Finance incidents",feedback:"Feedback inbox" };
   document.title = "Meza | " + (titles[name] || "Administration");
 }
 document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
@@ -108,6 +110,7 @@ function renderOverview() {
   $("kpi-incidents").textContent = d.unresolvedIncidents ?? 0;
   $("nav-review-count").textContent = d.pendingReviews ?? 0;
   $("nav-incident-count").textContent = d.unresolvedIncidents ?? 0;
+  $("nav-feedback-count").textContent = cache.feedback.filter((item) => item.status === "new").length;
   $("updated-at").textContent = "Updated " + dateTime(d.generatedAt);
   $("overview-wallets").innerHTML = accountList(cache.finance?.accounts || []);
   renderChart(d.daily || []);
@@ -316,6 +319,90 @@ function renderLedger() {
     body.appendChild(tr);
   });
 }
+function renderFeedback() {
+  const target = $("feedback-list");
+  if (!target) return;
+  target.replaceChildren();
+  const filter = $("feedback-status-filter")?.value || "all";
+  const rows = cache.feedback.filter((item) => filter === "all" || item.status === filter);
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "panel empty";
+    empty.textContent = filter === "all" ? "There are no feedback submissions yet." : "There are no messages with this status.";
+    target.appendChild(empty);
+    return;
+  }
+  rows.forEach((item) => {
+    const article = document.createElement("article");
+    article.className = "incident";
+    const heading = document.createElement("div");
+    heading.className = "incident-title";
+    heading.textContent = item.category.replaceAll("_"," ") + " · " + item.reference;
+    const meta = document.createElement("div");
+    meta.className = "incident-meta";
+    meta.textContent = dateTime(item.createdAt) + " · " + (item.name || "Anonymous") + (item.email ? " · " + item.email : "") + " · " + item.page;
+    const message = document.createElement("div");
+    message.className = "incident-details";
+    message.style.whiteSpace = "pre-wrap";
+    message.style.overflowWrap = "anywhere";
+    message.textContent = item.message || "[Message unavailable]";
+    const form = document.createElement("div");
+    form.className = "feedback-review-controls";
+    form.style.cssText = "display:grid;grid-template-columns:minmax(140px,220px) minmax(180px,1fr) auto;gap:10px;margin-top:12px;align-items:start";
+    const statusSelect = document.createElement("select");
+    statusSelect.className = "field";
+    statusSelect.style.cssText = "min-height:40px;padding:8px;border:1px solid #d3dbe3;border-radius:6px;background:white";
+    [["new","New"],["in_review","In review"],["resolved","Resolved"],["closed","Closed"]].forEach(([value,label]) => {
+      const option = new Option(label,value);
+      statusSelect.appendChild(option);
+    });
+    statusSelect.value = item.status;
+    const note = document.createElement("textarea");
+    note.rows = 2;
+    note.maxLength = 1000;
+    note.placeholder = "Internal resolution note (optional)";
+    note.value = item.adminNote || "";
+    note.style.cssText = "width:100%;min-width:0;padding:9px;border:1px solid #d3dbe3;border-radius:6px;resize:vertical;font:inherit;font-size:12px";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn tiny";
+    save.textContent = "Save";
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      save.textContent = "Saving…";
+      try {
+        await request("/admin/feedback/" + encodeURIComponent(item.id), {
+          method: "PATCH",
+          body: JSON.stringify({ status: statusSelect.value, adminNote: note.value.trim() })
+        });
+        showToast("Feedback " + item.reference + " updated.");
+        await loadFeedback();
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        save.disabled = false;
+        save.textContent = "Save";
+      }
+    });
+    form.append(statusSelect,note,save);
+    article.append(heading,meta,message,form);
+    if (item.adminNote) {
+      const previous = document.createElement("div");
+      previous.className = "notice";
+      previous.textContent = "Internal note: " + item.adminNote;
+      article.appendChild(previous);
+    }
+    target.appendChild(article);
+  });
+}
+
+async function loadFeedback() {
+  const result = await request("/admin/feedback?status=all&limit=200");
+  cache.feedback = result.feedback || [];
+  renderFeedback();
+  $("nav-feedback-count").textContent = cache.feedback.filter((item) => item.status === "new").length;
+}
+
 function renderIncidents() {
   const target = $("incidents");
   target.replaceChildren();
@@ -362,7 +449,7 @@ async function loadAll() {
   $("refresh").disabled = true;
   status("Refreshing operations data");
   try {
-    const [dashboard,finance,reviews,students,donations,payouts,topups,ledger,incidents,health] = await Promise.all([
+    const [dashboard,finance,reviews,students,donations,payouts,topups,ledger,incidents,feedback,health] = await Promise.all([
       request("/admin/dashboard"),
       request("/admin/finance/summary"),
       request("/admin/verifications"),
@@ -372,9 +459,10 @@ async function loadAll() {
       request("/admin/wallet-topups"),
       request("/admin/ledger?limit=150"),
       request("/admin/incidents"),
+      request("/admin/feedback?status=all&limit=200"),
       fetch("/api/health",{cache:"no-store"}).then(async (r) => {if(!r.ok)throw new Error("Health check failed");return r.json();})
     ]);
-    Object.assign(cache,{dashboard,finance,reviews:reviews.reviews || [],students:students.students || [],donations:donations.donations || [],payouts:payouts.payouts || [],topups:topups.topups || [],ledger:ledger.entries || [],incidents:incidents.incidents || [],health});
+    Object.assign(cache,{dashboard,finance,reviews:reviews.reviews || [],students:students.students || [],donations:donations.donations || [],payouts:payouts.payouts || [],topups:topups.topups || [],ledger:ledger.entries || [],incidents:incidents.incidents || [],feedback:feedback.feedback || [],health});
     renderOverview();
     renderReviews();
     renderStudents();
@@ -383,6 +471,7 @@ async function loadAll() {
     renderTopups();
     renderLedger();
     renderIncidents();
+    renderFeedback();
     status("All systems checked");
   } catch (error) {
     status("Refresh failed");
@@ -407,6 +496,13 @@ function exportCsv(name, rows, columns) {
 }
 
 $("refresh").addEventListener("click",loadAll);
+$("feedback-refresh").addEventListener("click",async () => {
+  $("feedback-refresh").disabled = true;
+  try { await loadFeedback(); showToast("Feedback inbox refreshed."); }
+  catch (error) { showToast(error.message); }
+  finally { $("feedback-refresh").disabled = false; }
+});
+$("feedback-status-filter").addEventListener("change",renderFeedback);
 $("student-search").addEventListener("input",renderStudents);
 $("student-status").addEventListener("change",renderStudents);
 $("donation-search").addEventListener("input",renderDonations);
