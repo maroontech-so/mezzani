@@ -230,7 +230,9 @@ function setDonationButton(button, loading, text) {
 }
 
 async function hashDonationPhone(phone) {
-  const data = new TextEncoder().encode(String(phone || "").replace(/\s+/g, ""));
+  let canonical = String(phone || "").replace(/\D/g, "");
+  if (canonical.startsWith("0")) canonical = "254" + canonical.slice(1);
+  const data = new TextEncoder().encode(canonical);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -760,6 +762,24 @@ window.executeDonation = async function (rail) {
         amount,
         phoneHash
       };
+
+  if (requestState.donationId) {
+    savePendingDonation(requestState);
+    setProcessing(true, "Checking existing M-Pesa payment…", "Checking the saved Paylix transaction. No new STK prompt will be sent.", requestState.donationId);
+    pollingDonation = true;
+    try {
+      await checkDonationStatus(requestState.donationId, 24);
+    } catch (error) {
+      notify(errorMessage(error), "error");
+    } finally {
+      pollingDonation = false;
+      setProcessing(false);
+      const saved = pendingDonationStore();
+      setDonationButton(button, false, saved ? "Check existing payment" : "Request M-Pesa prompt");
+    }
+    return;
+  }
+
   savePendingDonation(requestState);
   pollingDonation = true;
   setDonationButton(button, true, "Requesting M-Pesa prompt…");
