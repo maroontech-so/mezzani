@@ -39,5 +39,8 @@ jobs:
       - name: Check application JavaScript syntax
         run: npm run check
 
+      - name: Build production CSS and image assets
+        run: npm run build
+
       - name: Run automated tests
         run: npm test
