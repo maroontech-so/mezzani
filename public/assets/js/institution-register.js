@@ -255,7 +255,6 @@
   select.addEventListener("change", () => {
     const option = select.selectedOptions?.[0];
     const manualButton = document.getElementById("manual-institution-review-button");
-    const otpButton = document.getElementById("request-institutional-otp-button");
     if (manualButton) manualButton.classList.add("hidden");
     if (!option?.value) {
       setNote("Choose your institution to check its approved student-email domain.", "");
@@ -264,7 +263,6 @@
     const item = institutions.find((entry) => entry.code === option.value);
     if (!item) return;
     const hasDomain = Boolean(item.institutional_email_enabled);
-    if (otpButton) otpButton.disabled = !hasDomain;
     setNote(
       hasDomain
         ? "This institution has an approved email domain. Your address will be checked before an OTP is sent."
