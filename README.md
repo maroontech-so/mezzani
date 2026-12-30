@@ -66,7 +66,7 @@ The Firebase Web API key is intended for browser use. The Firebase Admin service
 
 ## Paylix setup
 
-Create a Paylix API key with the permissions required for collections, payouts, wallet operations and webhooks.
+Create a Paylix API key with **Collections**, **Read**, **Channels**, **Wallet**, **Payouts** and **Webhooks** permissions. Collections is used for STK Push, Channels supplies the configured `channel_id`, Read supports transaction reconciliation, Wallet funds the separate payout and service wallets, Payouts sends student transfers, and Webhooks retrieves the callback secret.
 
 Configure these server-side values:
 
@@ -77,7 +77,7 @@ Configure these server-side values:
 - `PAYLIX_REQUEST_SIGNING_SECRET`: only when the Paylix API key has request signing enabled.
 - `PAYLIX_API_BASE`: defaults to `https://api.paylix.co.ke/v1/mpesa`.
 
-Register the same HTTPS callback URL in Paylix. Do not put Paylix credentials in browser JavaScript. Start in the provider's test environment where available and validate STK collection, callback retries, payout, payout-wallet top-up and transaction reconciliation with small amounts before opening Meza to donors.
+Use Paylix's `GET /v1/mpesa/channels` endpoint (or its dashboard) to find the channel ID for `PAYLIX_CHANNEL_ID`. Register the same HTTPS callback URL in Paylix. Do not put Paylix credentials in browser JavaScript. Start in the provider's test environment where available and validate STK collection, callback retries, payout, payout-wallet top-up and transaction reconciliation with small amounts before opening Meza to donors.
 
 ## Deploy on Render
 

@@ -78,10 +78,15 @@ async function loadPublicSummary() {
       s.lunchesShared = Math.floor(s.totalDisbursedKes / 100);
       s.approvedStudentCount = Number(summary.approvedStudents || 0);
       s.approvedStudentCount = Number(summary.approvedStudents || 0);
-      s.impactSeries = (summary.weeklyPayouts || []).map((item) => ({
-        label: new Date(item.day + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "short" }),
-        kes: Number(item.amountKes || 0)
-      })).filter((item) => item.kes > 0);
+      let cumulativePayouts = 0;
+      const payoutPoints = (summary.weeklyPayouts || []).map((item) => {
+        cumulativePayouts += Number(item.amountKes || 0);
+        return {
+          label: new Date(item.day + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "short" }),
+          kes: cumulativePayouts
+        };
+      });
+      s.impactSeries = cumulativePayouts > 0 ? payoutPoints : [];
       if (typeof window.renderAll === "function") window.renderAll();
     }
   } catch (error) {
