@@ -341,6 +341,9 @@ router.get("/health", async (req, res) => {
     authConfigured: Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64)),
     emailConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
     paylixConfigured: paylixConfigured(),
+    piiEncryptionConfigured: Boolean(process.env.PII_ENCRYPTION_KEY),
+    otpHmacConfigured: Boolean(process.env.OTP_HMAC_SECRET),
+    identityHashConfigured: Boolean(process.env.IDENTITY_HMAC_KEY),
     paymentsEnabled: process.env.PAYMENTS_ENABLED !== "false",
     payoutsEnabled: process.env.PAYOUTS_ENABLED !== "false",
     time: new Date().toISOString()

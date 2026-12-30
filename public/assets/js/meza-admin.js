@@ -119,6 +119,9 @@ function renderReadiness(health) {
     ["PostgreSQL",health.database || "Unknown",health.database === "connected"],
     ["Firebase Admin",health.authConfigured ? "Configured" : "Missing",Boolean(health.authConfigured)],
     ["Email delivery",health.emailConfigured ? "Configured" : "Missing",Boolean(health.emailConfigured)],
+    ["Personal-data encryption",health.piiEncryptionConfigured ? "Configured" : "Missing",Boolean(health.piiEncryptionConfigured)],
+    ["OTP signing key",health.otpHmacConfigured ? "Configured" : "Missing",Boolean(health.otpHmacConfigured)],
+    ["Identity fingerprint key",health.identityHashConfigured ? "Configured" : "Missing",Boolean(health.identityHashConfigured)],
     ["Paylix",health.paylixConfigured ? "Configured" : "Missing",Boolean(health.paylixConfigured)]
   ];
   $("health-dot").className = "dot " + (health.ok && health.database === "connected" ? "ok" : "bad");
