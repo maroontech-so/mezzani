@@ -567,6 +567,7 @@ window.requestInstitutionalOtp = async function () {
   if (!email) return notify("Enter your institutional email address.", "error");
   if (!institutionOption.dataset.recognition) return notify("The selected institution is missing its recognition classification. Contact support.", "error");
   manualInstitutionReviewRequested = false;
+  setProcessing(true, "Sending verification code…", "Meza is sending a one-time code to the institution email address you supplied.");
   try {
     const result = await api("/verification/email/request-otp", {
       method: "POST",
@@ -577,6 +578,8 @@ window.requestInstitutionalOtp = async function () {
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
   } catch (error) {
     notify(errorMessage(error), "error");
+  } finally {
+    setProcessing(false);
   }
 };
 
@@ -616,6 +619,7 @@ window.confirmInstitutionalOtp = async function () {
   const email = document.getElementById("kyc-email")?.value.trim();
   const otp = document.getElementById("kyc-email-otp")?.value.trim();
   if (!/^\d{6}$/.test(otp || "")) return notify("Enter the six-digit code from your institution inbox.");
+  setProcessing(true, "Verifying institution email…", "Checking the one-time code against the server.");
   try {
     await api("/verification/email/confirm-otp", {
       method: "POST",
@@ -628,6 +632,8 @@ window.confirmInstitutionalOtp = async function () {
     if (typeof window.goSignupStep === "function") window.goSignupStep(3);
   } catch (error) {
     notify(errorMessage(error), "error");
+  } finally {
+    setProcessing(false);
   }
 };
 
@@ -655,8 +661,9 @@ window.completeKycRegistration = async function () {
   body.set("phone", phone);
   body.set("document", file);
 
+  setProcessing(true, "Submitting student evidence…", "Encrypting your document and sending it for an eligibility review. Do not close this page.");
   try {
-    const result = await api("/student/verification/submit", { method: "POST", body });
+    const result = await api("/student/verification/submit", { method: "POST", timeoutMs: 45000, body });
     const s = state();
     if (s) s.signupStep = 5;
     if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
@@ -675,6 +682,8 @@ window.completeKycRegistration = async function () {
     await activateUser(auth.currentUser, false);
   } catch (error) {
     notify(errorMessage(error), "error");
+  } finally {
+    setProcessing(false);
   }
 };
 
