@@ -1,41 +1,150 @@
-# Meza — Student meal support network
+# Meza — Kenyan student meal-support network
 
-Meza is a Kenyan student meal-support network designed around privacy, fair allocation and financial accountability.
+Meza connects contributors with eligible university and college students through a privacy-conscious student verification process, transparent allocations and recorded M-Pesa payouts.
 
-## Homepage
+This repository contains the public website, Express API, PostgreSQL schema, Firebase authentication integration, Paylix services and administrator console.
 
-The root `index.html` is the canonical public homepage. The three locally hosted photographs used by the page are kept in the repository root:
+## Technology
 
-- `students image.jpeg` — hero background.
-- `food.jpeg` — campus meal story.
-- `food-clean.jpeg` — meal-support process feature.
+- Node.js 22 + Express 5 API.
+- PostgreSQL as the source of truth for users, verification, donations, wallet balances and the financial ledger.
+- Firebase Authentication (Google and email/password).
+- Paylix M-Pesa STK collections, payout-wallet top-ups and student payouts.
+- Local Tesseract OCR for student-proof assessment.
+- Private KYC files on a Render persistent disk.
+- Docker deployment on Render.
 
-Keep these asset filenames stable unless you also update their references in `index.html`.
+## Financial operating model
+
+A Paylix STK prompt is not proof of payment. A donation stays pending until a signature-verified Paylix callback confirms the transaction and its amount. The backend then records a balanced ledger journal and credits the meal-support fund.
+
+Confirmed donations are not automatically paid out. They remain in the unallocated meal-support fund until an authorised Meza administrator records an allocation to an approved student wallet. A student payout is recorded as successful only after Paylix confirms delivery.
+
+Paylix separates the collection channel, payout wallet and service-fee wallet. The admin console can request an M-Pesa top-up to the payout wallet and the ledger records it only after its callback is confirmed. The separate Paylix service-fee wallet must also be funded through Paylix's own wallet controls. The ledger is an internal accounting record, not a direct display of provider balances; reconcile all provider deposits, fees, collections and payouts.
 
 ## Run locally
 
-From the repository root:
+Requirements: Node.js 22, PostgreSQL, Tesseract OCR with English language data.
 
-```bash
-python3 -m http.server 8080
-```
+1. Copy `.env.example` to `.env`.
+2. Set `DATABASE_URL` to a PostgreSQL database.
+3. Generate three independent secrets:
 
-Open http://localhost:8080.
+   ```bash
+   openssl rand -base64 32
+   openssl rand -base64 32
+   openssl rand -base64 32
+   ```
 
-The page uses Google Fonts and Tailwind CSS from CDNs, so those assets require an internet connection. The photographs are served directly from this repository.
+   Assign them separately to `PII_ENCRYPTION_KEY`, `OTP_HMAC_SECRET` and `IDENTITY_HMAC_KEY`. Never reuse a key for multiple purposes.
+4. Configure Firebase web settings and a Firebase Admin service account.
+5. Configure SMTP for institutional email OTP delivery.
+6. Install Tesseract locally (Ubuntu/Debian: `sudo apt-get install tesseract-ocr tesseract-ocr-eng`).
+7. Install dependencies, migrate and seed:
+
+   ```bash
+   npm install
+   npm run db:migrate
+   npm run db:seed
+   npm start
+   ```
+
+Open http://localhost:10000. The administrator console is at http://localhost:10000/admin.
+
+## Firebase setup
+
+In Firebase Console:
+
+1. Create a Firebase project and register a Web App.
+2. Enable Google and Email/Password under Authentication > Sign-in method.
+3. Add your Render hostname under Authentication > Settings > Authorized domains.
+4. Copy the Web App values to `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` and `FIREBASE_APP_ID`.
+5. Create a Firebase Admin service account. Store its JSON as a single-line value in `FIREBASE_SERVICE_ACCOUNT_JSON`, or base64-encode the JSON and use `FIREBASE_SERVICE_ACCOUNT_BASE64`.
+6. Sign in once with the account that should administer Meza, copy its Firebase UID from Firebase Authentication and add that UID to `ADMIN_FIREBASE_UIDS` in Render. Separate multiple UIDs with commas.
+
+The Firebase Web API key is intended for browser use. The Firebase Admin service account and its private key are server-only secrets.
+
+## Paylix setup
+
+Create a Paylix API key with the permissions required for collections, payouts, wallet operations and webhooks.
+
+Configure these server-side values:
+
+- `PAYLIX_API_KEY`: Paylix API key.
+- `PAYLIX_CHANNEL_ID`: Meza's M-Pesa collection channel ID.
+- `PAYLIX_CALLBACK_URL`: `https://YOUR-RENDER-HOST.onrender.com/api/paylix/callback`.
+- `PAYLIX_CALLBACK_SECRET`: the webhook signing secret retrieved from Paylix's documented callback-secret endpoint; store the returned webhook secret here.
+- `PAYLIX_REQUEST_SIGNING_SECRET`: only when the Paylix API key has request signing enabled.
+- `PAYLIX_API_BASE`: defaults to `https://api.paylix.co.ke/v1/mpesa`.
+
+Register the same HTTPS callback URL in Paylix. Do not put Paylix credentials in browser JavaScript. Start in the provider's test environment where available and validate STK collection, callback retries, payout, payout-wallet top-up and transaction reconciliation with small amounts before opening Meza to donors.
 
 ## Deploy on Render
 
-Create a **Static Site** connected to this repository:
+1. Push this repository to GitHub.
+2. In Render, create a **Blueprint** and select this repository.
+3. Review the resources described by `render.yaml`:
+   - a paid Docker web service;
+   - a managed PostgreSQL database;
+   - a persistent disk mounted at `/var/data` for private KYC review documents.
+4. Apply the Blueprint. The pre-deploy command runs database migrations and institution seeding.
+5. Add all unsynchronised secrets in the Render service environment. At minimum, configure Firebase, the three independent cryptographic keys, SMTP and Paylix.
+6. Replace the placeholder Render hostname in `APP_BASE_URL`, `CORS_ORIGINS` and `PAYLIX_CALLBACK_URL` if Render assigns another hostname or you use a custom domain.
+7. Add that hostname to Firebase's authorised domains and register the same HTTPS callback in Paylix.
+8. Verify `/api/health`, sign in at `/admin` with an authorised admin UID, and complete end-to-end payment tests before enabling public contributions.
 
-- Branch: `main`
-- Build command: leave empty
-- Publish directory: `.`
+The Dockerfile installs Tesseract and English language data in the runtime image. KYC cleanup runs in the web service every six hours because review images live on its persistent disk. You can also run the cleanup manually with `npm run cleanup`.
 
-The included `render.yaml` describes this configuration. The homepage is plain HTML and does not require a build step.
+## Environment variables
 
-## Scope and launch notes
+See `.env.example` for the full list. Never commit `.env`, Firebase service-account JSON, Paylix API keys, callback secrets or encryption keys.
 
-This repository currently contains the public homepage prototype. Student authentication, KYC, donation collection, allocation, wallets and payouts are not connected to production services.
+## API overview
 
-Do not represent demo screens or preview notices as live payment functionality. Before launch, connect all displayed impact and financial figures to reconciled backend records and complete the required privacy, security and operational reviews.
+Public:
+- `GET /api/health`
+- `GET /api/config`
+- `GET /api/public/summary`
+- `POST /api/donations/stk`
+- `GET /api/donations/:id`
+- `POST /api/paylix/callback`
+
+Authenticated student:
+- `GET /api/me`
+- `POST /api/verification/email/request-otp`
+- `POST /api/verification/email/confirm-otp`
+- `POST /api/student/verification/submit`
+- `GET /api/student/overview`
+- `PATCH /api/student/preferences`
+- `POST /api/student/payouts`
+- `GET /api/student/payouts/:id`
+
+Administrator (Firebase UID must be listed in `ADMIN_FIREBASE_UIDS`):
+- `GET /api/admin/verifications`
+- `GET /api/admin/verifications/:id/document`
+- `POST /api/admin/verifications/:id/decision`
+- `GET /api/admin/students`
+- `POST /api/admin/allocations`
+- `GET /api/admin/finance/summary`
+- `GET /api/admin/donations`
+- `GET /api/admin/payouts`
+- `POST /api/admin/paylix/payout-wallet/topups`
+- `POST /api/admin/paylix/reconcile/:kind/:id`
+
+## Tests
+
+```bash
+npm run check
+npm test
+```
+
+GitHub Actions runs syntax checks and automated tests on pushes and pull requests to `main`.
+
+## Production readiness boundaries
+
+- Tesseract produces a recommendation. Final student approval remains a human decision. OCR auto-approval is disabled by default.
+- The 18+ gate in this version is self-declaration, not independent age verification. The application blocks an applicant who declares they are under 18, but a checkbox alone cannot reliably establish age. A guardian-consent workflow is not implemented.
+- The institution/domain list is a configurable starter allowlist, not a complete, continuously updated CUE/TVETA registry. Verify and maintain institutional domains and registration patterns before launch.
+- Contact and student phone numbers are encrypted at rest by the application. Student registration numbers are represented by keyed HMAC fingerprints rather than plaintext.
+- Do not claim legal compliance only because technical safeguards exist. Complete a Kenyan privacy impact assessment, data-controller/processor review, ODPC obligations, payment-provider and financial-services review, terms, complaints process and operational reconciliation before handling public funds.
+- Live Firebase, SMTP and Paylix operation requires project-specific credentials and provider-side configuration. This repository does not contain or invent those credentials.
