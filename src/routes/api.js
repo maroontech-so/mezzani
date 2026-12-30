@@ -350,7 +350,9 @@ router.get("/institutions", async (req, res) => {
 
 router.get("/health", async (req, res) => {
   await query("SELECT 1");
-  const authConfigured = Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64));
+  const firebaseAdminConfigured = Boolean(process.env.FIREBASE_PROJECT_ID && (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64));
+  const firebaseWebConfigured = Boolean(process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_WEB_API_KEY && process.env.FIREBASE_APP_ID);
+  const authConfigured = firebaseAdminConfigured && firebaseWebConfigured;
   const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
   const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
   const emailConfigured = resendConfigured || smtpConfigured;
@@ -359,6 +361,7 @@ router.get("/health", async (req, res) => {
   const otpHmacConfigured = Boolean(process.env.OTP_HMAC_SECRET);
   const kycStorageConfigured = process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
   const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
+  const institutionalOtpAvailable = emailConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const paylixConfiguredState = paylixConfigured();
   const collectionChannel = await checkPaylixCollectionChannel();
   const donationsAvailable = process.env.PAYMENTS_ENABLED === "true" && paylixConfiguredState && collectionChannel.ready && piiEncryptionConfigured;
@@ -372,6 +375,7 @@ router.get("/health", async (req, res) => {
     database: "connected",
     authConfigured,
     emailConfigured,
+    institutionalOtpAvailable,
     emailProvider: resendConfigured ? "resend" : smtpConfigured ? "smtp" : "not_configured",
     paylixConfigured: paylixConfiguredState,
     paylixCollectionChannelReady: collectionChannel.ready,
@@ -764,6 +768,9 @@ router.get("/donations/:id", async (req, res) => {
 });
 
 router.post("/feedback", async (req, res) => {
+  if (!process.env.PII_ENCRYPTION_KEY) {
+    return res.status(503).json({ error: "PII_ENCRYPTION_NOT_CONFIGURED", message: "Secure message storage is not configured. Please use the published support contact while the administrator completes encryption setup." });
+  }
   const body = z.object({
     category: z.enum(["general","contribution","student","institution","feedback","privacy"]),
     name: z.string().trim().max(100).optional().default(""),
