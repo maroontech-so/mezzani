@@ -67,8 +67,8 @@ export async function sendStudentSignupOtp(input, institution, requestMeta = {})
   const email = String(input.institutionalEmail || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + email);
   const duplicate = await query(
-    "SELECT id FROM users WHERE institutional_email_hash=$1 OR LOWER(email)=$2 LIMIT 1",
-    [emailHash, email]
+    "SELECT id FROM users WHERE (institutional_email_hash=$1 OR LOWER(email)=$2) AND ($3::text IS NULL OR firebase_uid<>$3) LIMIT 1",
+    [emailHash, email, input.firebaseUid || null]
   );
   if (duplicate.rowCount) {
     throw Object.assign(new Error("An account already uses this email address. Sign in to continue instead of creating another account."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
