@@ -55,18 +55,31 @@ app.use(express.json({ limit: "64kb" }));
 app.use("/api/donations/stk", donationLimiter);
 app.use("/api", apiRouter);
 
-app.get("/", (req, res) => res.sendFile(path.join(root, "index.html")));
-app.get("/index.html", (req, res) => res.sendFile(path.join(root, "index.html")));
-app.get("/admin", (req, res) => res.sendFile(path.join(root, "public", "admin.html")));
-app.get("/admin.html", (req, res) => res.sendFile(path.join(root, "public", "admin.html")));
+const sendHtml = (filename) => (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.sendFile(filename);
+};
+app.get("/", sendHtml(path.join(root, "index.html")));
+app.get("/index.html", sendHtml(path.join(root, "index.html")));
+app.get("/admin", sendHtml(path.join(root, "public", "admin.html")));
+app.get("/admin.html", sendHtml(path.join(root, "public", "admin.html")));
 for (const filename of ["students image.jpeg","food.jpeg","food-clean.jpeg"]) {
   app.get("/" + encodeURIComponent(filename), (req, res) => res.sendFile(path.join(root, filename)));
 }
 app.use("/assets", express.static(path.join(root, "public", "assets"), {
   dotfiles: "deny",
   fallthrough: false,
-  immutable: true,
-  maxAge: process.env.NODE_ENV === "production" ? "1d" : 0
+  immutable: false,
+  maxAge: process.env.NODE_ENV === "production" ? "7d" : 0,
+  setHeaders(res, filePath) {
+    const extension = path.extname(filePath).toLowerCase();
+    if ([".js",".mjs",".css",".html",".json",".map"].includes(extension)) {
+      res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
+    } else if ([".webp",".avif",".jpg",".jpeg",".png",".svg",".woff",".woff2",".ttf"].includes(extension)) {
+      res.setHeader("Cache-Control", "public, max-age=604800");
+    }
+  }
 }));
 
 app.use("/api", (req, res) => res.status(404).json({ error: "NOT_FOUND", message: "API endpoint not found." }));
