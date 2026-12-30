@@ -1267,7 +1267,7 @@
                   <p class="text-xs text-[#6B7280]">New to Meza?</p>
                   <button type="button" onclick="switchAuthTab('kyc')" class="mt-1 text-sm font-bold text-[#2e568f] underline underline-offset-4">Create your student account</button>
                 </div>
-                <button type="button" onclick="resendAccountVerification()" class="w-full text-xs font-bold text-[#435b75] underline underline-offset-4">Resend account verification email</button>
+                <button id="resend-account-verification" type="button" onclick="resendAccountVerification()" class="w-full text-xs font-bold text-[#435b75] underline underline-offset-4">Resend account verification email</button>
               </div>
 
             </div>
@@ -1839,6 +1839,10 @@
       });
       document.getElementById('login-input-email-wrap').classList.toggle('hidden', method !== 'email');
       document.getElementById('login-input-phone-wrap').classList.toggle('hidden', method !== 'phone');
+      const emailButton = document.getElementById('login-email-submit');
+      if (emailButton) emailButton.classList.toggle('hidden', method !== 'email');
+      const resend = document.getElementById('resend-account-verification');
+      if (resend) resend.classList.toggle('hidden', method !== 'email');
     }
 
     function triggerGoogleSignIn() {
