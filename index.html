@@ -1662,7 +1662,8 @@
       totalDisbursedKes: 0,
       comrades: [],
       impactSeries: [],
-      comradeHistory: []
+      comradeHistory: [],
+      approvedStudentCount: 0
     };
 
     function calcPriority(c) {
@@ -2204,13 +2205,13 @@
       const statComrades = document.getElementById('stat-comrades');
       if (statLunches) statLunches.textContent = state.lunchesShared;
       if (statTotal) statTotal.textContent = `KES ${state.totalDisbursedKes.toLocaleString()}`;
-      if (statComrades) statComrades.textContent = state.comrades.length;
+      if (statComrades) statComrades.textContent = Number(state.approvedStudentCount || 0).toLocaleString('en-KE');
 
       const cDon = document.getElementById('chart-total-donations');
       const cCom = document.getElementById('chart-total-comrades');
       const cLun = document.getElementById('chart-total-lunches');
       if (cDon) cDon.textContent = `KES ${state.totalDisbursedKes.toLocaleString()}`;
-      if (cCom) cCom.textContent = state.comrades.length;
+      if (cCom) cCom.textContent = Number(state.approvedStudentCount || 0).toLocaleString('en-KE');
       if (cLun) cLun.textContent = state.lunchesShared;
       renderImpactChart();
 

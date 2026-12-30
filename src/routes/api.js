@@ -649,7 +649,7 @@ router.get("/admin/finance/summary", requireAuth, requireAdmin, async (req, res)
 router.get("/admin/dashboard", requireAuth, requireAdmin, async (req, res) => {
   const [donations, payouts, students, verifications, incidents, allocations, daily] = await Promise.all([
     query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount FROM donations WHERE status='completed'"),
-    query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount,COUNT(*) FILTER (WHERE status IN ('pending','processing','pending_review','submission_unknown'))::int AS pending_count FROM payouts WHERE status='completed'"),
+    query("SELECT COUNT(*)::int AS count,COALESCE(SUM(amount_kes),0)::bigint AS amount,COUNT(*) FILTER (WHERE status IN ('reserved','pending','processing','pending_review','submission_unknown'))::int AS pending_count FROM payouts WHERE status='completed'"),
     query("SELECT COUNT(*) FILTER (WHERE verification_status='approved' AND verified_until>NOW())::int AS approved,COUNT(*) FILTER (WHERE verification_status IN ('pending_manual_review','document_submitted','ocr_processing'))::int AS pending,COUNT(*)::int AS total FROM users WHERE role='student'"),
     query("SELECT COUNT(*)::int AS count FROM verification_requests WHERE status='pending_manual_review'"),
     query("SELECT COUNT(*)::int AS count FROM finance_incidents WHERE resolved_at IS NULL"),

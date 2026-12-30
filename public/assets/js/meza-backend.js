@@ -77,6 +77,7 @@ async function loadPublicSummary() {
       s.totalDisbursedKes = Number(summary.successfulPayoutsKes || 0);
       s.lunchesShared = Math.floor(s.totalDisbursedKes / 100);
       s.approvedStudentCount = Number(summary.approvedStudents || 0);
+      s.approvedStudentCount = Number(summary.approvedStudents || 0);
       s.impactSeries = (summary.weeklyPayouts || []).map((item) => ({
         label: new Date(item.day + "T00:00:00").toLocaleDateString("en-KE", { day: "numeric", month: "short" }),
         kes: Number(item.amountKes || 0)
@@ -398,8 +399,8 @@ window.executeDonation = async function (rail) {
   }
 };
 
+loadPublicSummary();
 if (auth) {
-  loadPublicSummary();
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
       const s = state();

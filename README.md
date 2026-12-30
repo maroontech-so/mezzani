@@ -20,7 +20,7 @@ A Paylix STK prompt is not proof of payment. A donation stays pending until a si
 
 Confirmed donations are not automatically paid out. They remain in the unallocated meal-support fund until an authorised Meza administrator records an allocation to an approved student wallet. A student payout is recorded as successful only after Paylix confirms delivery.
 
-Paylix separates the collection channel, payout wallet and service-fee wallet. The admin console can request an M-Pesa top-up to the payout wallet and the ledger records it only after its callback is confirmed. The separate Paylix service-fee wallet must also be funded through Paylix's own wallet controls. The ledger is an internal accounting record, not a direct display of provider balances; reconcile all provider deposits, fees, collections and payouts.
+Paylix separates the collection channel, payout wallet and service-fee wallet. The admin console can request separate M-Pesa top-ups to the payout wallet and service-fee wallet, and the ledger records each only after its callback is confirmed. The separate Paylix service-fee wallet must also be funded through Paylix's own wallet controls. The ledger is an internal accounting record, not a direct display of provider balances; reconcile all provider deposits, fees, collections and payouts.
 
 ## Run locally
 
@@ -73,7 +73,7 @@ Configure these server-side values:
 - `PAYLIX_API_KEY`: Paylix API key.
 - `PAYLIX_CHANNEL_ID`: Meza's M-Pesa collection channel ID.
 - `PAYLIX_CALLBACK_URL`: `https://YOUR-RENDER-HOST.onrender.com/api/paylix/callback`.
-- `PAYLIX_CALLBACK_SECRET`: the webhook signing secret retrieved from Paylix's documented callback-secret endpoint; store the returned webhook secret here.
+- `PAYLIX_CALLBACK_SECRET`: the webhook signing secret retrieved from Paylix's documented callback-secret endpoint; store the returned webhook secret here. You can use `PAYLIX_API_KEY=... npm run paylix:callback-secret` locally to retrieve it without sending it to the browser.
 - `PAYLIX_REQUEST_SIGNING_SECRET`: only when the Paylix API key has request signing enabled.
 - `PAYLIX_API_BASE`: defaults to `https://api.paylix.co.ke/v1/mpesa`.
 
