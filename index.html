@@ -2204,7 +2204,7 @@
       const statTotal = document.getElementById('stat-total-kes');
       const statComrades = document.getElementById('stat-comrades');
       if (statLunches) statLunches.textContent = state.lunchesShared;
-      if (statTotal) statTotal.textContent = `KES ${state.totalDisbursedKes.toLocaleString()}`;
+      if (statTotal) statTotal.textContent = `KES ${Number(state.totalDisbursedKes || 0).toLocaleString()}`;
       if (statComrades) statComrades.textContent = Number(state.approvedStudentCount || 0).toLocaleString('en-KE');
 
       const cDon = document.getElementById('chart-total-donations');

@@ -144,7 +144,11 @@ async function activateUser(user, navigate = true) {
     const verified = profile.verificationStatus === "approved" &&
       profile.verifiedUntil && new Date(profile.verifiedUntil) > new Date();
     const s = state();
-    if (s) s.comradeAuthenticated = Boolean(verified);
+    if (s) {
+      s.comradeAuthenticated = Boolean(verified);
+      s.institutionalEmailVerified = Boolean(profile.institutionalEmailVerifiedAt);
+    }
+    institutionalEmailVerified = Boolean(profile.institutionalEmailVerifiedAt);
     updateDashboardGate();
 
     const navLabel = document.getElementById("nav-account-label");
@@ -164,6 +168,8 @@ async function activateUser(user, navigate = true) {
         const paragraph = document.querySelector("#signup-step-5 p");
         if (headline) headline.textContent = "Verification is under review";
         if (paragraph) paragraph.textContent = "Your submission is in Meza's private review queue. Your student wallet becomes available after approval.";
+      } else if (profile.institutionalEmailVerifiedAt && typeof window.goSignupStep === "function") {
+        window.goSignupStep(3);
       }
       notify("Signed in. Complete or check your student verification.");
     }

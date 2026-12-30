@@ -639,8 +639,8 @@ router.post("/admin/paylix/payout-wallet/topups", requireAuth, requireAdmin, asy
   try {
     const provider = await initiatePayoutWalletTopup({ amount: body.amount, phone, reference, wallet: body.wallet });
     await query(
-      "UPDATE paylix_wallet_topups SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $2 END,provider_message=$3,updated_at=NOW() WHERE id=$4",
-      [provider.transaction_id || null, provider.status || "processing", provider.message || "STK prompt requested", id]
+      "UPDATE paylix_wallet_topups SET provider_transaction_id=COALESCE(provider_transaction_id,$1),status=CASE WHEN status IN ('completed','failed','cancelled','reversed','pending_review') THEN status WHEN $2 IN ('failed','cancelled') THEN $2 ELSE 'processing' END,provider_message=$3,updated_at=NOW() WHERE id=$4",
+      [provider.transaction_id || null, provider.status, provider.message || "STK prompt requested", id]
     );
     res.status(202).json({
       reference,
@@ -651,7 +651,7 @@ router.post("/admin/paylix/payout-wallet/topups", requireAuth, requireAdmin, asy
     });
   } catch (error) {
     await query(
-      "UPDATE paylix_wallet_topups SET status=CASE WHEN status='completed' THEN status ELSE $1 END,provider_message=$2,updated_at=NOW() WHERE id=$3",
+      "UPDATE paylix_wallet_topups SET status=CASE WHEN status IN ('completed','failed','cancelled','reversed') THEN status ELSE $1 END,provider_message=$2,updated_at=NOW() WHERE id=$3",
       [error.ambiguous ? "submission_unknown" : "failed", error.message.slice(0,300), id]
     );
     throw error;
