@@ -7,6 +7,19 @@ function decodeKey(value, label) {
   return key;
 }
 
+export function cryptoReadiness() {
+  let piiEncryptionConfigured = false;
+  try {
+    const value = String(process.env.PII_ENCRYPTION_KEY || "");
+    piiEncryptionConfigured = /^[A-Za-z0-9+/]+={0,2}$/.test(value) && decodeKey(value, "PII_ENCRYPTION_KEY").length === 32;
+  } catch {
+    piiEncryptionConfigured = false;
+  }
+  const otpHmacConfigured = String(process.env.OTP_HMAC_SECRET || "").length >= 32;
+  const identityHashConfigured = String(process.env.IDENTITY_HMAC_KEY || "").length >= 32;
+  return { piiEncryptionConfigured, otpHmacConfigured, identityHashConfigured };
+}
+
 export function hmacHex(secret, value) {
   if (!secret) throw new Error("A cryptographic HMAC secret is not configured.");
   return crypto.createHmac("sha256", secret).update(value, "utf8").digest("hex");
@@ -21,16 +34,16 @@ export function hashRegistrationNumber(institutionCode, registrationNumber) {
 export function normalizeInstitutionalEmail(input, institution) {
   const email = String(input || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    throw new Error("Enter a valid institutional email address.");
+    throw Object.assign(new Error("Enter a valid institutional email address."), { status: 400, code: "INVALID_INSTITUTIONAL_EMAIL" });
   }
   const parts = email.split("@");
   const local = parts[0];
   const domain = parts[1];
   const publicDomains = new Set(["gmail.com","googlemail.com","yahoo.com","yahoo.co.uk","outlook.com","hotmail.com","live.com","icloud.com","me.com","proton.me","protonmail.com"]);
-  if (publicDomains.has(domain)) throw new Error("Use your institution email address, not a public email account.");
+  if (publicDomains.has(domain)) throw Object.assign(new Error("Use your institution email address, not a public email account."), { status: 400, code: "PUBLIC_EMAIL_NOT_ALLOWED" });
 
   const approved = (institution.domains || []).some((base) => domain === base || domain.endsWith("." + base));
-  if (!approved) throw new Error("This email domain is not on the approved institution list.");
+  if (!approved) throw Object.assign(new Error("This email domain is not on the approved institution list."), { status: 400, code: "INSTITUTION_EMAIL_DOMAIN_NOT_ALLOWED" });
 
   const plusAliasDomains = new Set((process.env.EMAIL_PLUS_ALIAS_DOMAINS || "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean));
   const normalizedLocal = plusAliasDomains.has(domain) ? local.split("+")[0] : local;

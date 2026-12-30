@@ -16,8 +16,10 @@ export async function getInstitution(code) {
 }
 
 export async function sendInstitutionalOtp(user, email, institution) {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw Object.assign(new Error("Email delivery is not configured. Add SMTP settings in Render before requesting verification codes."), { status: 503 });
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
+  const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  if (!resendConfigured && !smtpConfigured) {
+    throw Object.assign(new Error("Email delivery is not configured. Add a Resend API key and verified sender domain, or complete SMTP settings."), { status: 503, code: "EMAIL_NOT_CONFIGURED" });
   }
   const normalized = String(email || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
@@ -42,24 +44,38 @@ export async function sendInstitutionalOtp(user, email, institution) {
     [user.id, emailHash, institution.code, otpHash]
   );
 
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-  });
+  const mail = {
+    from: process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: "Your Meza student verification code",
+    text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
+    html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
+  };
 
   try {
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to: email,
-      subject: "Your Meza student verification code",
-      text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
-      html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
-    });
+    if (resendConfigured) {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(mail),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new Error("Resend returned HTTP " + response.status);
+    } else {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        connectionTimeout: 12000,
+        greetingTimeout: 12000,
+        socketTimeout: 15000
+      });
+      await transporter.sendMail(mail);
+    }
   } catch (error) {
-    console.error("SMTP delivery failed:", error.message);
-    throw Object.assign(new Error("We could not send the verification email. Check the address or try again later."), { status: 502 });
+    console.error("Institutional email delivery failed:", error.message);
+    throw Object.assign(new Error("We could not send the verification email. Confirm the verified sender domain and email provider configuration, then try again."), { status: 502, code: "EMAIL_DELIVERY_FAILED" });
   }
   return { sent: true, email: email.replace(/^(.).+(@.*)$/, "$1••••$2"), expiresInSeconds: 600 };
 }
@@ -165,17 +181,30 @@ export function evaluateOcr(text, declaredName, institution, registrationNumber)
 }
 
 export async function submitStudentVerification(user, input, file, requestMeta = {}) {
+  if (process.env.KYC_STORAGE_DURABLE !== "true" || !process.env.KYC_STORAGE_DIR) {
+    throw Object.assign(new Error("Student document storage is not durably configured. Meza is not accepting ID uploads until persistent encrypted storage is available."), { status: 503, code: "KYC_STORAGE_NOT_DURABLE" });
+  }
   if (!file?.buffer) throw Object.assign(new Error("Upload a student ID photo or a cropped student portal header."), { status: 400 });
   if (file.size > 5 * 1024 * 1024) throw Object.assign(new Error("The document must not exceed 5 MB."), { status: 400 });
   if (!isSupportedImage(file.buffer)) throw Object.assign(new Error("Only genuine JPEG, PNG or WebP images are accepted."), { status: 400 });
   if (String(input.consent_accepted) !== "true") throw Object.assign(new Error("You must accept the document-processing privacy notice before uploading."), { status: 400 });
   if (String(input.is_adult) !== "true") throw Object.assign(new Error("Applicants under 18 cannot be processed until Meza has a verified guardian-consent workflow."), { status: 403 });
-  if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before submitting student evidence."), { status: 409 });
-  if (String(user.institution_code) !== String(input.institution_code)) throw Object.assign(new Error("The institution must match the verified institutional email."), { status: 400 });
   if (!["student_id","portal_header"].includes(input.document_type)) throw Object.assign(new Error("Choose a supported document type."), { status: 400 });
 
   const institution = await getInstitution(input.institution_code);
   if (!institution) throw Object.assign(new Error("The selected institution is not recognised."), { status: 400 });
+  const manualReview = String(input.manual_email_review) === "true";
+  if (manualReview) {
+    if ((institution.domains || []).length > 0) {
+      throw Object.assign(new Error("This institution has a verified email domain. Complete institutional email verification instead."), { status: 403 });
+    }
+    if (user.institutional_email_verified_at && String(user.institution_code) !== String(input.institution_code)) {
+      throw Object.assign(new Error("Your existing verified institution does not match this application."), { status: 409 });
+    }
+  } else {
+    if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before submitting student evidence."), { status: 409 });
+    if (String(user.institution_code) !== String(input.institution_code)) throw Object.assign(new Error("The institution must match the verified institutional email."), { status: 400 });
+  }
   const registrationNumber = String(input.registration_number || "").trim();
   const declaredName = String(input.declared_name || user.display_name || "").trim();
   if (registrationNumber.length < 4 || registrationNumber.length > 80) throw Object.assign(new Error("Enter a valid registration number."), { status: 400 });
@@ -215,7 +244,8 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   const encryptedDocument = encryptPII(processed.toString("base64"));
   await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
 
-  const autoApprove = process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const autoApprove = !manualReview && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const verificationMethod = manualReview ? "manual_institution_review" : "institutional_email_otp";
   const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
   const verifiedUntil = new Date();
   verifiedUntil.setMonth(verifiedUntil.getMonth() + Math.max(1, Math.min(12, validityMonths)));
@@ -225,8 +255,8 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   try {
     requestId = await withTransaction(async (client) => {
       const inserted = await client.query(
-        "INSERT INTO verification_requests(user_id,institution_code,identity_fingerprint,declared_name,document_type,status,ocr_outcome,ocr_confidence,ocr_reason_codes,consent_policy_version,consent_accepted_at,is_adult,verified_until,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW(),TRUE,$11,CASE WHEN $6='approved' THEN NOW() ELSE NULL END) RETURNING id",
-        [user.id, institution.code, fingerprint, declaredName, input.document_type, status, ocrOutcome.outcome, ocrOutcome.confidence, JSON.stringify(ocrOutcome.reasons), input.consent_version || "meza-privacy-v1", autoApprove ? verifiedUntil : null]
+        "INSERT INTO verification_requests(user_id,institution_code,identity_fingerprint,declared_name,document_type,verification_method,status,ocr_outcome,ocr_confidence,ocr_reason_codes,consent_policy_version,consent_accepted_at,is_adult,verified_until,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),TRUE,$12,CASE WHEN $7='approved' THEN NOW() ELSE NULL END) RETURNING id",
+        [user.id, institution.code, fingerprint, declaredName, input.document_type, verificationMethod, status, ocrOutcome.outcome, ocrOutcome.confidence, JSON.stringify(ocrOutcome.reasons), input.consent_version || "meza-privacy-v1", autoApprove ? verifiedUntil : null]
       );
       const id = inserted.rows[0].id;
       await client.query(
@@ -258,13 +288,14 @@ export async function submitStudentVerification(user, input, file, requestMeta =
     ocrOutcome: ocrOutcome.outcome,
     confidence: ocrOutcome.confidence,
     reasons: ocrOutcome.reasons,
+    verificationMethod,
     verifiedUntil: autoApprove ? verifiedUntil.toISOString() : null
   };
 }
 
 export async function listVerificationReviews() {
   const result = await query(
-    "SELECT r.id,r.user_id,r.institution_code,r.declared_name,r.document_type,r.status,r.ocr_outcome,r.ocr_confidence,r.ocr_reason_codes,r.created_at,u.public_handle,u.email,i.name AS institution_name,d.purge_after FROM verification_requests r JOIN users u ON u.id=r.user_id JOIN institutions i ON i.code=r.institution_code LEFT JOIN verification_documents d ON d.request_id=r.id WHERE r.status='pending_manual_review' ORDER BY r.created_at ASC"
+    "SELECT r.id,r.user_id,r.institution_code,r.declared_name,r.document_type,r.verification_method,r.status,r.ocr_outcome,r.ocr_confidence,r.ocr_reason_codes,r.created_at,u.public_handle,u.email,i.name AS institution_name,d.purge_after FROM verification_requests r JOIN users u ON u.id=r.user_id JOIN institutions i ON i.code=r.institution_code LEFT JOIN verification_documents d ON d.request_id=r.id WHERE r.status='pending_manual_review' ORDER BY r.created_at ASC"
   );
   return result.rows;
 }

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import express from "express";
@@ -12,6 +13,7 @@ import { getPool, query, closePool } from "./db/index.js";
 import { ensureSystemAccounts } from "./services/ledger.js";
 import { initializeFirebase } from "./middleware/auth.js";
 import { runKycCleanup } from "./services/cleanup.js";
+import { seedInstitutions } from "./db/seed.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -35,7 +37,9 @@ app.use(cors({
 
 const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false });
 const donationLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "RATE_LIMITED", message: "Too many payment requests. Please wait before trying again." } });
+const feedbackLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "RATE_LIMITED", message: "Too many feedback submissions. Please try again later." } });
 app.use("/api", apiLimiter);
+app.use("/api/feedback", feedbackLimiter);
 
 app.post("/api/paylix/callback", express.raw({ type: "application/json", limit: "64kb" }), async (req, res, next) => {
   try {
@@ -51,18 +55,31 @@ app.use(express.json({ limit: "64kb" }));
 app.use("/api/donations/stk", donationLimiter);
 app.use("/api", apiRouter);
 
-app.get("/", (req, res) => res.sendFile(path.join(root, "index.html")));
-app.get("/index.html", (req, res) => res.sendFile(path.join(root, "index.html")));
-app.get("/admin", (req, res) => res.sendFile(path.join(root, "public", "admin.html")));
-app.get("/admin.html", (req, res) => res.sendFile(path.join(root, "public", "admin.html")));
+const sendHtml = (filename) => (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.sendFile(filename);
+};
+app.get("/", sendHtml(path.join(root, "index.html")));
+app.get("/index.html", sendHtml(path.join(root, "index.html")));
+app.get("/admin", sendHtml(path.join(root, "public", "admin.html")));
+app.get("/admin.html", sendHtml(path.join(root, "public", "admin.html")));
 for (const filename of ["students image.jpeg","food.jpeg","food-clean.jpeg"]) {
   app.get("/" + encodeURIComponent(filename), (req, res) => res.sendFile(path.join(root, filename)));
 }
 app.use("/assets", express.static(path.join(root, "public", "assets"), {
   dotfiles: "deny",
   fallthrough: false,
-  immutable: true,
-  maxAge: process.env.NODE_ENV === "production" ? "1d" : 0
+  immutable: false,
+  maxAge: process.env.NODE_ENV === "production" ? "7d" : 0,
+  setHeaders(res, filePath) {
+    const extension = path.extname(filePath).toLowerCase();
+    if ([".js",".mjs",".css",".html",".json",".map"].includes(extension)) {
+      res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
+    } else if ([".webp",".avif",".jpg",".jpeg",".png",".svg",".woff",".woff2",".ttf"].includes(extension)) {
+      res.setHeader("Cache-Control", "public, max-age=604800");
+    }
+  }
 }));
 
 app.use("/api", (req, res) => res.status(404).json({ error: "NOT_FOUND", message: "API endpoint not found." }));
@@ -73,19 +90,32 @@ app.use((req, res, next) => {
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
-  if (error instanceof SyntaxError && "body" in error) return res.status(400).json({ error: "INVALID_JSON", message: "Request body must be valid JSON." });
-  if (error.name === "ZodError") return res.status(400).json({ error: "VALIDATION_ERROR", message: error.issues?.[0]?.message || "Check the submitted information." });
-  if (error.code === "LIMIT_FILE_SIZE") return res.status(400).json({ error: "FILE_TOO_LARGE", message: "The uploaded image must not exceed 5 MB." });
+  const requestId = crypto.randomUUID();
+  if (error instanceof SyntaxError && "body" in error) {
+    return res.status(400).json({ error: "INVALID_JSON", message: "Request body must be valid JSON.", requestId });
+  }
+  if (error.name === "ZodError") {
+    return res.status(400).json({ error: "VALIDATION_ERROR", message: error.issues?.[0]?.message || "Check the submitted information.", requestId });
+  }
+  if (error.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ error: "FILE_TOO_LARGE", message: "The uploaded image must not exceed 5 MB.", requestId });
+  }
+  if (error.code === "LIMIT_UNEXPECTED_FILE") {
+    return res.status(400).json({ error: "UNEXPECTED_FILE", message: "Upload one supported student proof image.", requestId });
+  }
   const status = Number(error.status || 500);
-  if (status >= 500) console.error("Request failed:", error.message);
+  const code = status >= 500 ? "INTERNAL_ERROR" : (error.code || "REQUEST_ERROR");
+  if (status >= 500) console.error(JSON.stringify({ level:"error", requestId, method:req.method, path:req.path, code:error.code || "UNHANDLED", message:error.message }));
   res.status(status).json({
-    error: status >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR",
-    message: status >= 500 ? "The request could not be completed. Please try again later." : error.message
+    error: code,
+    message: status >= 500 ? "The request could not be completed. Reference: " + requestId : error.message,
+    requestId
   });
 });
 
 async function start() {
   await migrateDatabase();
+  await seedInstitutions();
   await ensureSystemAccounts();
   await fs.mkdir(process.env.KYC_STORAGE_DIR || path.resolve(root, ".private/kyc"), { recursive: true, mode: 0o700 });
   initializeFirebase();

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - production-hardening
   pull_request:
     branches:
       - main
@@ -11,52 +12,35 @@ on:
 
 permissions:
   contents: read
-  actions: write
+
+concurrency:
+  group: meza-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    name: Validate application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: |
-          set +e
-          npm install > npm-install.log 2>&1
-          echo $? > npm-install.exit
-          cat npm-install.log
-          exit 0
-      - name: Check JavaScript syntax
-        run: |
-          set +e
-          npm run check > syntax-check.log 2>&1
-          echo $? > syntax-check.exit
-          cat syntax-check.log
-          exit 0
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Install production and test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check application JavaScript syntax
+        run: npm run check
+
+      - name: Build production CSS and image assets
+        run: npm run build
+
       - name: Run automated tests
-        run: |
-          set +e
-          npm test > test-results.log 2>&1
-          echo $? > tests.exit
-          cat test-results.log
-          exit 0
-      - name: Upload validation logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: meza-ci-validation-logs
-          path: |
-            npm-install.log
-            npm-install.exit
-            syntax-check.log
-            syntax-check.exit
-            test-results.log
-            tests.exit
-          if-no-files-found: warn
-      - name: Enforce validation result
-        run: |
-          test "$(cat npm-install.exit)" = "0"
-          test "$(cat syntax-check.exit)" = "0"
-          test "$(cat tests.exit)" = "0"
+        run: npm test

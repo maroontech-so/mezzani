@@ -23,6 +23,13 @@ test("homepage has unique element IDs", () => {
   assert.deepEqual(duplicates, []);
 });
 
+test("homepage loads locally compiled utility CSS and optimised local images", () => {
+  assert.match(html, /href="\/assets\/css\/tailwind\.css"/);
+  assert.doesNotMatch(html, /cdn\.tailwindcss\.com/);
+  assert.match(html, /\/assets\/images\/students\.webp/);
+  assert.match(html, /\/assets\/images\/food\.webp/);
+});
+
 test("homepage loads real auth, verification and M-Pesa integrations", () => {
   assert.match(html, /meza-backend\.js/);
   assert.match(html, /id="login-password"/);
@@ -34,13 +41,14 @@ test("homepage loads real auth, verification and M-Pesa integrations", () => {
 });
 
 test("admin dashboard exposes operational modules and loads its script", () => {
-  for (const tab of ["overview","verifications","students","donations","payouts","finance","incidents"]) {
+  for (const tab of ["overview","verifications","students","donations","payouts","finance","incidents","feedback"]) {
     assert.match(admin, new RegExp('data-tab="' + tab + '"'));
     assert.match(admin, new RegExp('id="view-' + tab + '"'));
   }
   assert.match(admin, /meza-admin\.js/);
   assert.match(adminScript, /\/admin\/dashboard/);
   assert.match(adminScript, /\/admin\/paylix\/payout-wallet\/topups/);
+  assert.match(adminScript, /\/admin\/feedback/);
 });
 
 test("browser integration validates a six-digit institutional OTP", () => {

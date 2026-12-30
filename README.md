@@ -38,7 +38,7 @@ Requirements: Node.js 22, PostgreSQL, Tesseract OCR with English language data.
 
    Assign them separately to `PII_ENCRYPTION_KEY`, `OTP_HMAC_SECRET` and `IDENTITY_HMAC_KEY`. Never reuse a key for multiple purposes.
 4. Configure Firebase web settings and a Firebase Admin service account.
-5. Configure SMTP for institutional email OTP delivery.
+5. Configure Resend HTTPS email delivery using a verified sender domain (`RESEND_API_KEY` and `RESEND_FROM`). SMTP is disabled by default and should only be enabled on hosts that permit outbound SMTP.
 6. Install Tesseract locally (Ubuntu/Debian: `sudo apt-get install tesseract-ocr tesseract-ocr-eng`).
 7. Install dependencies, migrate and seed:
 
@@ -64,6 +64,29 @@ In Firebase Console:
 
 The Firebase Web API key is intended for browser use. The Firebase Admin service account and its private key are server-only secrets.
 
+## Email delivery
+
+For Render-hosted deployments, use Resend's HTTPS API for institutional verification codes. Verify a sending domain in Resend, create an API key with email-send permission, and configure:
+
+- `RESEND_API_KEY`: server-only Resend API key.
+- `RESEND_FROM`: sender identity on the verified domain, for example `Meza Verification <verify@yourdomain.example>`.
+
+The backend uses HTTPS with a bounded request timeout. SMTP remains available as a fallback for hosts that permit outbound SMTP; Render free web services restrict outbound SMTP ports, so do not rely on port 587 for a free deployment. Never expose provider keys in browser code.
+
+## Institution register
+
+The institution selector is seeded from the Commission for University Education (CUE) Kenya approved-universities register dated 5 November 2026. It contains 89 records across public and private chartered universities, specialised degree-awarding institutions, constituent colleges and institutions with Letters of Interim Authority. These categories are deliberately kept separate; an institution with interim authority is not labelled a chartered university.
+
+Institutional email OTP is enabled only for domains that have been verified for the institution. Where CUE lists an institution but a verified student email domain is not published, an applicant may request a manual review using a verified Meza account email. The route is explicitly labelled, never auto-approves the applicant, and requires an authorised human reviewer to inspect the evidence. The register is a point-in-time catalogue and must be checked against current CUE notices before eligibility decisions are made.
+
+## Durable student-document storage
+
+Student identity images are sensitive records. The application refuses new KYC uploads unless both `KYC_STORAGE_DIR` and `KYC_STORAGE_DURABLE=true` are set. Set this flag only when the directory is mounted on a durable, access-controlled volume with a retention and backup policy. An ephemeral container filesystem is not suitable. The Render Blueprint attaches a private disk at `/var/data` and sets the flag accordingly. Render free web services do not support persistent disks, so student-document submission remains disabled on a free web service.
+
+## Image delivery
+
+The Docker build runs `npm run build`. Tailwind utilities are compiled and minified into a local CSS file; the browser no longer runs Tailwind's CDN compiler. Sharp converts the repository's student and meal photographs into local WebP assets under `public/assets/images`; the hero image is preloaded and lower-page images use lazy loading. The source JPEGs remain in the repository as editable originals.
+
 ## Paylix setup
 
 Create a Paylix API key with **Collections**, **Read**, **Channels**, **Wallet**, **Payouts** and **Webhooks** permissions. Collections is used for STK Push, Channels supplies the configured `channel_id`, Read supports transaction reconciliation, Wallet funds the separate payout and service wallets, Payouts sends student transfers, and Webhooks retrieves the callback secret.
@@ -88,7 +111,7 @@ Use Paylix's `GET /v1/mpesa/channels` endpoint (or its dashboard) to find the ch
    - a managed PostgreSQL database;
    - a persistent disk mounted at `/var/data` for private KYC review documents.
 4. Apply the Blueprint. The pre-deploy command runs database migrations and institution seeding.
-5. Add all unsynchronised secrets in the Render service environment. At minimum, configure Firebase, the three independent cryptographic keys, SMTP and Paylix.
+5. Add all unsynchronised secrets in the Render service environment. Configure Firebase, the three independent cryptographic keys, Resend and Paylix. Keep payment flags disabled until provider-side testing is complete.
 6. Replace the placeholder Render hostname in `APP_BASE_URL`, `CORS_ORIGINS` and `PAYLIX_CALLBACK_URL` if Render assigns another hostname or you use a custom domain.
 7. Add that hostname to Firebase's authorised domains and register the same HTTPS callback in Paylix.
 8. Verify `/api/health`, sign in at `/admin` with an authorised admin UID, and complete end-to-end payment tests before enabling public contributions.
@@ -144,7 +167,7 @@ GitHub Actions runs syntax checks and automated tests on pushes and pull request
 
 - Tesseract produces a recommendation. Final student approval remains a human decision. OCR auto-approval is disabled by default.
 - The 18+ gate in this version is self-declaration, not independent age verification. The application blocks an applicant who declares they are under 18, but a checkbox alone cannot reliably establish age. A guardian-consent workflow is not implemented.
-- The institution/domain list is a configurable starter allowlist, not a complete, continuously updated CUE/TVETA registry. Verify and maintain institutional domains and registration patterns before launch.
+- The institution catalogue contains 89 records across CUE's published recognition categories as at 5 November 2026. It is a point-in-time snapshot, not a live CUE/TVETA feed. Verify institutional domains and registration patterns before eligibility decisions and keep the catalogue updated as CUE changes its register.
 - Contact and student phone numbers are encrypted at rest by the application. Student verification images are encrypted with AES-256-GCM on the persistent disk; OCR uses a short-lived plaintext temporary file that is removed after processing. Student registration numbers are represented by keyed HMAC fingerprints rather than plaintext.
 - Do not claim legal compliance only because technical safeguards exist. Complete a Kenyan privacy impact assessment, data-controller/processor review, ODPC obligations, payment-provider and financial-services review, terms, complaints process and operational reconciliation before handling public funds.
-- Live Firebase, SMTP and Paylix operation requires project-specific credentials and provider-side configuration. This repository does not contain or invent those credentials.
+- Live Firebase, Resend and Paylix operation requires project-specific credentials and provider-side configuration. This repository does not contain or invent those credentials.

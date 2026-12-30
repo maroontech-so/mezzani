@@ -37,10 +37,12 @@ services:
         value: https://mezzani.onrender.com
       - key: KYC_STORAGE_DIR
         value: /var/data/meza-private/kyc
+      - key: KYC_STORAGE_DURABLE
+        value: "true"
       - key: PAYMENTS_ENABLED
-        value: "true"
+        value: "false"
       - key: PAYOUTS_ENABLED
-        value: "true"
+        value: "false"
       - key: FIREBASE_PROJECT_ID
         sync: false
       - key: FIREBASE_WEB_API_KEY
@@ -67,11 +69,17 @@ services:
         sync: false
       - key: IDENTITY_HMAC_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
         value: "587"
       - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_ALLOWED
         value: "false"
       - key: SMTP_USER
         sync: false

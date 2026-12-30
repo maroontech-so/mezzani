@@ -68,6 +68,7 @@
           <button data-tab="payouts"><span class="ico">↗</span>Payouts</button>
           <button data-tab="finance"><span class="ico">▤</span>Finance & ledger</button>
           <button data-tab="incidents"><span class="ico">⚑</span>Incidents <span id="nav-incident-count" class="status">0</span></button>
+          <button data-tab="feedback"><span class="ico">✉</span>Feedback <span id="nav-feedback-count" class="status">0</span></button>
         </nav>
       </div>
       <div class="sidebar-bottom">MEZA · PRIVATE OPERATIONS<br>All financial totals are sourced from database ledger records. Provider balances require reconciliation.</div>
@@ -184,6 +185,16 @@
           <div class="pagehead"><div><div class="eyebrow">EXCEPTIONS & CONTROL</div><h1>Finance incidents</h1><p class="subheading">Investigate provider mismatches, reversals and unmatched callback events.</p></div></div>
           <div class="banner">Resolve an incident only after checking the provider dashboard and related ledger entries. Resolution notes are stored in the audit trail.</div>
           <div id="incidents"></div>
+        </section>
+
+        <section id="view-feedback" class="view">
+          <div class="pagehead"><div><div class="eyebrow">SUPPORT & SERVICE QUALITY</div><h1>Feedback inbox</h1><p class="subheading">Review public enquiries, contributor payment questions, student support requests and website feedback.</p></div></div>
+          <div class="banner">Feedback content and contact details are encrypted at rest. Do not request passwords, M-Pesa PINs or one-time codes in a reply. Student identity documents must use the private verification workflow instead.</div>
+          <div class="toolbar" style="margin:14px 0">
+            <select id="feedback-status-filter"><option value="all">All messages</option><option value="new">New</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+            <button class="btn" id="feedback-refresh">Refresh inbox</button>
+          </div>
+          <div id="feedback-list"></div>
         </section>
       </main>
     </div>
