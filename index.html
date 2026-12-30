@@ -1846,29 +1846,11 @@
     }
 
     function triggerGoogleSignIn() {
-      state.loginMethod = 'google';
-      document.getElementById('otp-email-display').textContent = 'google.account@students.uonbi.ac.ke';
-      document.getElementById('login-step-phone').classList.add('hidden');
-      document.getElementById('login-step-otp').classList.remove('hidden');
-      showToast('Google verified — OTP sent to your email');
+      showToast('Google sign-in is initializing. Please try again in a moment.', 'info');
     }
 
     function sendOtp() {
-      const emailEl = document.getElementById('login-email');
-      const phoneEl = document.getElementById('login-phone');
-      if (state.loginMethod === 'email' && !emailEl.value.trim()) {
-        showToast('Enter your email address'); return;
-      }
-      if (state.loginMethod === 'phone' && !phoneEl.value.trim()) {
-        showToast('Enter your phone number'); return;
-      }
-      const targetEmail = state.loginMethod === 'email'
-        ? emailEl.value.trim()
-        : 'registered-email@students.uonbi.ac.ke';
-      document.getElementById('otp-email-display').textContent = targetEmail;
-      document.getElementById('login-step-phone').classList.add('hidden');
-      document.getElementById('login-step-otp').classList.remove('hidden');
-      showToast('6-digit OTP sent to ' + targetEmail);
+      showToast('Secure email sign-in is initializing. Please try again in a moment.', 'info');
     }
 
     function resetOtpStep() {
