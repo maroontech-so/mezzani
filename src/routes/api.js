@@ -435,9 +435,13 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
     consent_accepted: z.enum(["true"]),
     consent_version: z.string().optional(),
     is_adult: z.enum(["true","false"]),
+    manual_email_review: z.enum(["true","false"]).optional().default("false"),
     phone: z.string().min(9).max(20)
   }).parse(req.body);
 
+  if (body.manual_email_review === "true" && req.firebaseUser?.email_verified !== true) {
+    return res.status(403).json({ error: "ACCOUNT_EMAIL_UNVERIFIED", message: "Verify the email address on your Meza account before requesting manual institution review." });
+  }
   const phone = normalizeKenyanPhone(body.phone);
   const enrichedUser = { ...req.user, phone_ciphertext: null };
   const result = await submitStudentVerification(
