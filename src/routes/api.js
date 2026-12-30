@@ -55,7 +55,7 @@ async function releasePayoutReservation(client, payout, reason) {
   const wallet = await ensureStudentWallet(client, payout.user_id);
   const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
   const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
-  const providerReserved = await accountByCode(client, "PAYOUT_PROVIDER_RESERVED");
+  const providerReserved = await accountByCode(client, "ASSET_PAYOUT_RESERVED");
   const amount = Number(payout.amount_kes);
   await postJournal(client, {
     reference: "payout-release:" + payout.id,
@@ -65,8 +65,8 @@ async function releasePayoutReservation(client, payout, reason) {
     entries: [
       { accountId: payable.id, side: "debit", amount },
       { accountId: wallet.id, side: "credit", amount },
-      { accountId: providerReserved.id, side: "debit", amount },
-      { accountId: providerWallet.id, side: "credit", amount }
+      { accountId: providerWallet.id, side: "debit", amount },
+      { accountId: providerReserved.id, side: "credit", amount }
     ]
   });
 }
@@ -234,7 +234,7 @@ export async function processPaylixCallback(rawBody, signatureHeader, eventHeade
             metadata: { payoutId: payout.id, providerTransactionId: String(data.transaction_id) },
             entries: [
               { accountId: payable.id, side: "debit", amount: Number(payout.amount_kes) },
-              { accountId: (await accountByCode(client, "PAYOUT_PROVIDER_RESERVED")).id, side: "debit", amount: Number(payout.amount_kes) }
+              { accountId: (await accountByCode(client, "ASSET_PAYOUT_RESERVED")).id, side: "credit", amount: Number(payout.amount_kes) }
             ]
           });
           const postedFee = data.fee === undefined || data.fee === null ? Number(payout.provider_fee_kes || 0) : Number(data.fee);
@@ -533,7 +533,7 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
     const phone = decryptPII(user.phone_ciphertext);
     const wallet = await ensureStudentWallet(client, user.id);
     const providerWallet = await accountByCode(client, "ASSET_PAYOUT_WALLET");
-    const providerReserved = await accountByCode(client, "PAYOUT_PROVIDER_RESERVED");
+    const providerReserved = await accountByCode(client, "ASSET_PAYOUT_RESERVED");
     const payable = await accountByCode(client, "PAYOUTS_PAYABLE");
     const lockIds = [wallet.id, providerWallet.id, providerReserved.id, payable.id].sort();
     const locked = await client.query(
@@ -567,8 +567,8 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
       entries: [
         { accountId: wallet.id, side: "debit", amount: body.amount },
         { accountId: payable.id, side: "credit", amount: body.amount },
-        { accountId: providerWallet.id, side: "debit", amount: body.amount },
-        { accountId: providerReserved.id, side: "credit", amount: body.amount }
+        { accountId: providerReserved.id, side: "debit", amount: body.amount },
+        { accountId: providerWallet.id, side: "credit", amount: body.amount }
       ]
     });
     return { row: created.rows[0], phone };
