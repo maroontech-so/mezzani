@@ -12,7 +12,7 @@
     "db:seed": "node src/db/seed.js",
     "cleanup": "node scripts/cleanup.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/routes/api.js && node --check src/services/paylix.js && node --check src/services/verification.js && node --check src/services/cleanup.js && node --check src/middleware/auth.js && node --check public/assets/js/meza-backend.js && node --check public/assets/js/meza-admin.js && node --check scripts/fetch-paylix-callback-secret.js && node --check scripts/optimize-images.js",
+    "check": "node --check src/server.js && node --check src/routes/api.js && node --check src/services/paylix.js && node --check src/services/verification.js && node --check src/services/security.js && node --check src/services/ledger.js && node --check src/services/cleanup.js && node --check src/middleware/auth.js && node --check src/db/seed.js && node --check public/assets/js/meza-backend.js && node --check public/assets/js/meza-admin.js && node --check scripts/fetch-paylix-callback-secret.js && node --check scripts/optimize-images.js",
     "paylix:callback-secret": "node scripts/fetch-paylix-callback-secret.js",
     "images:optimize": "node scripts/optimize-images.js"
   },
