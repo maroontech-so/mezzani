@@ -103,8 +103,13 @@ async function loadInstitutions() {
       if (!code || !name) continue;
       const canonical = name.toLocaleLowerCase("en-KE");
       byName.set(canonical, { code, name });
-      options.append(new Option(name));
-      selectOptions.append(new Option(name, code));
+      const categoryLabel = institution.category === "public_chartered" ? "Public chartered" : "Private chartered";
+      const datalistOption = new Option(name);
+      datalistOption.label = name + " · " + categoryLabel;
+      const selectOption = new Option(name, code);
+      selectOption.label = name + " · " + categoryLabel;
+      options.append(datalistOption);
+      selectOptions.append(selectOption);
     }
     datalist.replaceChildren(options);
     select.replaceChildren(selectOptions);
@@ -250,7 +255,7 @@ async function activateUser(user, navigate = true) {
 
 async function googleSignIn() {
   if (!auth || !provider) {
-    notify("Firebase is not configured. Add the Firebase web configuration in Render.");
+    notify("Firebase is not configured. Add the Firebase web configuration in Render.", "error");
     return;
   }
   try {
@@ -265,7 +270,7 @@ async function googleSignIn() {
 }
 
 async function emailSignIn() {
-  if (!auth) return notify("Firebase is not configured.");
+  if (!auth) return notify("Firebase is not configured. Add the Firebase web configuration in Render.", "error");
   const email = document.getElementById("login-email")?.value.trim();
   const password = document.getElementById("login-password")?.value || "";
   if (!email || password.length < 6) return notify("Enter your email and password (at least 6 characters).");
@@ -289,7 +294,7 @@ async function emailRegister() {
     await activateUser(result.user, true);
     notify("Account created. Continue with student verification.", "success");
   } catch (error) {
-    notify(error.message);
+    notify(error.message, "error");
   }
 }
 
@@ -461,8 +466,8 @@ window.executeDonation = async function (rail) {
   const s = state();
   const amount = Math.floor(Number(s?.amount || document.getElementById("custom-amount")?.value || 0));
   const phone = document.getElementById("mpesa-phone")?.value.trim();
-  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.");
-  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.");
+  if (!Number.isInteger(amount) || amount < 100 || amount > 250000) return notify("Enter a contribution between KES 100 and KES 250,000.", "error");
+  if (!phone) return notify("Enter the Safaricom number that will approve the M-Pesa prompt.", "error");
 
   const button = document.getElementById("btn-donation-submit") || document.querySelector("#panel-mpesa button[onclick*='executeDonation']");
   if (button?.dataset.loading === "true") return;
