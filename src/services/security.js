@@ -96,7 +96,9 @@ export function normalizeKenyanPhone(input) {
   let phone = digits;
   if (phone.startsWith("0")) phone = "254" + phone.slice(1);
   if (phone.startsWith("7") || phone.startsWith("1")) phone = "254" + phone;
-  if (!/^254[17]\d{8}$/.test(phone)) throw new Error("Enter a valid Kenyan Safaricom number.");
+  if (!/^254[17]\d{8}$/.test(phone)) {
+    throw Object.assign(new Error("Enter a valid Kenyan mobile number, for example 0712 345 678."), { status: 400, code: "INVALID_MPESA_PHONE" });
+  }
   return phone;
 }
 
