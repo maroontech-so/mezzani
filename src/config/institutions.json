@@ -1,19 +1,1135 @@
 [
-  {"code":"uon","name":"University of Nairobi","domains":["uonbi.ac.ke"],"aliases":["university of nairobi","uon"],"registrationPatterns":["\\b[A-Z]{1,4}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"ku","name":"Kenyatta University","domains":["ku.ac.ke"],"aliases":["kenyatta university"],"registrationPatterns":["\\b[A-Z]{1,4}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"mku","name":"Mount Kenya University","domains":["mku.ac.ke"],"aliases":["mount kenya university","mku"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"jkuat","name":"Jomo Kenyatta University of Agriculture and Technology","domains":["jkuat.ac.ke"],"aliases":["jomo kenyatta university","jkuat"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"tuk","name":"Technical University of Kenya","domains":["tukenya.ac.ke","tuk.ac.ke"],"aliases":["technical university of kenya","tukenya"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"strathmore","name":"Strathmore University","domains":["strathmore.edu"],"aliases":["strathmore university","strathmore"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"usiu","name":"United States International University Africa","domains":["usiu.ac.ke"],"aliases":["united states international university","usiu africa","usiu"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"egerton","name":"Egerton University","domains":["egerton.ac.ke"],"aliases":["egerton university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"moi","name":"Moi University","domains":["mu.ac.ke"],"aliases":["moi university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"maseno","name":"Maseno University","domains":["maseno.ac.ke"],"aliases":["maseno university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"mmust","name":"Masinde Muliro University of Science and Technology","domains":["mmust.ac.ke"],"aliases":["masinde muliro university","mmust"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"kca","name":"KCA University","domains":["kca.ac.ke"],"aliases":["kca university","kca"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"daystar","name":"Daystar University","domains":["daystar.ac.ke"],"aliases":["daystar university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"anu","name":"Africa Nazarene University","domains":["anu.ac.ke"],"aliases":["africa nazarene university","anu"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"kabarak","name":"Kabarak University","domains":["kabarak.ac.ke"],"aliases":["kabarak university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"riara","name":"Riara University","domains":["riarauniversity.ac.ke"],"aliases":["riara university"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6},
-  {"code":"zetech","name":"Zetech University","domains":["zetech.ac.ke"],"aliases":["zetech university","zetech"],"registrationPatterns":["\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\d{2,4}\\b"],"verificationValidityMonths":6}
+  {
+    "code": "uon",
+    "name": "University of Nairobi",
+    "category": "public_chartered",
+    "domains": [
+      "uonbi.ac.ke"
+    ],
+    "aliases": [
+      "university of nairobi",
+      "uon"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "moi",
+    "name": "Moi University",
+    "category": "public_chartered",
+    "domains": [
+      "mu.ac.ke"
+    ],
+    "aliases": [
+      "moi university",
+      "mu"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "ku",
+    "name": "Kenyatta University",
+    "category": "public_chartered",
+    "domains": [
+      "ku.ac.ke"
+    ],
+    "aliases": [
+      "kenyatta university",
+      "ku"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "egerton",
+    "name": "Egerton University",
+    "category": "public_chartered",
+    "domains": [
+      "egerton.ac.ke"
+    ],
+    "aliases": [
+      "egerton university",
+      "egerton"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "jkuat",
+    "name": "Jomo Kenyatta University of Agriculture and Technology",
+    "category": "public_chartered",
+    "domains": [
+      "jkuat.ac.ke"
+    ],
+    "aliases": [
+      "jomo kenyatta university of agriculture and technology",
+      "jkuat"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "maseno",
+    "name": "Maseno University",
+    "category": "public_chartered",
+    "domains": [
+      "maseno.ac.ke"
+    ],
+    "aliases": [
+      "maseno university",
+      "maseno"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "mmust",
+    "name": "Masinde Muliro University of Science and Technology",
+    "category": "public_chartered",
+    "domains": [
+      "mmust.ac.ke"
+    ],
+    "aliases": [
+      "masinde muliro university of science and technology",
+      "mmust"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "dekut",
+    "name": "Dedan Kimathi University of Technology",
+    "category": "public_chartered",
+    "domains": [
+      "dkut.ac.ke"
+    ],
+    "aliases": [
+      "dedan kimathi university of technology",
+      "dekut",
+      "dedan kimathi"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "chuka",
+    "name": "Chuka University",
+    "category": "public_chartered",
+    "domains": [
+      "chuka.ac.ke"
+    ],
+    "aliases": [
+      "chuka university",
+      "chuka"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "tuk",
+    "name": "Technical University of Kenya",
+    "category": "public_chartered",
+    "domains": [
+      "tukenya.ac.ke"
+    ],
+    "aliases": [
+      "technical university of kenya",
+      "tukenya",
+      "tuk.ac.ke"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "tum",
+    "name": "Technical University of Mombasa",
+    "category": "public_chartered",
+    "domains": [
+      "tum.ac.ke"
+    ],
+    "aliases": [
+      "technical university of mombasa",
+      "tum"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "pwani",
+    "name": "Pwani University",
+    "category": "public_chartered",
+    "domains": [
+      "pu.ac.ke"
+    ],
+    "aliases": [
+      "pwani university",
+      "pwani"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kisii",
+    "name": "Kisii University",
+    "category": "public_chartered",
+    "domains": [
+      "kisiiuniversity.ac.ke"
+    ],
+    "aliases": [
+      "kisii university",
+      "kisii"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "uoeld",
+    "name": "University of Eldoret",
+    "category": "public_chartered",
+    "domains": [
+      "uoeld.ac.ke"
+    ],
+    "aliases": [
+      "university of eldoret",
+      "uoeld"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "mmarau",
+    "name": "Maasai Mara University",
+    "category": "public_chartered",
+    "domains": [
+      "mmarau.ac.ke"
+    ],
+    "aliases": [
+      "maasai mara university",
+      "maasai mara",
+      "masaai mara",
+      "mmarau"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "jooust",
+    "name": "Jaramogi Oginga Odinga University of Science and Technology",
+    "category": "public_chartered",
+    "domains": [
+      "jooust.ac.ke"
+    ],
+    "aliases": [
+      "jaramogi oginga odinga university of science and technology",
+      "jooust"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "laikipia",
+    "name": "Laikipia University",
+    "category": "public_chartered",
+    "domains": [
+      "laikipia.ac.ke"
+    ],
+    "aliases": [
+      "laikipia university",
+      "laikipia"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "seku",
+    "name": "South Eastern Kenya University",
+    "category": "public_chartered",
+    "domains": [
+      "seku.ac.ke"
+    ],
+    "aliases": [
+      "south eastern kenya university",
+      "seku"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "must",
+    "name": "Meru University of Science and Technology",
+    "category": "public_chartered",
+    "domains": [
+      "must.ac.ke"
+    ],
+    "aliases": [
+      "meru university of science and technology",
+      "must"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "mmu",
+    "name": "Multimedia University of Kenya",
+    "category": "public_chartered",
+    "domains": [
+      "mmu.ac.ke"
+    ],
+    "aliases": [
+      "multimedia university of kenya",
+      "mmu"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kabianga",
+    "name": "University of Kabianga",
+    "category": "public_chartered",
+    "domains": [
+      "kabianga.ac.ke"
+    ],
+    "aliases": [
+      "university of kabianga",
+      "uok",
+      "kabianga"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "karatina",
+    "name": "Karatina University",
+    "category": "public_chartered",
+    "domains": [
+      "karu.ac.ke"
+    ],
+    "aliases": [
+      "karatina university",
+      "karu",
+      "karatina"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kibabii",
+    "name": "Kibabii University",
+    "category": "public_chartered",
+    "domains": [
+      "kibu.ac.ke"
+    ],
+    "aliases": [
+      "kibabii university",
+      "kibu",
+      "kibabii"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "rongo",
+    "name": "Rongo University",
+    "category": "public_chartered",
+    "domains": [
+      "rongovarsity.ac.ke"
+    ],
+    "aliases": [
+      "rongo university",
+      "rongo",
+      "rongovarsity"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "cuk",
+    "name": "The Co-operative University of Kenya",
+    "category": "public_chartered",
+    "domains": [
+      "cuk.ac.ke"
+    ],
+    "aliases": [
+      "the co-operative university of kenya",
+      "cuk",
+      "co-operative university of kenya"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "ttu",
+    "name": "Taita Taveta University",
+    "category": "public_chartered",
+    "domains": [
+      "ttu.ac.ke"
+    ],
+    "aliases": [
+      "taita taveta university",
+      "ttu"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "mut",
+    "name": "Murang'a University of Technology",
+    "category": "public_chartered",
+    "domains": [
+      "mut.ac.ke"
+    ],
+    "aliases": [
+      "murang'a university of technology",
+      "mut",
+      "muranga"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "embu",
+    "name": "University of Embu",
+    "category": "public_chartered",
+    "domains": [
+      "embuni.ac.ke"
+    ],
+    "aliases": [
+      "university of embu",
+      "embuni"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "machakos",
+    "name": "Machakos University",
+    "category": "public_chartered",
+    "domains": [
+      "mksu.ac.ke"
+    ],
+    "aliases": [
+      "machakos university",
+      "mksu",
+      "machakos"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kyu",
+    "name": "Kirinyaga University",
+    "category": "public_chartered",
+    "domains": [
+      "kyu.ac.ke"
+    ],
+    "aliases": [
+      "kirinyaga university",
+      "kyu",
+      "kirinyaga"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "garissa",
+    "name": "Garissa University",
+    "category": "public_chartered",
+    "domains": [
+      "gau.ac.ke"
+    ],
+    "aliases": [
+      "garissa university",
+      "gau",
+      "garissa"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "alupe",
+    "name": "Alupe University",
+    "category": "public_chartered",
+    "domains": [
+      "auc.ac.ke"
+    ],
+    "aliases": [
+      "alupe university",
+      "auc",
+      "alupe"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kafu",
+    "name": "Kaimosi Friends University",
+    "category": "public_chartered",
+    "domains": [
+      "kafu.ac.ke"
+    ],
+    "aliases": [
+      "kaimosi friends university",
+      "kafu",
+      "kaimosi"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "tmu",
+    "name": "Tom Mboya University",
+    "category": "public_chartered",
+    "domains": [
+      "tmu.ac.ke"
+    ],
+    "aliases": [
+      "tom mboya university",
+      "tmu",
+      "tom mboya"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "tharaka",
+    "name": "Tharaka University",
+    "category": "public_chartered",
+    "domains": [
+      "tharaka.ac.ke"
+    ],
+    "aliases": [
+      "tharaka university",
+      "tharaka"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "bomet",
+    "name": "Bomet University",
+    "category": "public_chartered",
+    "domains": [
+      "buc.ac.ke"
+    ],
+    "aliases": [
+      "bomet university",
+      "buc",
+      "bomet"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "ueab",
+    "name": "University of Eastern Africa, Baraton",
+    "category": "private_chartered",
+    "domains": [
+      "ueab.ac.ke"
+    ],
+    "aliases": [
+      "university of eastern africa, baraton",
+      "ueab",
+      "baraton"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "cuea",
+    "name": "Catholic University of Eastern Africa",
+    "category": "private_chartered",
+    "domains": [
+      "cuea.edu"
+    ],
+    "aliases": [
+      "catholic university of eastern africa",
+      "cuea",
+      "catholic university of eastern africa"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "daystar",
+    "name": "Daystar University",
+    "category": "private_chartered",
+    "domains": [
+      "daystar.ac.ke"
+    ],
+    "aliases": [
+      "daystar university",
+      "daystar"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "scott",
+    "name": "Scott Christian University",
+    "category": "private_chartered",
+    "domains": [
+      "scott.ac.ke"
+    ],
+    "aliases": [
+      "scott christian university",
+      "scott"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "usiu",
+    "name": "United States International University-Africa",
+    "category": "private_chartered",
+    "domains": [
+      "usiu.ac.ke"
+    ],
+    "aliases": [
+      "united states international university-africa",
+      "usiu",
+      "usiu-africa"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "anu",
+    "name": "Africa Nazarene University",
+    "category": "private_chartered",
+    "domains": [
+      "anu.ac.ke"
+    ],
+    "aliases": [
+      "africa nazarene university",
+      "anu"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kemu",
+    "name": "Kenya Methodist University",
+    "category": "private_chartered",
+    "domains": [
+      "kemu.ac.ke"
+    ],
+    "aliases": [
+      "kenya methodist university",
+      "kemu"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "spu",
+    "name": "St. Paul's University",
+    "category": "private_chartered",
+    "domains": [
+      "spu.ac.ke"
+    ],
+    "aliases": [
+      "st. paul's university",
+      "spu",
+      "st pauls"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "pacu",
+    "name": "Pan Africa Christian University",
+    "category": "private_chartered",
+    "domains": [
+      "pacuniversity.ac.ke"
+    ],
+    "aliases": [
+      "pan africa christian university",
+      "pacu",
+      "pan africa"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "strathmore",
+    "name": "Strathmore University",
+    "category": "private_chartered",
+    "domains": [
+      "strathmore.edu"
+    ],
+    "aliases": [
+      "strathmore university",
+      "strathmore"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kabarak",
+    "name": "Kabarak University",
+    "category": "private_chartered",
+    "domains": [
+      "kabarak.ac.ke"
+    ],
+    "aliases": [
+      "kabarak university",
+      "kabarak"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "mku",
+    "name": "Mount Kenya University",
+    "category": "private_chartered",
+    "domains": [
+      "mku.ac.ke"
+    ],
+    "aliases": [
+      "mount kenya university",
+      "mku"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "aiu",
+    "name": "Africa International University",
+    "category": "private_chartered",
+    "domains": [
+      "aiu.ac.ke"
+    ],
+    "aliases": [
+      "africa international university",
+      "aiu"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kheu",
+    "name": "Kenya Highlands Evangelical University",
+    "category": "private_chartered",
+    "domains": [
+      "kheu.ac.ke"
+    ],
+    "aliases": [
+      "kenya highlands evangelical university",
+      "kheu",
+      "kenya highlands"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "gluk",
+    "name": "Great Lakes University of Kisumu",
+    "category": "private_chartered",
+    "domains": [
+      "gluk.ac.ke"
+    ],
+    "aliases": [
+      "great lakes university of kisumu",
+      "gluk"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kca",
+    "name": "KCA University",
+    "category": "private_chartered",
+    "domains": [
+      "kca.ac.ke"
+    ],
+    "aliases": [
+      "kca university",
+      "kca"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "aua",
+    "name": "Adventist University of Africa",
+    "category": "private_chartered",
+    "domains": [
+      "aua.ac.ke"
+    ],
+    "aliases": [
+      "adventist university of africa",
+      "aua"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kag-east",
+    "name": "KAG EAST University",
+    "category": "private_chartered",
+    "domains": [
+      "kageu.ac.ke"
+    ],
+    "aliases": [
+      "kag east university",
+      "kag east",
+      "kageu",
+      "kageast.ac.ke"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "umma",
+    "name": "Umma University",
+    "category": "private_chartered",
+    "domains": [
+      "umma.ac.ke"
+    ],
+    "aliases": [
+      "umma university",
+      "umma"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "puea",
+    "name": "Presbyterian University of East Africa",
+    "category": "private_chartered",
+    "domains": [
+      "puea.ac.ke"
+    ],
+    "aliases": [
+      "presbyterian university of east africa",
+      "puea"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "aku",
+    "name": "Aga Khan University",
+    "category": "private_chartered",
+    "domains": [
+      "aku.edu"
+    ],
+    "aliases": [
+      "aga khan university",
+      "aku",
+      "aga khan"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "kwust",
+    "name": "Kiriri Women's University of Science and Technology",
+    "category": "private_chartered",
+    "domains": [
+      "kwust.ac.ke"
+    ],
+    "aliases": [
+      "kiriri women's university of science and technology",
+      "kwust",
+      "kiriri"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "teau",
+    "name": "The East African University",
+    "category": "private_chartered",
+    "domains": [
+      "teau.ac.ke"
+    ],
+    "aliases": [
+      "the east african university",
+      "teau"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "zetech",
+    "name": "Zetech University",
+    "category": "private_chartered",
+    "domains": [
+      "zetech.ac.ke"
+    ],
+    "aliases": [
+      "zetech university",
+      "zetech"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "lukenya",
+    "name": "Lukenya University",
+    "category": "private_chartered",
+    "domains": [
+      "lukenya.ac.ke"
+    ],
+    "aliases": [
+      "lukenya university",
+      "lukenya"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "mua",
+    "name": "Management University of Africa",
+    "category": "private_chartered",
+    "domains": [
+      "mua.ac.ke"
+    ],
+    "aliases": [
+      "management university of africa",
+      "mua"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "tangaza",
+    "name": "Tangaza University",
+    "category": "private_chartered",
+    "domains": [
+      "tangaza.ac.ke"
+    ],
+    "aliases": [
+      "tangaza university",
+      "tangaza"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "iuk",
+    "name": "Islamic University of Kenya",
+    "category": "private_chartered",
+    "domains": [
+      "iuk.ac.ke"
+    ],
+    "aliases": [
+      "islamic university of kenya",
+      "iuk"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "riara",
+    "name": "Riara University",
+    "category": "private_chartered",
+    "domains": [
+      "riarauniversity.ac.ke"
+    ],
+    "aliases": [
+      "riara university",
+      "riara"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "uzima",
+    "name": "Uzima University",
+    "category": "private_chartered",
+    "domains": [
+      "uzimauniversity.ac.ke"
+    ],
+    "aliases": [
+      "uzima university",
+      "uzima"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "gretsa",
+    "name": "Gretsa University",
+    "category": "private_chartered",
+    "domains": [
+      "gretsauniversity.ac.ke"
+    ],
+    "aliases": [
+      "gretsa university",
+      "gretsa"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "amiu",
+    "name": "Amref International University",
+    "category": "private_chartered",
+    "domains": [
+      "amiu.ac.ke"
+    ],
+    "aliases": [
+      "amref international university",
+      "amiu",
+      "amref"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  },
+  {
+    "code": "ilu",
+    "name": "International Leadership University",
+    "category": "private_chartered",
+    "domains": [
+      "kenya.ilu.edu"
+    ],
+    "aliases": [
+      "international leadership university",
+      "ilu",
+      "international leadership"
+    ],
+    "registrationPatterns": [
+      "\\b[A-Z]{1,5}\\s?[/.-]\\s?\\d{2,8}\\s?[/.-]\\s?\\d{2,4}\\b"
+    ],
+    "verificationValidityMonths": 6
+  }
 ]

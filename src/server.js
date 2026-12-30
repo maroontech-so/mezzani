@@ -8,6 +8,7 @@ import { rateLimit } from "express-rate-limit";
 import { fileURLToPath } from "node:url";
 import apiRouter, { processPaylixCallback } from "./routes/api.js";
 import { migrateDatabase } from "./db/migrate.js";
+import { seedInstitutions } from "./db/seed.js";
 import { getPool, query, closePool } from "./db/index.js";
 import { ensureSystemAccounts } from "./services/ledger.js";
 import { initializeFirebase } from "./middleware/auth.js";
@@ -55,9 +56,6 @@ app.get("/", (req, res) => res.sendFile(path.join(root, "index.html")));
 app.get("/index.html", (req, res) => res.sendFile(path.join(root, "index.html")));
 app.get("/admin", (req, res) => res.sendFile(path.join(root, "public", "admin.html")));
 app.get("/admin.html", (req, res) => res.sendFile(path.join(root, "public", "admin.html")));
-for (const filename of ["students image.jpeg","food.jpeg","food-clean.jpeg"]) {
-  app.get("/" + encodeURIComponent(filename), (req, res) => res.sendFile(path.join(root, filename)));
-}
 app.use("/assets", express.static(path.join(root, "public", "assets"), {
   dotfiles: "deny",
   fallthrough: false,
@@ -86,6 +84,7 @@ app.use((error, req, res, next) => {
 
 async function start() {
   await migrateDatabase();
+  await seedInstitutions();
   await ensureSystemAccounts();
   await fs.mkdir(process.env.KYC_STORAGE_DIR || path.resolve(root, ".private/kyc"), { recursive: true, mode: 0o700 });
   initializeFirebase();
