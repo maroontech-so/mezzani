@@ -1,7 +1,7 @@
 databases:
   - name: meza-postgres
-    databaseName: meza
-    user: meza
+    databaseName: meza_postgres
+    user: meza_postgres_user
     plan: free
     region: frankfurt
     postgresMajorVersion: "16"
