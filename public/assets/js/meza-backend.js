@@ -1408,7 +1408,7 @@ async function loadPlatformHealth() {
         : !emailReady
           ? "Institutional email codes are unavailable. Configure a verified email sender, PII encryption, OTP signing and identity-hashing keys."
           : !kycReady
-            ? "Institutional email verification is available. Student document submission and account creation remain paused until secure, durable document storage is configured."
+            ? "Institutional email verification is available. Student evidence submission remains paused until secure, durable document storage is configured."
             : "Secure student verification is available. Select your institution to see its approved verification route.";
     }
     if (storageWarning) storageWarning.classList.toggle("hidden", kycReady);
