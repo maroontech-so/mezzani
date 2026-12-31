@@ -807,6 +807,26 @@ window.resetOtpStep = function () {
   document.getElementById("login-step-otp")?.classList.add("hidden");
 };
 
+function showSignupValidationError(message, field, stateName = "error") {
+  const detail = String(message || "Check the highlighted field and try again.");
+  setInstitutionalEmailActionStatus("Cannot continue yet: " + detail, stateName);
+  if (field) {
+    field.setAttribute("aria-invalid", "true");
+    try {
+      field.focus({ preventScroll: true });
+    } catch {
+      field.focus();
+    }
+    field.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }
+  notify(detail, stateName);
+  return false;
+}
+
+function normalizeInstitutionLabel(value) {
+  return String(value || "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+}
+
 window.requestInstitutionalOtp = async function () {
   if (signupOtpRequestInProgress) {
     notify("Your institutional-email request is already being processed. Please wait for its result.", "info");
@@ -815,26 +835,71 @@ window.requestInstitutionalOtp = async function () {
 
   const emailField = document.getElementById("kyc-email");
   const email = emailField?.value.trim().toLowerCase() || "";
+  const institutionSearch = document.getElementById("kyc-institution-search");
   const code = institutionCode();
   const institutionOption = document.getElementById("kyc-campus")?.selectedOptions?.[0];
-  const name = document.getElementById("kyc-declared-name")?.value.trim() || "";
-  const age = Number(document.getElementById("kyc-age")?.value);
-  const locationValue = document.getElementById("kyc-location")?.value.trim() || "";
-  const yearOfStudy = Number(document.getElementById("kyc-year-of-study")?.value);
-  const phone = document.getElementById("kyc-phone")?.value.trim() || "";
+  const typedInstitution = institutionSearch?.value.trim() || "";
+  const selectedInstitutionName = institutionOption?.textContent?.trim() || "";
+  const nameField = document.getElementById("kyc-declared-name");
+  const ageField = document.getElementById("kyc-age");
+  const locationField = document.getElementById("kyc-location");
+  const yearField = document.getElementById("kyc-year-of-study");
+  const phoneField = document.getElementById("kyc-phone");
+  const name = nameField?.value.trim() || "";
+  const age = Number(ageField?.value);
+  const locationValue = locationField?.value.trim() || "";
+  const yearOfStudy = Number(yearField?.value);
+  const phone = phoneField?.value.trim() || "";
 
-  if (!code || !institutionOption?.value) return notify("Start typing your institution name and select the exact institution from the dropdown.", "error");
-  if (institutionOption.dataset.emailEnabled !== "true") return notify("This institution does not yet have an approved student-email domain. Use the manual-review route with an existing verified Meza account.", "warning");
-  if (!name || name.length < 3 || name.length > 150) return notify("Enter your full name as it appears on your student record.", "error");
-  if (!Number.isInteger(age) || age < 18 || age > 100) return notify("Enter a valid age between 18 and 100.", "error");
-  if (!locationValue || locationValue.length < 2 || locationValue.length > 120) return notify("Enter your current town or county.", "error");
-  if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) return notify("Select a valid year of study.", "error");
-  if (!phone) return notify("Enter the phone number you will verify with an SMS code.", "error");
+  if (!typedInstitution) {
+    return showSignupValidationError("Choose your university or college. Start typing its name, then select one of the dropdown results.", institutionSearch);
+  }
+  if (!code || !institutionOption?.value) {
+    return showSignupValidationError(
+      "“" + typedInstitution + "” is only a search entry; it has not been selected from the official institution results. Click the matching dropdown result to confirm it.",
+      institutionSearch
+    );
+  }
+  if (
+    normalizeInstitutionLabel(typedInstitution) !== normalizeInstitutionLabel(selectedInstitutionName) ||
+    institutionSearch?.dataset.selectedInstitutionCode !== code
+  ) {
+    return showSignupValidationError(
+      "The institution shown in the search field does not match the selected institution record. Select “" + selectedInstitutionName + "” again from the dropdown.",
+      institutionSearch
+    );
+  }
+  if (institutionOption.dataset.emailEnabled !== "true") {
+    return showSignupValidationError(
+      "“" + selectedInstitutionName + "” does not have an approved institutional email domain in Meza yet, so email verification cannot continue. Use the assisted/manual-review route shown below the institution field.",
+      institutionSearch,
+      "warning"
+    );
+  }
+  if (!name || name.length < 3 || name.length > 150) {
+    return showSignupValidationError("Enter your full name as it appears on your student record (3–150 characters).", nameField);
+  }
+  if (!Number.isInteger(age) || age < 18 || age > 100) {
+    return showSignupValidationError("Enter a valid age between 18 and 100.", ageField);
+  }
+  if (!locationValue || locationValue.length < 2 || locationValue.length > 120) {
+    return showSignupValidationError("Enter your current town or county (2–120 characters).", locationField);
+  }
+  if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) {
+    return showSignupValidationError("Select a valid year of study (1–12).", yearField);
+  }
+  if (!phone) {
+    return showSignupValidationError("Enter the phone number you will verify with an SMS code.", phoneField);
+  }
   if (!email || !emailField?.checkValidity()) {
     emailField?.reportValidity();
-    return notify("Enter a valid institutional email address.", "error");
+    return showSignupValidationError("Enter a valid institutional email address.", emailField);
   }
-  try { toE164KenyanPhone(phone); } catch (error) { return notify(error.message, "error"); }
+  try {
+    toE164KenyanPhone(phone);
+  } catch (error) {
+    return showSignupValidationError(error.message, phoneField);
+  }
 
   signupOtpRequestInProgress = true;
   setInstitutionalEmailButtonsBusy(true);
