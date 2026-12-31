@@ -11,7 +11,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --include=dev --no-audit --no-fund
 COPY . .
-RUN npm run check && npm run build
+RUN npm run check && npm test && npm run build
 RUN npm prune --omit=dev --no-audit --no-fund
 
 EXPOSE 10000
