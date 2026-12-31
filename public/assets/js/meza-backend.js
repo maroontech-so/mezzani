@@ -134,9 +134,12 @@ function institutionCode() {
 
 const institutionState = { items: [], loaded: false, failed: false };
 let manualInstitutionReviewRequested = false;
+let manualReviewInstitutionCode = "";
 
 window.setManualReviewModeUi = function (enabled) {
   const active = Boolean(enabled);
+  manualInstitutionReviewRequested = active;
+  if (!active) manualReviewInstitutionCode = "";
   document.getElementById("signup-password-fields")?.classList.toggle("hidden", active);
   document.getElementById("manual-review-mode-note")?.classList.toggle("hidden", !active);
   const submit = document.querySelector('#signup-step-4 button[onclick="completeKycRegistration()"]');
@@ -233,6 +236,9 @@ function updateInstitutionDomainNote() {
     return;
   }
   const hasDomain = option.dataset.emailEnabled === "true";
+  if (manualInstitutionReviewRequested && manualReviewInstitutionCode !== option.value) {
+    window.setManualReviewModeUi?.(false);
+  }
   if (manualButton) {
     manualButton.classList.toggle("hidden", hasDomain);
     manualButton.disabled = !platformHealth?.authConfigured || !platformHealth?.kycSubmissionsAvailable;
@@ -781,6 +787,7 @@ window.requestManualInstitutionReview = async function () {
     return notify(authErrorMessage(error), "error");
   }
   manualInstitutionReviewRequested = true;
+  manualReviewInstitutionCode = option.value;
   signupSessionToken = "";
   institutionalEmailVerified = false;
   const s = state();
@@ -1260,7 +1267,7 @@ async function loadPlatformHealth() {
       verificationNote.textContent = !authReady
         ? "Student verification is unavailable because Firebase Authentication is not configured."
         : !emailReady
-          ? "Institutional email codes are unavailable. Configure a verified email sender and the required OTP signing keys."
+          ? "Institutional email codes are unavailable. Configure a verified email sender, PII encryption, OTP signing and identity-hashing keys."
           : !kycReady
             ? "Institutional email verification is available. Student document submission and account creation remain paused until secure, durable document storage is configured."
             : "Secure student verification is available. Select your institution to see its approved verification route.";
