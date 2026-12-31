@@ -27,6 +27,19 @@ let loginPhoneRecaptcha = null;
 let loginPhoneConfirmation = null;
 let signupFlowInProgress = false;
 let signupOtpRequestInProgress = false;
+let pendingFirebaseSignupToken = "";
+try {
+  const returnedToken = new URLSearchParams(window.location.search).get("mezaSignupToken");
+  pendingFirebaseSignupToken = returnedToken || sessionStorage.getItem("meza.pendingFirebaseSignupToken") || "";
+  if (returnedToken) {
+    sessionStorage.setItem("meza.pendingFirebaseSignupToken", returnedToken);
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("mezaSignupToken");
+    window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+  }
+} catch (error) {
+  console.warn("[Meza] Could not persist the institutional verification return token:", error.message);
+}
 
 const initialized = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
 if (initialized) {
@@ -99,7 +112,9 @@ function errorMessage(error) {
   INSTITUTION_EMAIL_DOMAIN_NOT_ALLOWED: "This email domain is not approved for the selected institution. Check your official student email address.",
   ACCOUNT_EMAIL_UNVERIFIED: "Verify the email address on your Meza account before requesting manual institution review.",
   KYC_STORAGE_NOT_DURABLE: "Student document storage is not durably configured. Meza cannot accept identity documents until persistent encrypted storage is available.",
-  EMAIL_NOT_CONFIGURED: "Student email verification is not available until a verified email-sending provider is configured.",
+  EMAIL_NOT_CONFIGURED: "Firebase email verification is not available. Check the Firebase Authentication configuration.",
+  FIREBASE_EMAIL_NOT_VERIFIED: "Open the verification link sent to your institutional inbox, then return to Meza.",
+  VERIFICATION_METHOD_MISMATCH: "This signup session uses a different verification method. Request a fresh verification link.",
   EMAIL_DELIVERY_FAILED: "Meza could not deliver the verification code. Check the address or contact support.",
   AUTH_NOT_CONFIGURED: "Account sign-in is temporarily unavailable. The administrator must complete Firebase configuration.",
   ACCOUNT_ALREADY_EXISTS: "An account already uses this email. Sign in using that account instead of creating another one.",
@@ -245,7 +260,7 @@ function updateInstitutionDomainNote() {
   }
   if (otpButton) {
     otpButton.classList.toggle("hidden", !hasDomain);
-    otpButton.disabled = !hasDomain || !platformHealth?.authConfigured || !platformHealth?.institutionalOtpAvailable;
+    otpButton.disabled = !hasDomain || !platformHealth?.authConfigured || !platformHealth?.institutionalEmailVerificationAvailable;
   }
   if (hasDomain) {
     note.textContent = "Institutional email verification is available for the institution's verified email domain.";
@@ -713,22 +728,24 @@ window.resetOtpStep = function () {
 
 window.requestInstitutionalOtp = async function () {
   if (signupOtpRequestInProgress) return;
+
   const emailField = document.getElementById("kyc-email");
   const email = emailField?.value.trim().toLowerCase() || "";
   const code = institutionCode();
   const institutionOption = document.getElementById("kyc-campus")?.selectedOptions?.[0];
   const name = document.getElementById("kyc-declared-name")?.value.trim() || "";
   const age = Number(document.getElementById("kyc-age")?.value);
-  const location = document.getElementById("kyc-location")?.value.trim() || "";
+  const locationValue = document.getElementById("kyc-location")?.value.trim() || "";
   const yearOfStudy = Number(document.getElementById("kyc-year-of-study")?.value);
   const phone = document.getElementById("kyc-phone")?.value.trim() || "";
+
   if (!platformHealth?.authConfigured) return notify("Student registration is unavailable because Firebase Authentication is not ready.", "error");
-  if (!platformHealth?.institutionalOtpAvailable) return notify("Institutional email verification is not ready. Meza requires a verified email sender, PII encryption, OTP signing and identity-hashing keys, and Firebase configuration.", "error");
+  if (!platformHealth?.institutionalEmailVerificationAvailable) return notify("Institutional email verification is unavailable because Meza's Firebase, database-encryption or security configuration is incomplete.", "error");
   if (!code || !institutionOption?.value) return notify("Start typing your institution name and select the exact institution from the dropdown.", "error");
   if (institutionOption.dataset.emailEnabled !== "true") return notify("This institution does not yet have an approved student-email domain. Use the manual-review route with an existing verified Meza account.", "warning");
   if (!name || name.length < 3 || name.length > 150) return notify("Enter your full name as it appears on your student record.", "error");
   if (!Number.isInteger(age) || age < 18 || age > 100) return notify("Enter a valid age between 18 and 100.", "error");
-  if (!location || location.length < 2 || location.length > 120) return notify("Enter your current town or county.", "error");
+  if (!locationValue || locationValue.length < 2 || locationValue.length > 120) return notify("Enter your current town or county.", "error");
   if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) return notify("Select a valid year of study.", "error");
   if (!phone) return notify("Enter the phone number you will verify with an SMS code.", "error");
   if (!email || !emailField?.checkValidity()) {
@@ -736,33 +753,80 @@ window.requestInstitutionalOtp = async function () {
     return notify("Enter a valid institutional email address.", "error");
   }
   try { toE164KenyanPhone(phone); } catch (error) { return notify(error.message, "error"); }
+
   signupOtpRequestInProgress = true;
-  setProcessing(true, "Verifying your institution…", "Meza is checking the institution's approved email domain and sending a one-time code to your inbox.");
+  signupFlowInProgress = true;
+  setProcessing(true, "Preparing institutional email verification…", "Meza is securely connecting your account to the selected institution.");
   try {
-    const result = await api("/signup/institutional-email/request-otp", {
+    let user = auth?.currentUser || null;
+
+    if (signupSessionToken && user && String(user.email || "").trim().toLowerCase() === email) {
+      await user.reload();
+      user = auth.currentUser;
+      if (user.emailVerified) {
+        await completeFirebaseInstitutionalSignup(signupSessionToken);
+        return;
+      }
+      await user.getIdToken(true);
+      const continueUrl = window.location.origin + "/?mezaSignupToken=" + encodeURIComponent(signupSessionToken);
+      await sendEmailVerification(user, { url: continueUrl, handleCodeInApp: false });
+      const display = document.getElementById("signup-email-display");
+      if (display) display.textContent = email;
+      if (typeof window.goSignupStep === "function") window.goSignupStep(2);
+      notify("A new Firebase verification link has been sent to " + email + ".", "success");
+      return;
+    }
+
+    await createOrLinkSignupPassword();
+    user = auth?.currentUser || null;
+    if (!user) throw new Error("Firebase did not finish creating or connecting your account.");
+    await user.reload();
+    user = auth.currentUser;
+    if (!user?.email || String(user.email).trim().toLowerCase() !== email) {
+      throw Object.assign(new Error("Your Firebase account must use the same institutional email address entered above."), { code: "SIGNUP_EMAIL_MISMATCH" });
+    }
+    await user.getIdToken(true);
+
+    const result = await api("/signup/institutional-email/request-firebase-verification", {
       method: "POST",
-      body: JSON.stringify({ institutionalEmail: email, institutionCode: code, declaredName: name, age, location, yearOfStudy, phone })
+      body: JSON.stringify({
+        institutionalEmail: email,
+        institutionCode: code,
+        declaredName: name,
+        age,
+        location: locationValue,
+        yearOfStudy,
+        phone
+      })
     });
-    if (!result.signupToken) throw new Error("The server did not create a signup verification session. Please request a new code.");
-    if (result.accountEmail && emailField) emailField.value = result.accountEmail;
+    if (!result.signupToken) throw new Error("Meza did not create a student verification session. Please try again.");
     signupSessionToken = result.signupToken;
+    pendingFirebaseSignupToken = "";
+
     const display = document.getElementById("signup-email-display");
     if (display) display.textContent = result.email || email;
-    const otpInput = document.getElementById("kyc-email-otp");
-    if (otpInput) otpInput.value = "";
-    institutionalEmailVerified = false;
-    const current = state();
-    if (current) current.institutionalEmailVerified = false;
+
+    if (user.emailVerified) {
+      await completeFirebaseInstitutionalSignup(signupSessionToken);
+      return;
+    }
+
+    const continueUrl = window.location.origin + "/?mezaSignupToken=" + encodeURIComponent(signupSessionToken);
+    await sendEmailVerification(user, { url: continueUrl, handleCodeInApp: false });
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
-    notify("A verification code has been sent to " + (result.email || "your institutional email") + ".", "success");
+    notify("A Firebase verification link has been sent to " + email + ". Open it, verify your address, then return to Meza.", "success");
   } catch (error) {
-    notify(errorMessage(error), "error");
+    console.error("[Meza] Institutional email verification request failed:", {
+      code: error?.code || error?.status || "unknown",
+      message: error?.message || "No provider message"
+    });
+    notify(authErrorMessage(error), "error");
   } finally {
     signupOtpRequestInProgress = false;
+    signupFlowInProgress = false;
     setProcessing(false);
   }
 };
-
 window.requestManualInstitutionReview = async function () {
   const option = document.getElementById("kyc-campus")?.selectedOptions?.[0];
   const name = document.getElementById("kyc-declared-name")?.value.trim() || "";
@@ -822,28 +886,85 @@ window.backFromStudentEvidence = function () {
   }
 };
 
+async function completeFirebaseInstitutionalSignup(token) {
+  if (!auth?.currentUser) {
+    notify("Your email link is verified. Sign in with the same institutional email account to continue this registration.", "warning");
+    return false;
+  }
+  await auth.currentUser.reload();
+  if (auth.currentUser.emailVerified !== true) {
+    notify("Firebase has not confirmed this email address yet. Open the verification link in your inbox and try again.", "warning");
+    return false;
+  }
+
+  await auth.currentUser.getIdToken(true);
+  const result = await api("/signup/institutional-email/confirm-firebase", {
+    method: "POST",
+    body: JSON.stringify({ signupToken: token })
+  });
+
+  signupSessionToken = token;
+  institutionalEmailVerified = true;
+  pendingFirebaseSignupToken = "";
+  try { sessionStorage.removeItem("meza.pendingFirebaseSignupToken"); } catch { /* Session storage may be disabled. */ }
+
+  const details = result.details || {};
+  const assignValue = (id, value) => {
+    const field = document.getElementById(id);
+    if (field && value !== undefined && value !== null) field.value = String(value);
+  };
+  assignValue("kyc-email", result.email || details.institutionalEmail || auth.currentUser.email);
+  assignValue("kyc-declared-name", details.declaredName);
+  assignValue("kyc-age", details.age);
+  assignValue("kyc-location", details.location);
+  assignValue("kyc-year-of-study", details.yearOfStudy);
+  assignValue("kyc-phone", details.phone);
+  const display = document.getElementById("signup-email-display");
+  if (display) display.textContent = result.email || details.institutionalEmail || auth.currentUser.email;
+
+  const institutionCodeValue = result.institutionCode || details.institutionCode;
+  if (institutionCodeValue && typeof window.restoreMezaInstitutionSelection === "function") {
+    const restored = await window.restoreMezaInstitutionSelection(institutionCodeValue);
+    if (!restored) throw new Error("Your institution could not be restored from the official register. Refresh the page and try again.");
+  } else if (institutionCodeValue) {
+    const select = document.getElementById("kyc-campus");
+    const option = new Option(result.institutionName || institutionCodeValue, institutionCodeValue);
+    option.dataset.emailEnabled = "true";
+    select?.replaceChildren(new Option("Choose your institution", ""), option);
+    if (select) select.value = institutionCodeValue;
+    const search = document.getElementById("kyc-institution-search");
+    if (search) search.value = result.institutionName || institutionCodeValue;
+    updateInstitutionDomainNote();
+  }
+
+  const current = state();
+  if (current) current.institutionalEmailVerified = true;
+  if (typeof window.goSignupStep === "function") window.goSignupStep(3);
+  notify("Institutional email verified successfully. Continue with your student evidence.", "success");
+  return true;
+}
+
 window.confirmInstitutionalOtp = async function () {
-  const otp = document.getElementById("kyc-email-otp")?.value.trim();
-  if (!signupSessionToken) return notify("Your signup session is missing. Return to your details and request a new code.", "error");
-  if (!/^\d{6}$/.test(otp || "")) return notify("Enter the six-digit code sent to your institutional email.", "error");
-  setProcessing(true, "Verifying institutional email…", "Meza is confirming the six-digit code.");
+  const token = signupSessionToken || pendingFirebaseSignupToken;
+  if (!token) return notify("Your institutional verification session is missing. Return to your details and request a new verification link.", "error");
+  if (!auth?.currentUser) return notify("Sign in with the institutional email account you used to request this link, then continue.", "warning");
+
+  setProcessing(true, "Verifying institutional email…", "Meza is checking the Firebase email-verification result.");
+  signupFlowInProgress = true;
   try {
-    await api("/signup/institutional-email/confirm-otp", {
-      method: "POST",
-      body: JSON.stringify({ signupToken: signupSessionToken, otp })
-    });
-    institutionalEmailVerified = true;
-    const s = state();
-    if (s) s.institutionalEmailVerified = true;
-    notify("Institutional email verified.", "success");
-    if (typeof window.goSignupStep === "function") window.goSignupStep(3);
+    const completed = await completeFirebaseInstitutionalSignup(token);
+    if (completed) {
+      const current = state();
+      if (current) current.signupStep = 3;
+    }
   } catch (error) {
+    console.error("[Meza] Institutional email confirmation failed:", error);
     notify(errorMessage(error), "error");
   } finally {
+    signupFlowInProgress = false;
     setProcessing(false);
   }
 };
-
 function toE164KenyanPhone(value) {
   let digits = String(value || "").replace(/\D/g, "");
   if (digits.startsWith("0")) digits = "254" + digits.slice(1);
@@ -998,6 +1119,7 @@ window.completeKycRegistration = async function () {
   const manualReview = manualInstitutionReviewRequested;
   if (!platformHealth?.kycSubmissionsAvailable) return notify("Student registration is paused until secure, durable document storage and the required encryption settings are available.", "error");
   if (!manualReview && (!signupSessionToken || !institutionalEmailVerified)) return notify("Verify your institutional email before continuing.", "error");
+  if (!manualReview && !auth?.currentUser) return notify("Sign in with the institutional email account used for this signup before continuing.", "error");
   const registrationNumber = document.getElementById("kyc-student-id")?.value.trim() || "";
   if (registrationNumber.length < 4 || registrationNumber.length > 80) return notify("Enter a student registration or ID number between 4 and 80 characters.", "error");
   const file = document.getElementById("kyc-document")?.files?.[0];
@@ -1016,12 +1138,9 @@ window.completeKycRegistration = async function () {
   if (location.length < 2 || location.length > 120) return notify("Enter your current town or county.", "error");
   if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) return notify("Select a valid year of study.", "error");
   try { toE164KenyanPhone(document.getElementById("kyc-phone")?.value); } catch (error) { return notify(error.message, "error"); }
-  if (!manualReview) {
-    const password = document.getElementById("kyc-password")?.value || "";
-    const confirm = document.getElementById("kyc-password-confirm")?.value || "";
-    if (password.length < 8) return notify("Create a password with at least eight characters.", "error");
-    if (password !== confirm) return notify("The passwords do not match.", "error");
-  } else if (!auth?.currentUser) {
+  if (!manualReview && !auth?.currentUser) {
+    return notify("Sign in with your verified institutional email account before continuing.", "error");
+  } else if (manualReview && !auth?.currentUser) {
     return notify("Sign in to your existing verified Meza account before using manual review.", "error");
   }
   setProcessing(true, manualReview ? "Preparing manual review…" : "Setting up your account…", manualReview ? "Meza is preparing phone verification for your existing account." : "Creating your secure sign-in and preparing phone verification.");
@@ -1031,7 +1150,9 @@ window.completeKycRegistration = async function () {
       await auth.currentUser.reload();
       if (auth.currentUser.emailVerified !== true) throw new Error("Verify your existing Meza account email before submitting manual review.");
     } else {
-      await createOrLinkSignupPassword();
+      await auth.currentUser.reload();
+      if (auth.currentUser.emailVerified !== true) throw Object.assign(new Error("Verify your institutional email using the Firebase link before continuing."), { code: "FIREBASE_EMAIL_NOT_VERIFIED" });
+      await auth.currentUser.getIdToken(true);
     }
     if (typeof window.goSignupStep === "function") window.goSignupStep(5);
     const alreadyVerified = await sendSignupPhoneOtp();
@@ -1260,13 +1381,13 @@ async function loadPlatformHealth() {
     platformHealth = await api("/health", { timeoutMs: 12000 });
     const paymentsReady = Boolean(platformHealth.donationsAvailable);
     const kycReady = Boolean(platformHealth.kycSubmissionsAvailable);
-    const emailReady = Boolean(platformHealth.institutionalOtpAvailable);
+    const emailReady = Boolean(platformHealth.institutionalEmailVerificationAvailable);
     const authReady = Boolean(platformHealth.authConfigured);
     const notes = [];
     if (paymentsReady) notes.push("M-Pesa collection is available");
     else notes.push("M-Pesa collection is disabled or not fully verified");
     if (!authReady) notes.push("account authentication is unavailable");
-    if (!emailReady) notes.push("institutional email verification needs an email provider");
+    if (!emailReady) notes.push("institutional email verification needs Firebase and secure database configuration");
     if (!kycReady) notes.push("student applications are paused until private durable document storage is configured");
     if (banner) banner.dataset.state = paymentsReady && authReady && emailReady && kycReady ? "ready" : "warning";
     if (bannerText) bannerText.textContent = notes.join("; ") + ".";
@@ -1293,7 +1414,7 @@ async function loadPlatformHealth() {
     if (storageWarning) storageWarning.classList.toggle("hidden", kycReady);
     if (otpButton) {
       otpButton.disabled = !authReady || !emailReady;
-      otpButton.title = !authReady ? "Firebase Authentication is not configured" : !emailReady ? "Institutional email delivery is not configured" : "Send a verification code to your institutional email";
+      otpButton.title = !authReady ? "Firebase Authentication is not configured" : !emailReady ? "Institutional verification security configuration is incomplete" : "Create your account and send a Firebase email-verification link";
     }
     if (manualButton) manualButton.disabled = !authReady || !kycReady;
     updateInstitutionDomainNote();
@@ -1362,6 +1483,21 @@ if (auth) {
       return;
     }
     await activateUser(user, false);
+    const pendingToken = pendingFirebaseSignupToken || (() => {
+      try { return sessionStorage.getItem("meza.pendingFirebaseSignupToken") || ""; }
+      catch { return ""; }
+    })();
+    if (pendingToken && !signupFlowInProgress) {
+      signupFlowInProgress = true;
+      try {
+        await completeFirebaseInstitutionalSignup(pendingToken);
+      } catch (error) {
+        console.error("[Meza] Could not resume verified institutional signup:", error);
+        notify(errorMessage(error), "error");
+      } finally {
+        signupFlowInProgress = false;
+      }
+    }
   });
 } else {
   updateDashboardGate();
