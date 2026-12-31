@@ -119,6 +119,32 @@ test("institution selector filters as the user types and requires one selected r
   assert.match(institutionScript, /restoreMezaInstitutionSelection/);
 });
 
+test("institutional verification failures log readable structured diagnostics", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.ok(backendSource.includes("error.requestId = payload.requestId || null"));
+  assert.ok(backendSource.includes('" | HTTP=" + httpStatus'));
+  assert.ok(backendSource.includes('" | requestId=" + requestId'));
+  assert.ok(backendSource.includes('" | message=" + diagnosticMessage'));
+});
+
+test("Firebase token rejection is separated from database profile sync errors", () => {
+  const authSource = fs.readFileSync(path.join(root, "src", "middleware", "auth.js"), "utf8");
+  const start = authSource.indexOf("export async function requireAuth");
+  const end = authSource.indexOf("export function requireAdmin", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = authSource.slice(start, end);
+  assert.ok(handler.includes("verifyIdToken"));
+  assert.ok(handler.includes("req.user = await upsertAuthenticatedUser(decoded)"));
+  assert.ok(handler.includes("return next(error)"));
+  assert.ok(handler.includes('event: "firebase_authentication_rejected"'));
+  assert.ok(handler.indexOf("verifyIdToken") < handler.indexOf("req.user = await upsertAuthenticatedUser(decoded)"));
+});
+
+test("homepage declares an existing local SVG favicon", () => {
+  assert.ok(html.includes('rel="icon" type="image/svg+xml" href="/assets/images/meza-mark.svg"'));
+  assert.ok(fs.existsSync(path.join(root, "public", "assets", "images", "meza-mark.svg")));
+});
+
 test("institution dropdown selection commits visibly and survives input blur", () => {
   assert.ok(institutionScript.includes("input.value = item.name"));
   assert.ok(institutionScript.includes("input.dataset.selectedInstitutionCode = item.code"));
