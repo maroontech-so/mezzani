@@ -525,6 +525,23 @@ async function loadStudentOverview() {
   return data;
 }
 
+function updateSignupAccountContext(user = auth?.currentUser) {
+  const note = document.getElementById("signup-account-login-status");
+  if (!note) return;
+  if (!user?.email) {
+    note.textContent = "";
+    note.classList.add("hidden");
+    return;
+  }
+  const verified = Boolean(currentProfile?.user?.institutionalEmailVerifiedAt);
+  note.classList.remove("hidden");
+  note.textContent = verified
+    ? "You are signed in as " + user.email + ". Your institutional email is already verified; continue with the remaining student-registration steps."
+    : user.emailVerified
+      ? "You are signed in as " + user.email + ". Meza will continue with this existing account; you do not need to create another account or enter your password again."
+      : "You are signed in as " + user.email + ", but Firebase has not verified this email yet. Continue below using this same address; Meza will send the institutional verification link after you submit your student details.";
+}
+
 async function activateUser(user, navigate = true) {
   try {
     currentProfile = await api("/me");
@@ -545,28 +562,46 @@ async function activateUser(user, navigate = true) {
 
     if (verified) {
       await loadStudentOverview();
-      notify("Signed in. Your student account is verified.");
-    } else {
-      if (typeof window.switchAuthTab === "function") window.switchAuthTab("kyc");
-      if (profile.verificationStatus === "pending_manual_review" || profile.verificationStatus === "document_submitted") {
-        const current = state();
-        if (current) current.signupStep = 6;
-        if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
-        const headline = document.querySelector("#signup-step-6 h3");
-        const paragraph = document.querySelector("#signup-step-6 p");
-        if (headline) headline.textContent = "Your application is under review";
-        if (paragraph) paragraph.textContent = "Your account has been created and your student evidence is in Meza's private review queue. Your student wallet becomes available after approval.";
-      } else if (profile.institutionalEmailVerifiedAt && typeof window.goSignupStep === "function") {
-        window.goSignupStep(3);
-      }
-      const emailField = document.getElementById("kyc-email");
-      const nameField = document.getElementById("kyc-declared-name");
-      if (emailField && !emailField.value && user.email) emailField.value = user.email;
-      if (nameField && !nameField.value && user.displayName) nameField.value = user.displayName;
-      notify("Signed in. Complete or check your student registration.");
+      updateSignupAccountContext(user);
+      notify("Signed in. Your student account is verified.", "success");
+      return true;
     }
+
+    if (typeof window.switchAuthTab === "function") window.switchAuthTab("kyc");
+    const emailField = document.getElementById("kyc-email");
+    const nameField = document.getElementById("kyc-declared-name");
+    if (emailField && user.email) emailField.value = user.email;
+    if (nameField && !nameField.value && (user.displayName || profile.displayName)) {
+      nameField.value = user.displayName || profile.displayName;
+    }
+
+    if (profile.verificationStatus === "pending_manual_review" || profile.verificationStatus === "document_submitted") {
+      const current = state();
+      if (current) current.signupStep = 6;
+      if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
+      const headline = document.querySelector("#signup-step-6 h3");
+      const paragraph = document.querySelector("#signup-step-6 p");
+      if (headline) headline.textContent = "Your application is under review";
+      if (paragraph) paragraph.textContent = "Your account has been created and your student evidence is in Meza's private review queue. Your student wallet becomes available after approval.";
+    } else if (profile.institutionalEmailVerifiedAt && typeof window.goSignupStep === "function") {
+      window.goSignupStep(3);
+    } else {
+      const current = state();
+      if (current) current.signupStep = 1;
+      if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
+    }
+
+    updateSignupAccountContext(user);
+    notify(
+      user.emailVerified
+        ? "Signed in. Continue your student registration below using this existing account."
+        : "Signed in, but this email is not verified yet. Complete your student details below; Meza will send the institutional verification link.",
+      "info"
+    );
+    return true;
   } catch (error) {
     notify(errorMessage(error), "error");
+    return false;
   }
 }
 
@@ -644,8 +679,8 @@ async function emailSignIn() {
   setProcessing(true, "Signing in…", "Firebase is securely verifying your account.");
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
-    await activateUser(result.user, true);
-    notify("Signed in successfully.", "success");
+    const activated = await activateUser(result.user, true);
+    if (!activated) return;
   } catch (error) {
     if (error?.code === "auth/user-not-found") {
       const emailField = document.getElementById("kyc-email");
@@ -1060,27 +1095,48 @@ function toE164KenyanPhone(value) {
 async function createOrLinkSignupPassword() {
   if (!auth) throw new Error("Firebase Authentication is not configured.");
   const email = document.getElementById("kyc-email")?.value.trim().toLowerCase();
+  if (!email) throw new Error("Enter your institutional email address.");
+
+  const displayName = document.getElementById("kyc-declared-name")?.value.trim() || "";
+  let current = auth.currentUser || null;
+
+  if (current) {
+    await current.reload();
+    current = auth.currentUser;
+    if (current.email && String(current.email).trim().toLowerCase() !== email) {
+      throw Object.assign(new Error("Your signed-in Firebase email must match the institutional email address entered above. Sign out and use the matching account."), { code: "SIGNUP_EMAIL_MISMATCH" });
+    }
+
+    const hasPassword = (current.providerData || []).some((providerData) => providerData.providerId === "password");
+    if (hasPassword) {
+      // Login has already authenticated this existing password account; do not ask for the password twice.
+      await current.getIdToken(true);
+      if (displayName && current.displayName !== displayName) {
+        await updateProfile(current, { displayName });
+        await current.getIdToken(true);
+      }
+      currentProfile = await api("/me");
+      return;
+    }
+  }
+
   const password = document.getElementById("kyc-password")?.value || "";
   const confirm = document.getElementById("kyc-password-confirm")?.value || "";
-  if (!email) throw new Error("Enter your institutional email address.");
   if (password.length < 8) throw new Error("Create a password with at least eight characters.");
   if (password !== confirm) throw new Error("The passwords do not match.");
-  if (!auth.currentUser) {
+
+  if (!current) {
     const created = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(created.user, { displayName: document.getElementById("kyc-declared-name")?.value.trim() || "" });
+    await updateProfile(created.user, { displayName });
+    await created.user.getIdToken(true);
     currentProfile = await api("/me");
     return;
   }
-  const current = auth.currentUser;
-  if (current.email && String(current.email).trim().toLowerCase() !== email) {
-    throw Object.assign(new Error("Your signed-in Firebase email must match the institutional email address entered above. Sign out and use the matching account."), { code: "SIGNUP_EMAIL_MISMATCH" });
-  }
-  const hasPassword = (current.providerData || []).some((providerData) => providerData.providerId === "password");
+
   const credential = EmailAuthProvider.credential(email, password);
-  if (hasPassword) await reauthenticateWithCredential(current, credential);
-  else await linkWithCredential(current, credential);
+  await linkWithCredential(current, credential);
   await auth.currentUser.getIdToken(true);
-  await updateProfile(auth.currentUser, { displayName: document.getElementById("kyc-declared-name")?.value.trim() || "" });
+  await updateProfile(auth.currentUser, { displayName });
   await auth.currentUser.getIdToken(true);
   currentProfile = await api("/me");
 }
@@ -1575,6 +1631,7 @@ if (auth) {
       const s = state();
       if (s) s.comradeAuthenticated = false;
       currentProfile = null;
+      updateSignupAccountContext(null);
       updateDashboardGate();
       const pendingToken = pendingFirebaseSignupToken || (() => {
         try { return sessionStorage.getItem("meza.pendingFirebaseSignupToken") || ""; }
