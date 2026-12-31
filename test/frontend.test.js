@@ -130,7 +130,53 @@ test("institutional email OTP is independent of KYC document storage readiness",
     backendSource.indexOf("window.requestManualInstitutionReview = async function")
   );
   assert.doesNotMatch(requestHandler, /kycSubmissionsAvailable/);
-  assert.match(backendSource, /if \(!platformHealth\?\.kycSubmissionsAvailable\) return notify\("Your institutional email is verified, but student registration is paused/);
+  assert.match(backendSource, /if \(!platformHealth\?\.kycSubmissionsAvailable\) return notify\("Student registration is paused until secure, durable document storage/);
   assert.match(signupHtml, /id="signup-storage-warning"/);
   assert.match(backendSource, /storageWarning\.classList\.toggle\("hidden", kycReady\)/);
+});
+
+
+test("signup supports a reachable, distinct manual-review route", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.match(html, /id="manual-institution-review-button"[^>]*onclick="requestManualInstitutionReview\(\)"/);
+  assert.match(html, /id="manual-review-mode-note"/);
+  assert.match(html, /id="signup-password-fields"/);
+  assert.match(backendSource, /manualInstitutionReviewRequested = active/);
+  assert.match(backendSource, /emailVerified !== true/);
+  assert.match(backendSource, /finishManualStudentReview/);
+  assert.match(backendSource, /manualReview \? "true" : "false"/);
+});
+
+test("student evidence type is preserved through the final verification request", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.match(html, /id="kyc-document-type"/);
+  assert.match(backendSource, /body\.set\("document_type", document\.getElementById\("kyc-document-type"\)\?\.value \|\| "student_id"\)/);
+});
+
+test("phone verification and submission can be retried without leaving signup auth state locked", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  const phoneHandler = backendSource.slice(
+    backendSource.indexOf("window.confirmSignupPhoneOtp = async function"),
+    backendSource.indexOf("window.updateSignupStepUI =")
+  );
+  assert.match(phoneHandler, /finally \{\s*signupFlowInProgress = false;/);
+  assert.match(phoneHandler, /finishManualStudentReview/);
+  assert.match(phoneHandler, /finishStudentSignup/);
+  assert.match(backendSource, /await auth\.currentUser\.reload\(\);\s*if \(auth\.currentUser\.phoneNumber === phone\)/);
+});
+
+test("server health reflects all prerequisites for signup email OTP", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  assert.match(apiSource, /institutionalOtpAvailable = emailConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured/);
+  assert.match(apiSource, /phoneVerified = true/);
+  assert.match(apiSource, /phone_verified: phoneVerified/);
+  const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
+  assert.match(verificationSource, /phone_verified_at=CASE WHEN \$14 THEN NOW\(\) ELSE phone_verified_at END/);
+  assert.match(verificationSource, /Boolean\(input\.phone_verified\)/);
+});
+
+test("institution register stays disabled after a failed load until retry succeeds", () => {
+  assert.match(institutionScript, /const registerReady = institutions\.length > 0/);
+  assert.match(institutionScript, /select\.disabled = !registerReady/);
+  assert.match(institutionScript, /input\.disabled = !registerReady/);
 });
