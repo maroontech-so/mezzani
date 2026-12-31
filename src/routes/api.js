@@ -5,10 +5,10 @@ import express from "express";
 import multer from "multer";
 import { z } from "zod";
 import { query, withTransaction } from "../db/index.js";
-import { requireAuth, optionalAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
+import { requireAuth, optionalAuth, requireAdmin, audit, firebaseClientConfig, markFirebaseEmailVerified } from "../middleware/auth.js";
 import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, normalizeInstitutionalEmail, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
 import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
-import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, createFirebaseStudentSignupChallenge, confirmFirebaseStudentSignupEmail, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
+import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, completeStudentSignupFromOtp, createFirebaseStudentSignupChallenge, confirmFirebaseStudentSignupEmail, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
 
 const router = express.Router();
@@ -349,6 +349,144 @@ router.get("/institutions", async (req, res) => {
 });
 
 
+
+router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async (req, res) => {
+  if (req.firebaseUser?.firebase?.sign_in_provider !== "anonymous" || req.firebaseUser?.email) {
+    return res.status(409).json({ error: "NEW_SIGNUP_SESSION_REQUIRED", message: "Start a fresh student registration session before uploading a new application." });
+  }
+  const body = z.object({
+    institution_code: z.string().min(2).max(80),
+    institutional_email: z.string().trim().email().max(254),
+    registration_number: z.string().trim().min(4).max(80),
+    declared_name: z.string().trim().min(3).max(150),
+    document_type: z.enum(["student_id","portal_header"]),
+    gender: z.enum(["female","male","non_binary","prefer_not_to_say"]),
+    address: z.string().trim().min(3).max(240),
+    age: z.coerce.number().int().min(18).max(100),
+    location: z.string().trim().min(2).max(120),
+    year_of_study: z.coerce.number().int().min(1).max(4),
+    phone: z.string().trim().min(9).max(20),
+    consent_accepted: z.enum(["true"]),
+    consent_version: z.string().default("meza-kyc-privacy-v2"),
+    is_adult: z.enum(["true"])
+  }).parse(req.body);
+  const institution = await getInstitution(body.institution_code);
+  if (!institution) return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution from the official Meza register." });
+  const normalized = normalizeInstitutionalEmail(body.institutional_email, institution);
+  const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized.normalized);
+  const duplicate = await query("SELECT id FROM users WHERE institutional_email_hash=$1 OR LOWER(email)=$2 LIMIT 1", [emailHash, normalized.normalized]);
+  if (duplicate.rowCount) return res.status(409).json({ error: "ACCOUNT_ALREADY_EXISTS", message: "This institutional email is already attached to a Meza account. Sign in instead." });
+  const phone = normalizeKenyanPhone(body.phone);
+  const signupSession = {
+    institutionCode: institution.code,
+    email: normalized.normalized,
+    emailHash,
+    emailCiphertext: encryptPII(normalized.normalized),
+    verificationMethod: "otp"
+  };
+  const result = await submitStudentVerification(
+    req.user,
+    {
+      ...body,
+      phone,
+      phone_ciphertext: encryptPII(phone),
+      phone_verified: false,
+      pre_email_otp: true,
+      signup_session: signupSession,
+      manual_email_review: "false"
+    },
+    req.file,
+    { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""), userAgent: req.get("user-agent") || "" }
+  );
+  res.status(202).json({
+    requestId: result.requestId,
+    status: result.status,
+    message: "Your student ID has been received and is awaiting an authorised review. Institutional email OTP becomes available after approval."
+  });
+});
+
+router.get("/signup/kyc/status", requireAuth, async (req, res) => {
+  const result = await query("SELECT verification_status,verified_until,institutional_email_verified_at,phone_verified_at,profile_completed_at FROM users WHERE id=$1", [req.user.id]);
+  const profile = result.rows[0];
+  if (!profile) return res.status(404).json({ error: "STUDENT_PROFILE_NOT_FOUND", message: "Student registration profile was not found." });
+  res.set("Cache-Control", "no-store");
+  res.json({
+    verificationStatus: profile.verification_status,
+    approved: profile.verification_status === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date(),
+    verifiedUntil: profile.verified_until,
+    institutionalEmailVerified: Boolean(profile.institutional_email_verified_at),
+    phoneVerified: Boolean(profile.phone_verified_at),
+    profileCompleted: Boolean(profile.profile_completed_at)
+  });
+});
+
+router.post("/signup/email/request-otp", requireAuth, async (req, res) => {
+  const userResult = await query("SELECT * FROM users WHERE id=$1", [req.user.id]);
+  const user = userResult.rows[0];
+  if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
+    return res.status(403).json({ error: "STUDENT_KYC_NOT_APPROVED", message: "Your student ID must be approved by Meza before the institutional email code can be sent." });
+  }
+  if (!user.institutional_email_ciphertext || !user.institution_code) {
+    return res.status(409).json({ error: "INSTITUTIONAL_EMAIL_MISSING", message: "Your institutional email is missing from the application. Contact Meza support." });
+  }
+  if (user.institutional_email_verified_at) return res.json({ sent: false, alreadyVerified: true, message: "Your institutional email is already verified." });
+  if (!user.phone_ciphertext) return res.status(409).json({ error: "PHONE_MISSING", message: "Your contact phone is missing from the application." });
+  const institution = await getInstitution(user.institution_code);
+  if (!institution) return res.status(409).json({ error: "INSTITUTION_UNAVAILABLE", message: "Your institution is no longer available in the verification register." });
+  const email = decryptPII(user.institutional_email_ciphertext);
+  const result = await sendStudentSignupOtp({
+    institutionalEmail: email,
+    declaredName: user.display_name,
+    age: user.age,
+    location: user.location,
+    yearOfStudy: user.year_of_study,
+    phone: decryptPII(user.phone_ciphertext),
+    firebaseUid: req.firebaseUser.uid
+  }, institution, { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, "signup-ip:" + (req.ip || "")) });
+  res.status(202).json(result);
+});
+
+router.post("/signup/email/confirm-otp", requireAuth, async (req, res) => {
+  const body = z.object({ signupToken: z.string().min(40).max(160), otp: z.string().regex(/^\d{6}$/) }).parse(req.body);
+  const result = await confirmStudentSignupOtp(body.signupToken, body.otp, req.firebaseUser.uid);
+  res.json(result);
+});
+
+router.post("/signup/complete", requireAuth, async (req, res) => {
+  const body = z.object({
+    signupToken: z.string().min(40).max(160),
+    termsAccepted: z.literal(true),
+    privacyAccepted: z.literal(true)
+  }).parse(req.body);
+  if (!req.firebaseUser.email) return res.status(403).json({ error: "ACCOUNT_EMAIL_NOT_LINKED", message: "Create your password using the same institutional email address before completing registration." });
+  const result = await completeStudentSignupFromOtp(body.signupToken, req.firebaseUser, {
+    ipHash: hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""),
+    userAgent: req.get("user-agent") || ""
+  });
+  let firebaseEmailVerified = false;
+  try {
+    await markFirebaseEmailVerified(req.firebaseUser.uid);
+    firebaseEmailVerified = true;
+  } catch (error) {
+    console.error("Meza OTP verification succeeded but Firebase email verification sync failed:", error.message);
+  }
+  res.json({ ...result, firebaseEmailVerified });
+});
+
+router.post("/student/phone/confirm", requireAuth, async (req, res) => {
+  const body = z.object({ phone: z.string().min(9).max(20) }).parse(req.body);
+  const phone = normalizeKenyanPhone(body.phone);
+  if (!req.firebaseUser?.phone_number || normalizeKenyanPhone(req.firebaseUser.phone_number) !== phone) {
+    return res.status(403).json({ error: "PHONE_NOT_VERIFIED", message: "Firebase has not confirmed this phone number. Complete the SMS challenge and retry." });
+  }
+  const updated = await query(
+    "UPDATE users SET phone_ciphertext=$1,phone_verified_at=NOW(),updated_at=NOW() WHERE id=$2 AND institutional_email_verified_at IS NOT NULL AND verification_status='approved' RETURNING phone_verified_at",
+    [encryptPII(phone), req.user.id]
+  );
+  if (!updated.rowCount) return res.status(409).json({ error: "ACCOUNT_NOT_READY", message: "Complete student ID approval and institutional email verification before verifying your payout phone." });
+  res.json({ verified: true, phoneVerifiedAt: updated.rows[0].phone_verified_at });
+});
+
 router.post("/signup/institutional-email/request-firebase-verification", requireAuth, async (req, res) => {
   const body = z.object({
     institutionalEmail: z.string().trim().email().max(254),
@@ -438,7 +576,9 @@ router.get("/health", async (req, res) => {
   const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
   const emailConfigured = resendConfigured || smtpConfigured;
   const { piiEncryptionConfigured, identityHashConfigured, otpHmacConfigured } = cryptoReadiness();
-  const kycStorageConfigured = process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
+  const kycStorageProvider = String(process.env.KYC_STORAGE_PROVIDER || "database").trim().toLowerCase();
+  const kycStorageConfigured = kycStorageProvider === "database" ||
+    (kycStorageProvider === "filesystem" && process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR));
   const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
   const institutionalOtpAvailable = emailConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const institutionalEmailVerificationAvailable = piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
@@ -464,6 +604,7 @@ router.get("/health", async (req, res) => {
     donationsAvailable,
     studentPayoutsAvailable,
     kycStorageConfigured,
+    kycStorageProvider: kycStorageConfigured ? kycStorageProvider : "not_configured",
     kycSubmissionsAvailable,
     piiEncryptionConfigured,
     otpHmacConfigured,
@@ -506,6 +647,10 @@ router.get("/me", requireAuth, async (req, res) => {
       institutionCode: req.user.institution_code,
       verificationStatus: req.user.verification_status,
       institutionalEmailVerifiedAt: req.user.institutional_email_verified_at,
+      phoneVerifiedAt: req.user.phone_verified_at,
+      profileCompletedAt: req.user.profile_completed_at,
+      gender: decryptPII(req.user.gender_ciphertext),
+      address: decryptPII(req.user.address_ciphertext),
       verifiedUntil: req.user.verified_until
     }
   });
@@ -683,7 +828,9 @@ router.post("/student/payouts", requireAuth, async (req, res) => {
     if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
       throw Object.assign(new Error("Your student verification must be approved and current before requesting a payout."), { status: 403 });
     }
-    if (!user.phone_ciphertext) throw Object.assign(new Error("Add and verify an M-Pesa number through student verification first."), { status: 409 });
+    if (!user.institutional_email_verified_at) throw Object.assign(new Error("Verify your institutional email before requesting a payout."), { status: 409 });
+    if (!user.profile_completed_at) throw Object.assign(new Error("Complete your student profile before requesting a payout."), { status: 409 });
+    if (!user.phone_ciphertext || !user.phone_verified_at) throw Object.assign(new Error("Verify your payout phone number in the student dashboard before requesting a payout."), { status: 409 });
 
     const active = await client.query(
       "SELECT id FROM payouts WHERE user_id=$1 AND status IN ('reserved','pending','processing','pending_review','submission_unknown') LIMIT 1",
@@ -965,17 +1112,18 @@ router.get("/admin/verifications", requireAuth, requireAdmin, async (req, res) =
 router.get("/admin/verifications/:id/document", requireAuth, requireAdmin, async (req, res) => {
   const document = await getReviewDocument(req.params.id);
   if (!document) return res.status(404).json({ error: "DOCUMENT_UNAVAILABLE", message: "The document is missing or its retention period has ended." });
-  try {
-    await fs.access(document.path);
-  } catch {
-    return res.status(404).json({ error: "DOCUMENT_MISSING", message: "The private document is no longer available." });
-  }
   let imageBytes;
   try {
-    const encryptedDocument = await fs.readFile(document.path, "utf8");
-    imageBytes = Buffer.from(decryptPII(encryptedDocument), "base64");
+    if (document.buffer) {
+      imageBytes = document.buffer;
+    } else {
+      await fs.access(document.path);
+      const encryptedDocument = await fs.readFile(document.path, "utf8");
+      imageBytes = Buffer.from(decryptPII(encryptedDocument), "base64");
+    }
     if (!imageBytes.length) throw new Error("The decrypted verification image is empty.");
   } catch (error) {
+    if (error.code === "ENOENT") return res.status(404).json({ error: "DOCUMENT_MISSING", message: "The private document is no longer available." });
     console.error("Private verification document could not be decrypted:", error.message);
     return res.status(500).json({ error: "DOCUMENT_DECRYPTION_FAILED", message: "The private student document could not be opened. Contact an administrator." });
   }

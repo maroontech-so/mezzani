@@ -1207,12 +1207,12 @@
             </div>
 
             <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-[#F3F4F6] mb-6">
-              <button id="auth-tab-login" onclick="switchAuthTab('login')" class="seg-btn py-2.5 text-xs font-bold text-[#6B7280]">I have an account</button>
-              <button id="auth-tab-kyc" onclick="switchAuthTab('kyc')" class="seg-btn active py-2.5 text-xs font-bold text-[#6B7280]">Create Account</button>
+              <button id="auth-tab-login" onclick="switchAuthTab('login')" class="seg-btn active py-2.5 text-xs font-bold text-[#6B7280]">I have an account</button>
+              <button id="auth-tab-kyc" onclick="window.location.href='/signup.html'" class="seg-btn py-2.5 text-xs font-bold text-[#6B7280]">Create Account</button>
             </div>
 
             <!-- LOGIN FLOW -->
-            <div id="auth-flow-login" class="hidden space-y-4">
+            <div id="auth-flow-login" class="space-y-4">
               <div id="login-step-phone" class="space-y-4">
                 <!-- Sign-in method selector -->
                 <div class="grid grid-cols-3 gap-2">
@@ -1255,7 +1255,7 @@
                 <button id="login-email-submit" onclick="sendOtp()" class="w-full py-3.5 btn-gradient text-sm">Sign in with email</button>
                 <div class="pt-2 text-center border-t border-[#e5e7eb]">
                   <p class="text-xs text-[#6B7280]">New to Meza?</p>
-                  <button type="button" onclick="switchAuthTab('kyc')" class="mt-1 text-sm font-bold text-[#2e568f] underline underline-offset-4">Create your student account</button>
+                  <button type="button" onclick="window.location.href='/signup.html'" class="mt-1 text-sm font-bold text-[#2e568f] underline underline-offset-4">Create your student account</button>
                 </div>
                 <button id="resend-account-verification" type="button" onclick="resendAccountVerification()" class="w-full text-xs font-bold text-[#435b75] underline underline-offset-4">Resend account verification email</button>
               </div>
@@ -1263,7 +1263,7 @@
             </div>
 
             <!-- MULTI-STEP SIGNUP / REGISTRATION FLOW -->
-            <div id="auth-flow-kyc" class="space-y-5">
+            <div id="auth-flow-kyc" class="hidden space-y-5">
               <div class="mb-2">
                 <h3 class="text-xl font-extrabold text-[#111827]">Create your student account</h3>
                 <p class="text-xs text-[#6B7280] mt-1">A few secure steps. Your details are used for student eligibility and account protection.</p>
@@ -1466,6 +1466,34 @@
               </button>
               <small>Minimum withdrawal: KES 10</small>
             </div>
+          </section>
+
+          <section id="payout-verification-panel" class="student-panel my-5 hidden" aria-labelledby="payout-verification-heading">
+            <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+              <div class="min-w-0">
+                <h3 id="payout-verification-heading" class="text-base font-extrabold text-slate-900">Complete your account</h3>
+                <p class="mt-1 text-xs leading-5 text-slate-500">Your student approval and institutional email are separate from payout phone verification. Confirm your phone before requesting M-Pesa payouts.</p>
+                <div class="mt-3 space-y-1 text-xs">
+                  <p id="profile-email-state" class="text-slate-600">Checking institutional email…</p>
+                  <p id="profile-details-state" class="text-slate-600">Checking student profile…</p>
+                  <p id="profile-phone-state" class="font-semibold text-amber-700">Checking payout phone…</p>
+                </div>
+                <div class="mt-3 text-[11px] text-slate-500">Address: <span id="profile-address-display">Not supplied</span> · Gender: <span id="profile-gender-display">Not supplied</span></div>
+              </div>
+              <div id="payout-phone-form" class="w-full max-w-md space-y-3" hidden>
+                <label for="dashboard-payout-phone" class="block text-xs font-bold text-slate-600">Payout phone number</label>
+                <input id="dashboard-payout-phone" type="tel" autocomplete="tel" placeholder="0712 345 678" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm">
+                <div id="dashboard-phone-recaptcha"></div>
+                <button type="button" id="dashboard-send-phone-code" class="w-full rounded-xl bg-indigo-600 px-4 py-3 text-xs font-extrabold text-white">Send SMS verification code</button>
+                <div id="dashboard-phone-code-panel" class="space-y-2" hidden>
+                  <label for="dashboard-phone-code" class="block text-xs font-bold text-slate-600">Six-digit SMS code</label>
+                  <input id="dashboard-phone-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-center text-lg font-bold tracking-[.3em]">
+                  <button type="button" id="dashboard-confirm-phone-code" class="w-full rounded-xl bg-slate-900 px-4 py-3 text-xs font-extrabold text-white">Verify payout phone</button>
+                </div>
+              </div>
+              <p id="payout-verified-message" class="hidden rounded-xl bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700">Your payout phone has been verified.</p>
+            </div>
+            <p id="payout-verification-status" class="mt-3 text-xs leading-5 text-slate-500" role="status" aria-live="polite"></p>
           </section>
 
           <div class="student-activity-grid">
@@ -2232,5 +2260,6 @@
   </script>
   <script src="/assets/js/institution-register.js" defer></script>
   <script type="module" src="/assets/js/meza-backend.js"></script>
+  <script type="module" src="/assets/js/dashboard-verification.js"></script>
 </body>
 </html>

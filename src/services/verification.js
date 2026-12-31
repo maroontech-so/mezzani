@@ -41,7 +41,12 @@ async function deliverStudentSignupOtp(email, otp) {
         body: JSON.stringify(mail),
         signal: AbortSignal.timeout(12000)
       });
-      if (!response.ok) throw new Error("Resend returned HTTP " + response.status);
+      const providerResult = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const providerMessage = providerResult?.message || providerResult?.error || "Resend returned HTTP " + response.status;
+        console.error("Resend rejected an email:", { status: response.status, name: providerResult?.name || null, message: String(providerMessage).slice(0, 300) });
+        throw new Error("Resend rejected the message: " + String(providerMessage).slice(0, 180));
+      }
     } else {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
@@ -105,8 +110,8 @@ export async function sendStudentSignupOtp(input, institution, requestMeta = {})
     phone: normalizeKenyanPhone(input.phone)
   };
   const inserted = await query(
-    "INSERT INTO student_signup_challenges(token_hash,email_hash,email_ciphertext,institution_code,details_ciphertext,otp_hmac,request_ip_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,NOW()+INTERVAL '10 minutes') RETURNING id",
-    [tokenHash, emailHash, encryptPII(email), institution.code, encryptPII(JSON.stringify(details)), otpHash, requestMeta.ipHash || null]
+    "INSERT INTO student_signup_challenges(token_hash,email_hash,email_ciphertext,institution_code,details_ciphertext,otp_hmac,firebase_uid,request_ip_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,NOW()+INTERVAL '10 minutes') RETURNING id",
+    [tokenHash, emailHash, encryptPII(email), institution.code, encryptPII(JSON.stringify(details)), otpHash, input.firebaseUid || null, requestMeta.ipHash || null]
   );
   try {
     await deliverStudentSignupOtp(email, otp);
@@ -246,13 +251,16 @@ export async function confirmFirebaseStudentSignupEmail(token, firebaseUser) {
   };
 }
 
-export async function confirmStudentSignupOtp(token, otp) {
+export async function confirmStudentSignupOtp(token, otp, firebaseUid = null) {
   const tokenHash = signupTokenHash(token);
   const result = await query(
     "SELECT * FROM student_signup_challenges WHERE token_hash=$1 AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
     [tokenHash]
   );
   const challenge = result.rows[0];
+  if (firebaseUid && challenge?.firebase_uid !== firebaseUid) {
+    throw Object.assign(new Error("This verification code belongs to a different signup session. Sign in to the same registration session and try again."), { status: 403, code: "SIGNUP_SESSION_MISMATCH" });
+  }
   if (challenge && challenge.verification_method !== "otp") {
     throw Object.assign(new Error("This signup session uses Firebase email-link verification, not a one-time code."), { status: 409, code: "VERIFICATION_METHOD_MISMATCH" });
   }
@@ -280,6 +288,47 @@ export async function confirmStudentSignupOtp(token, otp) {
   );
   const details = JSON.parse(decryptPII(challenge.details_ciphertext));
   return { verified: true, institutionCode: challenge.institution_code, email: details.institutionalEmail };
+}
+
+
+export async function completeStudentSignupFromOtp(token, firebaseUser, consentMeta = {}) {
+  if (!token || String(token).length < 40) {
+    throw Object.assign(new Error("Your verified signup session is missing. Request a new institutional email code."), { status: 400, code: "SIGNUP_SESSION_REQUIRED" });
+  }
+  const tokenHash = signupTokenHash(token);
+  return withTransaction(async (client) => {
+    const challengeResult = await client.query(
+      "SELECT * FROM student_signup_challenges WHERE token_hash=$1 AND verification_method='otp' AND verified_at IS NOT NULL AND consumed_at IS NULL AND expires_at>NOW() FOR UPDATE",
+      [tokenHash]
+    );
+    const challenge = challengeResult.rows[0];
+    if (!challenge || !challenge.firebase_uid || challenge.firebase_uid !== firebaseUser?.uid) {
+      throw Object.assign(new Error("Your email verification session is missing, expired or belongs to another account. Request a new code."), { status: 403, code: "SIGNUP_SESSION_INVALID" });
+    }
+    const details = JSON.parse(decryptPII(challenge.details_ciphertext));
+    const email = String(firebaseUser?.email || "").trim().toLowerCase();
+    if (!email || email !== details.institutionalEmail) {
+      throw Object.assign(new Error("Link the same institutional email address that received the verification code."), { status: 403, code: "SIGNUP_EMAIL_MISMATCH" });
+    }
+    const userResult = await client.query("SELECT id,verification_status,verified_until,institution_code FROM users WHERE firebase_uid=$1 FOR UPDATE", [firebaseUser.uid]);
+    const user = userResult.rows[0];
+    if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
+      throw Object.assign(new Error("Your student ID must be approved before account registration can be completed."), { status: 403, code: "STUDENT_KYC_NOT_APPROVED" });
+    }
+    if (String(user.institution_code) !== String(challenge.institution_code)) {
+      throw Object.assign(new Error("Your verified institution does not match the email verification request."), { status: 409, code: "SIGNUP_INSTITUTION_MISMATCH" });
+    }
+    await client.query(
+      "UPDATE users SET email=$1,institutional_email_verified_at=COALESCE(institutional_email_verified_at,NOW()),profile_completed_at=NOW(),updated_at=NOW() WHERE id=$2",
+      [email, user.id]
+    );
+    await client.query(
+      "INSERT INTO privacy_consents(user_id,purpose,policy_version,accepted,accepted_at,ip_hash,user_agent) VALUES($1,'terms_of_service',$2,TRUE,NOW(),$3,$4),($1,'account_privacy',$5,TRUE,NOW(),$3,$4)",
+      [user.id, "meza-terms-v1", consentMeta.ipHash || null, String(consentMeta.userAgent || "").slice(0, 300), "meza-privacy-v2"]
+    );
+    await client.query("UPDATE student_signup_challenges SET consumed_at=NOW() WHERE id=$1 AND consumed_at IS NULL", [challenge.id]);
+    return { completed: true, email, institutionCode: user.institution_code, verificationStatus: user.verification_status };
+  });
 }
 
 export async function getVerifiedStudentSignupSession(token, firebaseUser, body) {
@@ -380,7 +429,12 @@ export async function sendInstitutionalOtp(user, email, institution) {
         body: JSON.stringify(mail),
         signal: AbortSignal.timeout(12000)
       });
-      if (!response.ok) throw new Error("Resend returned HTTP " + response.status);
+      const providerResult = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const providerMessage = providerResult?.message || providerResult?.error || "Resend returned HTTP " + response.status;
+        console.error("Resend rejected an email:", { status: response.status, name: providerResult?.name || null, message: String(providerMessage).slice(0, 300) });
+        throw new Error("Resend rejected the message: " + String(providerMessage).slice(0, 180));
+      }
     } else {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
@@ -501,8 +555,11 @@ export function evaluateOcr(text, declaredName, institution, registrationNumber)
 }
 
 export async function submitStudentVerification(user, input, file, requestMeta = {}) {
-  if (process.env.KYC_STORAGE_DURABLE !== "true" || !process.env.KYC_STORAGE_DIR) {
-    throw Object.assign(new Error("Student document storage is not durably configured. Meza is not accepting ID uploads until persistent encrypted storage is available."), { status: 503, code: "KYC_STORAGE_NOT_DURABLE" });
+  const storageProvider = String(process.env.KYC_STORAGE_PROVIDER || "database").trim().toLowerCase();
+  const databaseStorage = storageProvider === "database";
+  const filesystemStorage = storageProvider === "filesystem" && process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
+  if (!databaseStorage && !filesystemStorage) {
+    throw Object.assign(new Error("Student document storage is not safely configured. Set KYC_STORAGE_PROVIDER=database or configure a durable encrypted filesystem volume."), { status: 503, code: "KYC_STORAGE_NOT_DURABLE" });
   }
   if (!file?.buffer) throw Object.assign(new Error("Upload a student ID photo or a cropped student portal header."), { status: 400 });
   if (file.size > 5 * 1024 * 1024) throw Object.assign(new Error("The document must not exceed 5 MB."), { status: 400 });
@@ -572,9 +629,12 @@ export async function submitStudentVerification(user, input, file, requestMeta =
 
   // The persistent copy is encrypted; the plaintext OCR file is removed immediately.
   const encryptedDocument = encryptPII(processed.toString("base64"));
-  await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
+  if (filesystemStorage) {
+    await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
+  }
 
-  const autoApprove = !manualReview && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const preEmailOtp = input.pre_email_otp === true || String(input.pre_email_otp) === "true";
+  const autoApprove = !manualReview && !preEmailOtp && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
   const verificationMethod = manualReview ? "manual_institution_review" : signupSession?.verificationMethod === "firebase" ? "institutional_email_firebase" : "institutional_email_otp";
   const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
   const verifiedUntil = new Date();
@@ -595,12 +655,12 @@ export async function submitStudentVerification(user, input, file, requestMeta =
       );
       if (!autoApprove) {
         await client.query(
-          "INSERT INTO verification_documents(request_id,storage_key,mime_type,byte_size,purge_after) VALUES($1,$2,'image/jpeg',$3,NOW()+INTERVAL '7 days')",
-          [id, storageKey, processed.length]
+          "INSERT INTO verification_documents(request_id,storage_key,mime_type,byte_size,purge_after,storage_ciphertext) VALUES($1,$2,'image/jpeg',$3,NOW()+INTERVAL '7 days',$4)",
+          [id, storageKey, processed.length, databaseStorage ? encryptedDocument : null]
         );
       }
       await client.query(
-        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $14 THEN NOW() ELSE phone_verified_at END,display_name=COALESCE($13,display_name),updated_at=NOW() WHERE id=$5",
+        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4 ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $14 THEN NOW() ELSE phone_verified_at END,display_name=COALESCE($13,display_name),gender_ciphertext=COALESCE($15,gender_ciphertext),address_ciphertext=COALESCE($16,address_ciphertext),updated_at=NOW() WHERE id=$5",
         [
           institution.code,
           input.phone ? input.phone_ciphertext : user.phone_ciphertext,
@@ -613,12 +673,14 @@ export async function submitStudentVerification(user, input, file, requestMeta =
           signupSession?.emailCiphertext || null,
           signupSession?.emailHash || null,
           signupSession?.email ? signupSession.email.split("@")[1] : null,
-          Boolean(signupSession),
+          Boolean(signupSession && !preEmailOtp),
           declaredName,
-          Boolean(input.phone_verified)
+          Boolean(input.phone_verified),
+          input.gender ? encryptPII(input.gender) : null,
+          input.address ? encryptPII(input.address) : null
         ]
       );
-      if (signupSession) {
+      if (signupSession?.id) {
         const consumed = await client.query(
           "UPDATE student_signup_challenges SET consumed_at=NOW() WHERE id=$1 AND consumed_at IS NULL AND verified_at IS NOT NULL AND expires_at>NOW() RETURNING id",
           [signupSession.id]
@@ -630,12 +692,12 @@ export async function submitStudentVerification(user, input, file, requestMeta =
       return id;
     });
   } catch (error) {
-    await fs.unlink(storagePath).catch(() => {});
+    if (filesystemStorage) await fs.unlink(storagePath).catch(() => {});
     if (error.code === "23505") throw Object.assign(new Error("This student registration identity is already linked to an active Meza verification request."), { status: 409 });
     throw error;
   }
 
-  if (autoApprove) await fs.unlink(storagePath).catch(() => {});
+  if (autoApprove && filesystemStorage) await fs.unlink(storagePath).catch(() => {});
   return {
     requestId,
     status,
@@ -656,12 +718,18 @@ export async function listVerificationReviews() {
 
 export async function getReviewDocument(requestId) {
   const result = await query(
-    "SELECT d.storage_key,d.mime_type FROM verification_documents d JOIN verification_requests r ON r.id=d.request_id WHERE r.id=$1 AND r.status='pending_manual_review' AND d.purge_after>NOW()",
+    "SELECT d.storage_key,d.mime_type,d.storage_ciphertext FROM verification_documents d JOIN verification_requests r ON r.id=d.request_id WHERE r.id=$1 AND r.status='pending_manual_review' AND d.purge_after>NOW()",
     [requestId]
   );
   if (!result.rowCount) return null;
+  const row = result.rows[0];
+  if (row.storage_ciphertext) {
+    const imageBytes = Buffer.from(decryptPII(row.storage_ciphertext), "base64");
+    if (!imageBytes.length) throw Object.assign(new Error("The encrypted student document is empty."), { status: 500, code: "DOCUMENT_DECRYPTION_FAILED" });
+    return { buffer: imageBytes, mimeType: row.mime_type };
+  }
   const root = process.env.KYC_STORAGE_DIR || path.resolve(".private/kyc");
-  return { path: path.join(root, result.rows[0].storage_key), mimeType: result.rows[0].mime_type };
+  return { path: path.join(root, row.storage_key), mimeType: row.mime_type };
 }
 
 export async function decideVerification({ requestId, decision, reviewerUid, notes }) {

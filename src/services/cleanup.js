@@ -8,14 +8,16 @@ export async function runKycCleanup() {
 
   const expired = await withTransaction(async (client) => {
     const rows = await client.query(
-      "SELECT d.request_id,d.storage_key,r.user_id FROM verification_documents d JOIN verification_requests r ON r.id=d.request_id WHERE d.purge_after<=NOW() AND r.status='pending_manual_review' FOR UPDATE OF d,r SKIP LOCKED"
+      "SELECT d.request_id,d.storage_key,d.storage_ciphertext,r.user_id FROM verification_documents d JOIN verification_requests r ON r.id=d.request_id WHERE d.purge_after<=NOW() AND r.status='pending_manual_review' FOR UPDATE OF d,r SKIP LOCKED"
     );
     const removed = [];
     for (const row of rows.rows) {
-      const fullPath = path.join(storageRoot, path.basename(row.storage_key));
-      await fs.unlink(fullPath).catch((error) => {
-        if (error.code !== "ENOENT") throw error;
-      });
+      if (!row.storage_ciphertext) {
+        const fullPath = path.join(storageRoot, path.basename(row.storage_key));
+        await fs.unlink(fullPath).catch((error) => {
+          if (error.code !== "ENOENT") throw error;
+        });
+      }
       await client.query("UPDATE verification_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending_manual_review'", [row.request_id]);
       await client.query("UPDATE users SET verification_status='expired',updated_at=NOW() WHERE id=$1 AND verification_status='pending_manual_review'", [row.user_id]);
       await client.query("DELETE FROM verification_documents WHERE request_id=$1", [row.request_id]);
@@ -31,7 +33,7 @@ export async function runKycCleanup() {
     "DELETE FROM student_signup_challenges WHERE expires_at<NOW()-INTERVAL '1 day' OR consumed_at<NOW()-INTERVAL '1 day'"
   );
 
-  const known = await query("SELECT storage_key FROM verification_documents");
+  const known = await query("SELECT storage_key FROM verification_documents WHERE storage_ciphertext IS NULL");
   const knownFiles = new Set(known.rows.map((row) => row.storage_key));
   let orphaned = 0;
   const entries = await fs.readdir(storageRoot, { withFileTypes: true });

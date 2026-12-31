@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Student registration · Meza</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/images/meza-mark.svg">
+  <link rel="stylesheet" href="/assets/css/tailwind.css">
+  <style>
+    :root{color-scheme:light}
+    body{margin:0;background:#f5f6f8;color:#172033;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .shell{width:min(100% - 32px,760px);margin:36px auto}
+    .panel{background:#fff;border:1px solid #e5e7eb;border-radius:24px;box-shadow:0 18px 55px rgba(15,23,42,.07)}
+    .field{width:100%;border:1px solid #d8dee7;border-radius:12px;padding:13px 14px;font-size:14px;background:#fff;color:#172033;outline:none}
+    .field:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+    .label{display:block;font-size:12px;font-weight:700;color:#596579;margin:0 0 7px}
+    .primary{background:#4f46e5;color:#fff;border-radius:13px;padding:13px 18px;font-size:13px;font-weight:800;letter-spacing:.01em}
+    .primary:disabled{opacity:.55;cursor:not-allowed}
+    .secondary{background:#f3f4f6;color:#475569;border-radius:13px;padding:13px 18px;font-size:13px;font-weight:800}
+    .stepbar{height:5px;border-radius:10px;background:#e5e7eb;overflow:hidden}
+    .stepbar>span{display:block;height:100%;width:0;background:#4f46e5;transition:width .2s}
+    .notice{border-radius:13px;padding:12px 14px;font-size:12px;line-height:1.55}
+    .notice.info{background:#eef2ff;color:#3730a3}.notice.success{background:#ecfdf5;color:#166534}.notice.error{background:#fef2f2;color:#991b1b}.notice.warning{background:#fffbeb;color:#92400e}
+    .step[hidden]{display:none}
+    button{cursor:pointer}
+    button:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="mb-6 flex items-center justify-between">
+      <a href="/" class="text-2xl font-black tracking-tight text-slate-900">meza<span class="text-indigo-600">.</span></a>
+      <a href="/#comrade" class="text-xs font-bold text-slate-500 hover:text-indigo-700">Already registered? Sign in</a>
+    </header>
+
+    <section class="panel overflow-hidden">
+      <div class="bg-slate-950 px-6 py-7 text-white sm:px-9">
+        <p class="text-[10px] font-extrabold uppercase tracking-[.22em] text-indigo-300">Student registration</p>
+        <h1 class="mt-2 text-2xl font-black sm:text-3xl">Create your Meza account.</h1>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-slate-300">Submit your student details and ID first. Institutional email OTP is issued after Meza approves your student evidence. Your payout phone is verified later in your dashboard.</p>
+      </div>
+
+      <div class="px-5 py-6 sm:px-9 sm:py-8">
+        <div class="mb-7 grid grid-cols-5 gap-2" aria-label="Registration progress">
+          <div><div class="stepbar"><span data-progress="1"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Profile</p></div>
+          <div><div class="stepbar"><span data-progress="2"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Contacts</p></div>
+          <div><div class="stepbar"><span data-progress="3"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Student ID</p></div>
+          <div><div class="stepbar"><span data-progress="4"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Email OTP</p></div>
+          <div><div class="stepbar"><span data-progress="5"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Account</p></div>
+        </div>
+
+        <div id="signup-notice" class="notice info mb-5" role="status" aria-live="polite">Loading Meza's approved university and college register…</div>
+
+        <section class="step space-y-5" id="step-profile">
+          <div><h2 class="text-lg font-extrabold">1. Student details</h2><p class="mt-1 text-xs text-slate-500">Use the name and institution shown on your official student record.</p></div>
+          <div>
+            <label class="label" for="reg-institution">University / college</label>
+            <select id="reg-institution" class="field" required><option value="">Loading institutions…</option></select>
+            <p id="institution-note" class="mt-2 text-[11px] text-slate-500">Select your institution to validate its approved student email domain.</p>
+          </div>
+          <div>
+            <label class="label" for="reg-name">Full name</label>
+            <input id="reg-name" class="field" autocomplete="name" maxlength="150" placeholder="Name as shown on your student ID" required>
+          </div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div><label class="label" for="reg-age">Age</label><input id="reg-age" type="number" min="18" max="100" step="1" class="field" required></div>
+            <div><label class="label" for="reg-year">Year of study</label><select id="reg-year" class="field" required><option value="">Select year</option><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
+          </div>
+          <div><label class="label" for="reg-gender">Gender</label><select id="reg-gender" class="field" required><option value="">Select an option</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option></select></div>
+          <div class="flex justify-end"><button class="primary" id="to-contacts">Continue to contacts →</button></div>
+        </section>
+
+        <section class="step space-y-5" id="step-contacts" hidden>
+          <div><h2 class="text-lg font-extrabold">2. Contact details</h2><p class="mt-1 text-xs text-slate-500">The institutional email will receive a one-time code after your student ID is approved.</p></div>
+          <div><label class="label" for="reg-email">Institutional email</label><input id="reg-email" class="field" type="email" autocomplete="email" maxlength="254" placeholder="name@university.ac.ke" required></div>
+          <div><label class="label" for="reg-phone">Phone number</label><input id="reg-phone" class="field" type="tel" autocomplete="tel" placeholder="0712 345 678" required><p class="mt-1 text-[11px] text-slate-500">This number is recorded now and independently verified in your dashboard before payouts are enabled.</p></div>
+          <div><label class="label" for="reg-location">Town / county</label><input id="reg-location" class="field" autocomplete="address-level2" maxlength="120" placeholder="e.g. Kakamega" required></div>
+          <div><label class="label" for="reg-address">Physical / residential address</label><textarea id="reg-address" class="field" rows="3" maxlength="240" placeholder="Estate, street, building or other useful address details" required></textarea></div>
+          <div class="flex justify-between gap-3"><button class="secondary" data-back="step-profile">← Back</button><button class="primary" id="to-kyc">Continue to student ID →</button></div>
+        </section>
+
+        <section class="step space-y-5" id="step-kyc" hidden>
+          <div><h2 class="text-lg font-extrabold">3. Student ID verification</h2><p class="mt-1 text-xs text-slate-500">Upload a clear current student ID or student portal header. Meza reviewers assess this evidence before sending the institutional OTP.</p></div>
+          <div><label class="label" for="reg-student-number">Student registration / ID number</label><input id="reg-student-number" class="field" maxlength="80" autocomplete="off" required></div>
+          <div><label class="label" for="reg-document-type">Document type</label><select id="reg-document-type" class="field"><option value="student_id">Student ID / registration card</option><option value="portal_header">Student portal header</option></select></div>
+          <div class="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-5">
+            <label class="label" for="reg-document">Upload student evidence</label><input id="reg-document" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="block w-full text-xs text-slate-600" required>
+            <p class="mt-2 text-[11px] text-slate-500">JPEG, PNG or WebP · Maximum 5 MB. Do not upload fee statements, receipts or M-Pesa information.</p>
+          </div>
+          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-kyc-consent" type="checkbox" class="mt-1 accent-indigo-600"><span>I consent to Meza processing this document for student identity and eligibility verification under its privacy notice and retention rules.</span></label>
+          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-adult" type="checkbox" class="mt-1 accent-indigo-600"><span>I confirm that my age is accurate and that I am at least 18 years old.</span></label>
+          <div class="flex justify-between gap-3"><button class="secondary" data-back="step-contacts">← Back</button><button class="primary" id="submit-kyc">Submit student ID</button></div>
+        </section>
+
+        <section class="step space-y-5" id="step-email" hidden>
+          <div><h2 class="text-lg font-extrabold">4. Institutional email verification</h2><p class="mt-1 text-xs text-slate-500">The email OTP is available only after your student evidence is approved by Meza.</p></div>
+          <div id="kyc-status" class="notice warning">Your student ID application is awaiting review.</div>
+          <button id="check-kyc-status" class="primary w-full">Check application status</button>
+          <div id="email-otp-panel" class="space-y-4" hidden>
+            <p class="text-sm text-slate-700">A six-digit verification code has been sent to your institutional email by Meza.</p>
+            <div><label class="label" for="reg-email-otp">Six-digit code</label><input id="reg-email-otp" class="field text-center text-xl font-extrabold tracking-[.35em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
+            <button id="confirm-email-otp" class="primary w-full">Verify institutional email →</button>
+            <button id="resend-email-otp" class="w-full py-2 text-xs font-bold text-indigo-700 underline">Resend code</button>
+          </div>
+        </section>
+
+        <section class="step space-y-5" id="step-account" hidden>
+          <div><h2 class="text-lg font-extrabold">5. Secure your account</h2><p class="mt-1 text-xs text-slate-500">Your institutional email is confirmed. Set your password and accept the account terms to complete registration.</p></div>
+          <div><label class="label" for="reg-password">Create password</label><input id="reg-password" type="password" class="field" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div>
+          <div><label class="label" for="reg-password-confirm">Confirm password</label><input id="reg-password-confirm" type="password" class="field" minlength="8" autocomplete="new-password" required></div>
+          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-terms" type="checkbox" class="mt-1 accent-indigo-600"><span>I have read and accept the Meza Terms of Service.</span></label>
+          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-privacy" type="checkbox" class="mt-1 accent-indigo-600"><span>I have read the Meza Privacy Notice and understand how my profile and verification records are used.</span></label>
+          <div class="flex justify-between gap-3"><button class="secondary" data-back="step-email">← Back</button><button class="primary" id="complete-registration">Create my account</button></div>
+        </section>
+
+        <section class="step space-y-5 text-center" id="step-done" hidden>
+          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl font-black text-emerald-700">✓</div>
+          <h2 class="text-xl font-black">Registration complete</h2>
+          <p class="text-sm leading-6 text-slate-600">Your Meza account is ready. Open your dashboard to verify your phone number and finish payout setup.</p>
+          <button id="open-dashboard" class="primary w-full">Open student dashboard →</button>
+        </section>
+      </div>
+    </section>
+    <footer class="mt-5 text-center text-[10px] leading-5 text-slate-400">Meza protects student identity records. Never share your password, M-Pesa PIN or verification code with anyone.</footer>
+  </main>
+  <script type="module" src="/assets/js/signup-flow.js"></script>
+</body>
+</html>

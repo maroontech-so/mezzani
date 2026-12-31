@@ -124,3 +124,11 @@ export function firebaseClientConfig() {
     appId: process.env.FIREBASE_APP_ID || ""
   };
 }
+
+
+export async function markFirebaseEmailVerified(uid) {
+  if (!uid) throw new Error("A Firebase user ID is required to mark the verified email.");
+  initializeFirebase();
+  if (!admin.apps.length) throw new Error("Firebase Admin is not configured.");
+  return admin.auth().updateUser(uid, { emailVerified: true });
+}

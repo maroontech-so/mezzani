@@ -548,7 +548,8 @@ async function activateUser(user, navigate = true) {
     currentProfile = await api("/me");
     const profile = currentProfile.user || {};
     const verified = profile.verificationStatus === "approved" &&
-      profile.verifiedUntil && new Date(profile.verifiedUntil) > new Date();
+      profile.verifiedUntil && new Date(profile.verifiedUntil) > new Date() &&
+      Boolean(profile.institutionalEmailVerifiedAt);
     const s = state();
     if (s) {
       s.comradeAuthenticated = Boolean(verified);

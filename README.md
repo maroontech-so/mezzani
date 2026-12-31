@@ -11,7 +11,7 @@ This repository contains the public website, Express API, PostgreSQL schema, Fir
 - Firebase Authentication (Google and email/password).
 - Paylix M-Pesa STK collections, payout-wallet top-ups and student payouts.
 - Local Tesseract OCR for student-proof assessment.
-- Private KYC files on a Render persistent disk.
+- Application-encrypted KYC documents stored in PostgreSQL by default, with a durable-filesystem option.
 - Docker deployment on Render.
 
 ## Financial operating model
@@ -56,8 +56,8 @@ Open http://localhost:10000. The administrator console is at http://localhost:10
 In Firebase Console:
 
 1. Create a Firebase project and register a Web App.
-2. Enable Google and Email/Password under Authentication > Sign-in method.
-3. Add your Render hostname under Authentication > Settings > Authorized domains.
+2. Enable Anonymous, Email/Password and Google under Authentication > Sign-in method. Meza uses a temporary anonymous Firebase identity while the student submits KYC; it is linked to the student's institutional email and password only after KYC approval and email OTP confirmation.
+3. Add both `meza.studenthubmku.xyz` and your Render hostname under Authentication > Settings > Authorized domains. Phone SMS verification and Firebase login require the exact website hostname to be authorised.
 4. Copy the Web App values to `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` and `FIREBASE_APP_ID`.
 5. Create a Firebase Admin service account. Store its JSON as a single-line value in `FIREBASE_SERVICE_ACCOUNT_JSON`, or base64-encode the JSON and use `FIREBASE_SERVICE_ACCOUNT_BASE64`.
 6. Sign in once with the account that should administer Meza, copy its Firebase UID from Firebase Authentication and add that UID to `ADMIN_FIREBASE_UIDS` in Render. Separate multiple UIDs with commas.
@@ -69,7 +69,7 @@ The Firebase Web API key is intended for browser use. The Firebase Admin service
 For Render-hosted deployments, use Resend's HTTPS API for institutional verification codes. Verify a sending domain in Resend, create an API key with email-send permission, and configure:
 
 - `RESEND_API_KEY`: server-only Resend API key.
-- `RESEND_FROM`: sender identity on the verified domain, for example `Meza Verification <verify@yourdomain.example>`.
+- `RESEND_FROM`: sender identity on the verified domain, for example `Meza <verification@meza.studenthubmku.xyz>`.
 
 The backend uses HTTPS with a bounded request timeout. SMTP remains available as a fallback for hosts that permit outbound SMTP; Render free web services restrict outbound SMTP ports, so do not rely on port 587 for a free deployment. Never expose provider keys in browser code.
 
@@ -81,7 +81,7 @@ Institutional email OTP is enabled only for domains that have been verified for 
 
 ## Durable student-document storage
 
-Student identity images are sensitive records. The application refuses new KYC uploads unless both `KYC_STORAGE_DIR` and `KYC_STORAGE_DURABLE=true` are set. Set this flag only when the directory is mounted on a durable, access-controlled volume with a retention and backup policy. An ephemeral container filesystem is not suitable. The Render Blueprint attaches a private disk at `/var/data` and sets the flag accordingly. Render free web services do not support persistent disks, so student-document submission remains disabled on a free web service.
+Student identity images are sensitive records. Student ID evidence is encrypted with the application's AES-256-GCM PII key before it is stored. The default `KYC_STORAGE_PROVIDER=database` stores the encrypted image in the PostgreSQL `verification_documents` table, allowing a free web service to use the existing database without placing sensitive student IDs on an ephemeral container filesystem. Student gender and residential address are also encrypted in the user record and decrypted only for the authenticated account owner. The existing seven-day review retention is enforced by the cleanup job, which deletes the encrypted database payload when the review window expires or an administrator completes a decision. For higher-volume deployments, `KYC_STORAGE_PROVIDER=filesystem` is also supported, but only when `KYC_STORAGE_DIR` points to a durable private volume and `KYC_STORAGE_DURABLE=true`. Keep database backups and access controls appropriate for sensitive identity evidence.
 
 ## Image delivery
 
@@ -132,8 +132,17 @@ Public:
 - `GET /api/donations/:id`
 - `POST /api/paylix/callback`
 
+KYC-first signup:
+- `GET /signup.html`
+- `POST /api/signup/kyc/submit`
+- `GET /api/signup/kyc/status`
+- `POST /api/signup/email/request-otp`
+- `POST /api/signup/email/confirm-otp`
+- `POST /api/signup/complete`
+
 Authenticated student:
 - `GET /api/me`
+- `POST /api/student/phone/confirm`
 - `POST /api/verification/email/request-otp`
 - `POST /api/verification/email/confirm-otp`
 - `POST /api/student/verification/submit`

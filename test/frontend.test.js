@@ -282,3 +282,85 @@ test("institution register stays disabled after a failed load until retry succee
   assert.match(institutionScript, /select\.disabled = !registerReady/);
   assert.match(institutionScript, /input\.disabled = !registerReady/);
 });
+
+
+const signupPage = fs.readFileSync(path.join(root, "public", "signup.html"), "utf8");
+const signupScript = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
+const dashboardVerification = fs.readFileSync(path.join(root, "public", "assets", "js", "dashboard-verification.js"), "utf8");
+
+test("new KYC-first signup sequence uses anonymous auth, Resend OTP, password and consent", () => {
+  for (const id of ["reg-institution","reg-name","reg-age","reg-year","reg-gender","reg-email","reg-phone","reg-location","reg-address","reg-document","reg-kyc-consent","reg-email-otp","reg-password","reg-terms","reg-privacy"]) {
+    assert.match(signupPage, new RegExp('id="' + id + '"'));
+  }
+  assert.match(signupScript, /signInAnonymously/);
+  assert.match(signupScript, /\/signup\/kyc\/submit/);
+  assert.match(signupScript, /\/signup\/email\/request-otp/);
+  assert.match(signupScript, /\/signup\/email\/confirm-otp/);
+  assert.match(signupScript, /linkWithCredential/);
+  assert.match(signupScript, /\/signup\/complete/);
+  assert.match(signupPage, /OTP is issued after Meza approves your student evidence/);
+});
+
+test("server binds OTP challenges to the anonymous registration UID and requires an approved student ID", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "011_resend_signup_and_profile.sql"), "utf8");
+  assert.match(apiSource, /firebase\?\.sign_in_provider !== "anonymous"/);
+  assert.match(apiSource, /router\.post\("\/signup\/email\/request-otp", requireAuth/);
+  assert.match(apiSource, /STUDENT_KYC_NOT_APPROVED/);
+  assert.match(verificationSource, /firebase_uid/);
+  assert.match(verificationSource, /completeStudentSignupFromOtp/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS firebase_uid TEXT/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS profile_completed_at/);
+});
+
+test("payouts require a verified phone and completed institutional registration", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  assert.match(apiSource, /!user\.institutional_email_verified_at/);
+  assert.match(apiSource, /!user\.profile_completed_at/);
+  assert.match(apiSource, /!user\.phone_verified_at/);
+  assert.match(apiSource, /router\.post\("\/student\/phone\/confirm", requireAuth/);
+  assert.match(html, /id="payout-verification-panel"/);
+  assert.match(dashboardVerification, /linkWithPhoneNumber/);
+  assert.match(dashboardVerification, /\/student\/phone\/confirm/);
+});
+
+test("signup and dashboard verification modules parse as JavaScript", () => {
+  const stripImports = (source) => source.replace(/^import[\s\S]*?from\s+["'][^"']+["'];\s*/gm, "");
+  assert.doesNotThrow(() => new Function(stripImports(signupScript)));
+  assert.doesNotThrow(() => new Function(stripImports(dashboardVerification)));
+});
+
+
+test("KYC evidence is encrypted in PostgreSQL by default and is not written to ephemeral disk", () => {
+  const service = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
+  const cleanup = fs.readFileSync(path.join(root, "src", "services", "cleanup.js"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "011_resend_signup_and_profile.sql"), "utf8");
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  assert.match(service, /KYC_STORAGE_PROVIDER \|\| "database"/);
+  assert.match(service, /storage_ciphertext/);
+  assert.match(service, /if \(filesystemStorage\) \{/);
+  assert.match(service, /if \(row\.storage_ciphertext\)/);
+  assert.match(service, /gender_ciphertext=COALESCE/);
+  assert.match(service, /address_ciphertext=COALESCE/);
+  assert.match(cleanup, /if \(!row\.storage_ciphertext\)/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS storage_ciphertext TEXT/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS gender_ciphertext TEXT/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS address_ciphertext TEXT/);
+  assert.match(apiSource, /kycStorageProvider === "database"/);
+});
+
+test("the shared mailer uses Resend first and permits SMTP only when explicitly enabled", () => {
+  const mailerSource = fs.readFileSync(path.join(root, "src", "services", "mailer.js"), "utf8");
+  assert.match(mailerSource, /https:\/\/api\.resend\.com\/emails/);
+  assert.match(mailerSource, /Authorization: "Bearer " \+ process\.env\.RESEND_API_KEY/);
+  assert.match(mailerSource, /process\.env\.SMTP_ALLOWED === "true"/);
+  assert.match(mailerSource, /RESEND_FROM/);
+});
+
+
+test("the new signup page replaces the legacy registration entry point", () => {
+  assert.match(html, /id="auth-flow-login" class="space-y-4"/);
+  assert.match(html, /id="auth-flow-kyc" class="hidden space-y-5"/);
+  assert.match(html, /id="auth-tab-kyc" onclick="window\.location\.href='\/signup\.html'"/);
+});
