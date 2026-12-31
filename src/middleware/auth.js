@@ -65,19 +65,41 @@ export async function optionalAuth(req, res, next) {
 }
 
 export async function requireAuth(req, res, next) {
+  let decoded;
   try {
     if (!admin.apps.length) initializeFirebase();
-    if (!admin.apps.length) return res.status(503).json({ error: "AUTH_NOT_CONFIGURED", message: "Firebase Authentication is not configured on the server." });
+    if (!admin.apps.length) {
+      return res.status(503).json({
+        error: "AUTH_NOT_CONFIGURED",
+        message: "Firebase Authentication is not configured on the server."
+      });
+    }
     const header = req.get("authorization") || "";
-    const match = header.match(/^Bearer\s+(.+)$/i);
-    if (!match) return res.status(401).json({ error: "AUTH_REQUIRED", message: "Sign in to continue." });
-    const decoded = await admin.auth().verifyIdToken(match[1], true);
-    req.firebaseUser = decoded;
-    req.user = await upsertAuthenticatedUser(decoded);
-    next();
+    const match = header.match(/^Bearer\\s+(.+)$/i);
+    if (!match) {
+      return res.status(401).json({ error: "AUTH_REQUIRED", message: "Sign in to continue." });
+    }
+    decoded = await admin.auth().verifyIdToken(match[1], true);
   } catch (error) {
-    console.error("Authentication rejected:", error.message);
-    res.status(401).json({ error: "INVALID_AUTH", message: "Your session is invalid or expired. Sign in again." });
+    console.error(JSON.stringify({
+      level: "warn",
+      event: "firebase_authentication_rejected",
+      code: error?.code || "INVALID_TOKEN",
+      message: error?.message || "Firebase rejected the supplied ID token."
+    }));
+    return res.status(401).json({
+      error: "INVALID_AUTH",
+      message: "Firebase could not validate your sign-in session. Sign in again and retry."
+    });
+  }
+
+  req.firebaseUser = decoded;
+  try {
+    req.user = await upsertAuthenticatedUser(decoded);
+    return next();
+  } catch (error) {
+    // Database or profile-sync failures are server errors, not invalid Firebase credentials.
+    return next(error);
   }
 }
 
