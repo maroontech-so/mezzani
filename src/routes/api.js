@@ -8,7 +8,7 @@ import { query, withTransaction } from "../db/index.js";
 import { requireAuth, optionalAuth, requireAdmin, audit, firebaseClientConfig } from "../middleware/auth.js";
 import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, normalizeInstitutionalEmail, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
 import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
-import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
+import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, createFirebaseStudentSignupChallenge, confirmFirebaseStudentSignupEmail, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
 
 const router = express.Router();
@@ -349,6 +349,56 @@ router.get("/institutions", async (req, res) => {
 });
 
 
+router.post("/signup/institutional-email/request-firebase-verification", requireAuth, async (req, res) => {
+  const body = z.object({
+    institutionalEmail: z.string().trim().email().max(254),
+    institutionCode: z.string().trim().min(2).max(80),
+    declaredName: z.string().trim().min(3).max(150),
+    age: z.number().int().min(18).max(100),
+    location: z.string().trim().min(2).max(120),
+    yearOfStudy: z.number().int().min(1).max(12),
+    phone: z.string().trim().min(9).max(20)
+  }).parse(req.body);
+
+  const institution = await getInstitution(body.institutionCode);
+  if (!institution) {
+    return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution from the official Meza register." });
+  }
+
+  const normalized = normalizeInstitutionalEmail(body.institutionalEmail, institution);
+  const firebaseEmail = String(req.firebaseUser?.email || "").trim().toLowerCase();
+  if (!firebaseEmail || firebaseEmail !== normalized.normalized) {
+    return res.status(403).json({
+      error: "SIGNUP_EMAIL_MISMATCH",
+      message: "Your Firebase account must use the same institutional email address entered in the registration form."
+    });
+  }
+
+  const result = await createFirebaseStudentSignupChallenge(
+    {
+      ...body,
+      institutionalEmail: normalized.normalized,
+      firebaseUid: req.firebaseUser.uid,
+      firebaseEmail
+    },
+    institution,
+    { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, "signup-ip:" + (req.ip || "")) }
+  );
+  res.status(202).json(result);
+});
+
+router.post("/signup/institutional-email/confirm-firebase", requireAuth, async (req, res) => {
+  const body = z.object({
+    signupToken: z.string().min(40).max(160)
+  }).parse(req.body);
+  const result = await confirmFirebaseStudentSignupEmail(body.signupToken, req.firebaseUser);
+  const institution = await getInstitution(result.institutionCode);
+  res.json({
+    ...result,
+    institutionName: institution?.name || result.institutionCode
+  });
+});
+
 router.post("/signup/institutional-email/request-otp", optionalAuth, async (req, res) => {
   const body = z.object({
     institutionalEmail: z.string().trim().email().max(254),
@@ -391,6 +441,7 @@ router.get("/health", async (req, res) => {
   const kycStorageConfigured = process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
   const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
   const institutionalOtpAvailable = emailConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
+  const institutionalEmailVerificationAvailable = piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const paylixConfiguredState = paylixConfigured();
   const collectionChannel = await checkPaylixCollectionChannel();
   const donationsAvailable = process.env.PAYMENTS_ENABLED === "true" && paylixConfiguredState && collectionChannel.ready && piiEncryptionConfigured;
@@ -405,6 +456,7 @@ router.get("/health", async (req, res) => {
     authConfigured,
     emailConfigured,
     institutionalOtpAvailable,
+    institutionalEmailVerificationAvailable,
     emailProvider: resendConfigured ? "resend" : smtpConfigured ? "smtp" : "not_configured",
     paylixConfigured: paylixConfiguredState,
     paylixCollectionChannelReady: collectionChannel.ready,
