@@ -64,6 +64,8 @@ app.get("/", sendHtml(path.join(root, "index.html")));
 app.get("/index.html", sendHtml(path.join(root, "index.html")));
 app.get("/admin", sendHtml(path.join(root, "public", "admin.html")));
 app.get("/admin.html", sendHtml(path.join(root, "public", "admin.html")));
+app.get("/signup", sendHtml(path.join(root, "public", "signup.html")));
+app.get("/signup.html", sendHtml(path.join(root, "public", "signup.html")));
 for (const filename of ["students image.jpeg","food.jpeg","food-clean.jpeg"]) {
   app.get("/" + encodeURIComponent(filename), (req, res) => res.sendFile(path.join(root, filename)));
 }
