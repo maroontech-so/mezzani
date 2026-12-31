@@ -86,6 +86,7 @@ async function api(path, options = {}) {
       const error = new Error(payload.message || "The request could not be completed.");
       error.status = response.status;
       error.code = payload.error || "REQUEST_FAILED";
+      error.requestId = payload.requestId || null;
       throw error;
     }
     return payload;
@@ -996,10 +997,17 @@ window.requestInstitutionalOtp = async function () {
     notify("A Firebase verification link has been sent to " + email + ". Open it, verify your address, then return to Meza.", "success");
   } catch (error) {
     const message = authErrorMessage(error);
-    console.error("[Meza] Institutional email verification request failed:", {
-      code: error?.code || error?.status || "unknown",
-      message: error?.message || "No provider message"
-    });
+    const failureCode = String(error?.code || "UNKNOWN_ERROR");
+    const httpStatus = Number.isFinite(Number(error?.status)) ? Number(error.status) : "n/a";
+    const requestId = error?.requestId ? String(error.requestId) : "none";
+    const diagnosticMessage = String(error?.message || "No provider message");
+    console.error(
+      "[Meza] Institutional email verification request failed | code=" + failureCode +
+      " | HTTP=" + httpStatus +
+      " | requestId=" + requestId +
+      " | message=" + diagnosticMessage,
+      error
+    );
     setInstitutionalEmailActionStatus(message + " No verification link was confirmed as sent.", "error");
     notify(message, "error");
   } finally {
