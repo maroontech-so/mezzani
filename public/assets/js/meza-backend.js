@@ -768,10 +768,24 @@ window.requestInstitutionalOtp = async function () {
         return;
       }
       await user.getIdToken(true);
+      const refreshedSession = await api("/signup/institutional-email/request-firebase-verification", {
+        method: "POST",
+        body: JSON.stringify({
+          institutionalEmail: email,
+          institutionCode: code,
+          declaredName: name,
+          age,
+          location: locationValue,
+          yearOfStudy,
+          phone
+        })
+      });
+      if (!refreshedSession.signupToken) throw new Error("Meza could not refresh your institutional verification session.");
+      signupSessionToken = refreshedSession.signupToken;
       const continueUrl = window.location.origin + "/?mezaSignupToken=" + encodeURIComponent(signupSessionToken);
       await sendEmailVerification(user, { url: continueUrl, handleCodeInApp: false });
       const display = document.getElementById("signup-email-display");
-      if (display) display.textContent = email;
+      if (display) display.textContent = refreshedSession.email || email;
       if (typeof window.goSignupStep === "function") window.goSignupStep(2);
       notify("A new Firebase verification link has been sent to " + email + ".", "success");
       return;
@@ -1406,7 +1420,7 @@ async function loadPlatformHealth() {
       verificationNote.textContent = !authReady
         ? "Student verification is unavailable because Firebase Authentication is not configured."
         : !emailReady
-          ? "Institutional email codes are unavailable. Configure a verified email sender, PII encryption, OTP signing and identity-hashing keys."
+          ? "Institutional email verification is unavailable. Check Firebase Authentication, PII encryption, OTP signing and identity-hashing keys."
           : !kycReady
             ? "Institutional email verification is available. Student evidence submission remains paused until secure, durable document storage is configured."
             : "Secure student verification is available. Select your institution to see its approved verification route.";
@@ -1480,6 +1494,13 @@ if (auth) {
       if (s) s.comradeAuthenticated = false;
       currentProfile = null;
       updateDashboardGate();
+      const pendingToken = pendingFirebaseSignupToken || (() => {
+        try { return sessionStorage.getItem("meza.pendingFirebaseSignupToken") || ""; }
+        catch { return ""; }
+      })();
+      if (pendingToken) {
+        notify("Your institutional email link has returned to Meza. Sign in with the same institutional email account to resume your registration.", "info");
+      }
       return;
     }
     await activateUser(user, false);
