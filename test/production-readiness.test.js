@@ -58,3 +58,13 @@ test("production homepage does not run the Tailwind browser compiler", () => {
   assert.match(docker, /npm run build/);
   assert.match(docker, /npm prune --omit=dev/);
 });
+
+
+test("student registration HTML is served on both the extension and clean signup routes", () => {
+  const server = read("../src/server.js");
+  const signup = read("../public/signup.html");
+  assert.match(server, /app\.get\("\/signup", sendHtml\(path\.join\(root, "public", "signup\.html"\)\)\)/);
+  assert.match(server, /app\.get\("\/signup\.html", sendHtml\(path\.join\(root, "public", "signup\.html"\)\)\)/);
+  assert.match(signup, /id="step-profile"/);
+  assert.match(signup, /assets\/js\/signup-flow\.js/);
+});
