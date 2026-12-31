@@ -157,7 +157,7 @@ test("phone verification and submission can be retried without leaving signup au
   const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
   const phoneHandler = backendSource.slice(
     backendSource.indexOf("window.confirmSignupPhoneOtp = async function"),
-    backendSource.indexOf("window.updateSignupStepUI =")
+    backendSource.indexOf("window.resendSignupPhoneOtp = async function")
   );
   assert.match(phoneHandler, /finally \{\s*signupFlowInProgress = false;/);
   assert.match(phoneHandler, /finishManualStudentReview/);
