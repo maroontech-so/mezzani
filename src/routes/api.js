@@ -390,7 +390,7 @@ router.get("/health", async (req, res) => {
   const { piiEncryptionConfigured, identityHashConfigured, otpHmacConfigured } = cryptoReadiness();
   const kycStorageConfigured = process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR);
   const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
-  const institutionalOtpAvailable = emailConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
+  const institutionalOtpAvailable = emailConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const paylixConfiguredState = paylixConfigured();
   const collectionChannel = await checkPaylixCollectionChannel();
   const donationsAvailable = process.env.PAYMENTS_ENABLED === "true" && paylixConfiguredState && collectionChannel.ready && piiEncryptionConfigured;
@@ -504,6 +504,7 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
   }
   const phone = normalizeKenyanPhone(body.phone);
   let signupSession = null;
+  let phoneVerified = false;
   if (body.signup_token) {
     signupSession = await getVerifiedStudentSignupSession(body.signup_token, req.firebaseUser, body);
     if (!req.firebaseUser?.phone_number || normalizeKenyanPhone(req.firebaseUser.phone_number) !== phone) {
@@ -512,11 +513,20 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
     if (String(req.firebaseUser.email || "").trim().toLowerCase() !== String(signupSession.email || "").trim().toLowerCase()) {
       return res.status(403).json({ error: "SIGNUP_EMAIL_MISMATCH", message: "The Firebase account email must match the verified institutional email." });
     }
+    phoneVerified = true;
+  } else if (body.manual_email_review === "true") {
+    if (req.firebaseUser?.email_verified !== true) {
+      return res.status(403).json({ error: "ACCOUNT_EMAIL_UNVERIFIED", message: "Verify your Meza account email before requesting manual student review." });
+    }
+    if (!req.firebaseUser?.phone_number || normalizeKenyanPhone(req.firebaseUser.phone_number) !== phone) {
+      return res.status(403).json({ error: "SIGNUP_PHONE_NOT_VERIFIED", message: "Verify the same phone number entered in your student details using Firebase SMS confirmation." });
+    }
+    phoneVerified = true;
   }
   const enrichedUser = { ...req.user, phone_ciphertext: null };
   const result = await submitStudentVerification(
     enrichedUser,
-    { ...body, phone, signup_session: signupSession, phone_ciphertext: encryptPII(phone) },
+    { ...body, phone, signup_session: signupSession, phone_verified: phoneVerified, phone_ciphertext: encryptPII(phone) },
     req.file,
     { ipHash: hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""), userAgent: req.get("user-agent") || "" }
   );
