@@ -54,6 +54,21 @@ test("admin dashboard exposes operational modules and loads its script", () => {
   assert.match(adminScript, /\/admin\/feedback/);
 });
 
+test("existing signed-in email accounts can continue institutional verification without entering their password twice", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.match(html, /id="signup-account-login-status"[^>]*role="status"[^>]*aria-live="polite"/);
+  const helperStart = backendSource.indexOf("async function createOrLinkSignupPassword()");
+  const helperEnd = backendSource.indexOf("async function sendSignupPhoneOtp()", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = backendSource.slice(helperStart, helperEnd);
+  assert.match(helper, /await current\.reload\(\)/);
+  assert.match(helper, /const hasPassword = .*providerId === "password"/);
+  assert.match(helper, /if \(hasPassword\) \{[\s\S]*?await current\.getIdToken\(true\)[\s\S]*?return;/);
+  assert.doesNotMatch(helper, /if \(hasPassword\) await reauthenticateWithCredential/);
+  assert.match(backendSource, /updateSignupAccountContext\(user\)/);
+  assert.match(backendSource, /Meza will send the institutional verification link after you submit your student details/);
+});
+
 test("institutional email button stays clickable and reports readiness and request outcomes", () => {
   const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
   const buttonMatch = html.match(/<button[^>]*id="request-institutional-otp-button"[^>]*>/);
