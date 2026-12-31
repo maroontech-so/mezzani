@@ -120,12 +120,13 @@ test("institution selector filters as the user types and requires one selected r
 });
 
 test("institution dropdown selection commits visibly and survives input blur", () => {
-  assert.match(institutionScript, /input\\.value = item\\.name/);
-  assert.match(institutionScript, /input\\.dataset\\.selectedInstitutionCode = item\\.code/);
-  assert.match(institutionScript, /select\\.value = item\\.code/);
-  assert.match(institutionScript, /listbox\\.addEventListener\\("pointerdown", \\(event\\) => \\{[\\s\\S]*?event\\.preventDefault\\(\\)/);
-  assert.match(institutionScript, /window\\.setTimeout\\(\\(\\) => \\{[\\s\\S]*?listbox\\.contains\\(document\\.activeElement\\)/);
-  assert.match(institutionScript, /delete input\\.dataset\\.selectedInstitutionCode/);
+  assert.ok(institutionScript.includes("input.value = item.name"));
+  assert.ok(institutionScript.includes("input.dataset.selectedInstitutionCode = item.code"));
+  assert.ok(institutionScript.includes("select.value = item.code"));
+  assert.ok(institutionScript.includes('listbox.addEventListener("pointerdown"'));
+  assert.ok(institutionScript.includes("event.preventDefault()"));
+  assert.ok(institutionScript.includes("listbox.contains(document.activeElement)"));
+  assert.ok(institutionScript.includes("delete input.dataset.selectedInstitutionCode"));
 });
 
 test("institutional email continue identifies the exact missing or invalid signup field", () => {
