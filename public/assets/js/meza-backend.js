@@ -824,7 +824,7 @@ function showSignupValidationError(message, field, stateName = "error") {
 }
 
 function normalizeInstitutionLabel(value) {
-  return String(value || "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 window.requestInstitutionalOtp = async function () {
