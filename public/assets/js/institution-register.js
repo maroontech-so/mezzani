@@ -43,6 +43,8 @@
   }
 
   function selectInstitution(item) {
+    if (!item || !item.code || !item.name) return;
+
     const option = new Option(item.name, item.code);
     option.dataset.emailEnabled = item.institutional_email_enabled ? "true" : "false";
     option.dataset.recognition = item.recognition_status || "";
@@ -50,11 +52,15 @@
     select.value = item.code;
     selectedName = item.name;
     input.value = item.name;
+    input.dataset.selectedInstitutionCode = item.code;
+    input.dataset.selectedInstitutionName = item.name;
+    input.setAttribute("aria-valuetext", item.name);
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-activedescendant");
     closeList();
-    select.dispatchEvent(new Event("change", { bubbles: true }));
     input.setCustomValidity("");
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   function render(filter) {
@@ -228,7 +234,14 @@
     if (select.value && input.value.trim() !== selectedName) {
       select.replaceChildren(new Option("Choose your institution", ""));
       selectedName = "";
+      delete input.dataset.selectedInstitutionCode;
+      delete input.dataset.selectedInstitutionName;
+      input.removeAttribute("aria-valuetext");
       select.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (!select.value) {
+      delete input.dataset.selectedInstitutionCode;
+      delete input.dataset.selectedInstitutionName;
+      input.removeAttribute("aria-valuetext");
     }
     render(input.value);
   });
@@ -248,8 +261,17 @@
       closeList();
     }
   });
+  // Do not let the input's blur race the suggestion click. Pointer selection below
+  // keeps focus on the search field until the option's click handler has run.
+  listbox.addEventListener("pointerdown", (event) => {
+    const optionButton = event.target.closest?.('button[role="option"]');
+    if (optionButton && listbox.contains(optionButton)) event.preventDefault();
+  });
   input.addEventListener("blur", () => {
-    window.setTimeout(closeList, 120);
+    window.setTimeout(() => {
+      if (listbox.contains(document.activeElement)) return;
+      closeList();
+    }, 180);
   });
   document.addEventListener("pointerdown", (event) => {
     if (!listbox.contains(event.target) && event.target !== input) closeList();
@@ -267,8 +289,8 @@
     const hasDomain = Boolean(item.institutional_email_enabled);
     setNote(
       hasDomain
-        ? "This institution has an approved email domain. Your address will be checked before an OTP is sent."
-        : "Meza does not yet have a verified institutional email domain for this institution. Contact support for an assisted verification route.",
+        ? item.name + " selected. This institution has an approved email domain; your address will be checked before verification is sent."
+        : item.name + " selected, but Meza does not yet have a verified institutional email domain for it. Use the assisted verification route or contact support.",
       hasDomain ? "ready" : "unavailable"
     );
   });
