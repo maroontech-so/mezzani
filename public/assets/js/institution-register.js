@@ -210,7 +210,9 @@
       console.error("[Meza] Institution register load failed:", lastError);
     } finally {
       requestInProgress = false;
-      select.disabled = false;
+      const registerReady = institutions.length > 0;
+      select.disabled = !registerReady;
+      input.disabled = !registerReady;
       const retryButton = document.getElementById("retry-institution-register");
       if (retryButton) {
         retryButton.disabled = false;
