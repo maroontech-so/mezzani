@@ -330,6 +330,7 @@ export async function getVerifiedStudentSignupSession(token, firebaseUser, body)
     email: details.institutionalEmail,
     emailHash: session.email_hash,
     emailCiphertext: session.email_ciphertext,
+    verificationMethod: session.verification_method || "otp",
     details
   };
 }
@@ -574,7 +575,7 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
 
   const autoApprove = !manualReview && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
-  const verificationMethod = manualReview ? "manual_institution_review" : signupSession ? "institutional_email_firebase" : "institutional_email_otp";
+  const verificationMethod = manualReview ? "manual_institution_review" : signupSession?.verificationMethod === "firebase" ? "institutional_email_firebase" : "institutional_email_otp";
   const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
   const verifiedUntil = new Date();
   verifiedUntil.setMonth(verifiedUntil.getMonth() + Math.max(1, Math.min(12, validityMonths)));
