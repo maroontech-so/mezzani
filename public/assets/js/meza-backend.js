@@ -566,6 +566,8 @@ function authErrorMessage(error) {
     "auth/too-many-requests": "Firebase has temporarily limited sign-in attempts. Wait before trying again.",
     "auth/network-request-failed": "Firebase could not be reached. Check your internet connection.",
     "auth/unauthorized-domain": "Add this Render hostname to Firebase Authentication's authorised domains.",
+    "auth/unauthorized-continue-uri": "Add this Render hostname to Firebase Authentication authorised domains so the email link can return to Meza.",
+    "auth/invalid-continue-uri": "Firebase rejected the verification return URL. Check the authorised domain for this Render hostname.",
     "auth/popup-closed-by-user": "The Google sign-in window was closed before completing.",
     "auth/operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable Email/Password, Phone and Google providers in the Firebase console.",
     "auth/invalid-app-credential": "Firebase rejected the phone verification security challenge. Check the authorised domains and try again.",
@@ -718,7 +720,7 @@ window.syncComradeGate = function () {
 };
 
 window.verifyOtpLogin = function () {
-  notify("Use Firebase email/password or Google sign-in. Institutional email codes are reserved for student eligibility verification.", "info");
+  notify("Use Firebase email/password or Google sign-in. Firebase email verification is reserved for student eligibility, not login.", "info");
 };
 
 window.resetOtpStep = function () {
@@ -994,7 +996,7 @@ async function createOrLinkSignupPassword() {
   const email = document.getElementById("kyc-email")?.value.trim().toLowerCase();
   const password = document.getElementById("kyc-password")?.value || "";
   const confirm = document.getElementById("kyc-password-confirm")?.value || "";
-  if (!email) throw new Error("Enter the institutional email address you verified.");
+  if (!email) throw new Error("Enter your institutional email address.");
   if (password.length < 8) throw new Error("Create a password with at least eight characters.");
   if (password !== confirm) throw new Error("The passwords do not match.");
   if (!auth.currentUser) {
@@ -1005,7 +1007,7 @@ async function createOrLinkSignupPassword() {
   }
   const current = auth.currentUser;
   if (current.email && String(current.email).trim().toLowerCase() !== email) {
-    throw Object.assign(new Error("Your signed-in Firebase email must be the same institutional email address you just verified. Sign out and use the matching account."), { code: "SIGNUP_EMAIL_MISMATCH" });
+    throw Object.assign(new Error("Your signed-in Firebase email must match the institutional email address entered above. Sign out and use the matching account."), { code: "SIGNUP_EMAIL_MISMATCH" });
   }
   const hasPassword = (current.providerData || []).some((providerData) => providerData.providerId === "password");
   const credential = EmailAuthProvider.credential(email, password);
@@ -1157,7 +1159,7 @@ window.completeKycRegistration = async function () {
   } else if (manualReview && !auth?.currentUser) {
     return notify("Sign in to your existing verified Meza account before using manual review.", "error");
   }
-  setProcessing(true, manualReview ? "Preparing manual review…" : "Setting up your account…", manualReview ? "Meza is preparing phone verification for your existing account." : "Creating your secure sign-in and preparing phone verification.");
+  setProcessing(true, manualReview ? "Preparing manual review…" : "Preparing phone verification…", manualReview ? "Meza is preparing phone verification for your existing account." : "Your institutional email is verified. Meza is preparing the SMS security check.");
   signupFlowInProgress = true;
   try {
     if (manualReview) {
