@@ -1332,7 +1332,8 @@
                     <input id="kyc-password-confirm" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Enter the same password again" />
                   </div>
                 </div>
-                <button type="button" id="request-institutional-otp-button" onclick="requestInstitutionalOtp()" disabled class="w-full py-3.5 btn-gradient text-sm">Continue and verify institutional email</button>
+                <button type="button" id="request-institutional-otp-button" onclick="requestInstitutionalOtp()" aria-busy="false" class="w-full py-3.5 btn-gradient text-sm">Continue and verify institutional email</button>
+                <p id="signup-email-action-status" class="text-[11px] leading-relaxed text-[#6B7280]" role="status" aria-live="polite">Choose your institution first. Meza will check verification readiness when you continue.</p>
               </div>
 
               <!-- Step 2: Institutional email verification -->
