@@ -119,6 +119,32 @@ test("institution selector filters as the user types and requires one selected r
   assert.match(institutionScript, /restoreMezaInstitutionSelection/);
 });
 
+test("institution dropdown selection commits visibly and survives input blur", () => {
+  assert.match(institutionScript, /input\\.value = item\\.name/);
+  assert.match(institutionScript, /input\\.dataset\\.selectedInstitutionCode = item\\.code/);
+  assert.match(institutionScript, /select\\.value = item\\.code/);
+  assert.match(institutionScript, /listbox\\.addEventListener\\("pointerdown", \\(event\\) => \\{[\\s\\S]*?event\\.preventDefault\\(\\)/);
+  assert.match(institutionScript, /window\\.setTimeout\\(\\(\\) => \\{[\\s\\S]*?listbox\\.contains\\(document\\.activeElement\\)/);
+  assert.match(institutionScript, /delete input\\.dataset\\.selectedInstitutionCode/);
+});
+
+test("institutional email continue identifies the exact missing or invalid signup field", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  const start = backendSource.indexOf("window.requestInstitutionalOtp = async function");
+  const end = backendSource.indexOf("window.requestManualInstitutionReview = async function", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = backendSource.slice(start, end);
+  assert.match(handler, /is only a search entry; it has not been selected from the official institution results/);
+  assert.match(handler, /does not match the selected institution record/);
+  assert.match(handler, /does not have an approved institutional email domain in Meza yet/);
+  assert.match(handler, /Enter your full name as it appears on your student record/);
+  assert.match(handler, /Enter a valid age between 18 and 100/);
+  assert.match(handler, /Enter your current town or county/);
+  assert.match(handler, /Enter the phone number you will verify with an SMS code/);
+  assert.match(backendSource, /Cannot continue yet:/);
+  assert.match(backendSource, /function normalizeInstitutionLabel/);
+});
+
 test("student signup collects the required student profile and identity evidence", () => {
   for (const id of [
     "kyc-institution-search", "kyc-declared-name", "kyc-age", "kyc-location",
