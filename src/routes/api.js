@@ -406,12 +406,16 @@ router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async 
 });
 
 router.get("/signup/kyc/status", requireAuth, async (req, res) => {
-  const result = await query("SELECT verification_status,verified_until,institutional_email_verified_at,phone_verified_at,profile_completed_at FROM users WHERE id=$1", [req.user.id]);
+  const result = await query(
+    "SELECT u.verification_status,u.verified_until,u.institutional_email_verified_at,u.phone_verified_at,u.profile_completed_at,EXISTS(SELECT 1 FROM verification_requests vr WHERE vr.user_id=u.id) AS has_application FROM users u WHERE u.id=$1",
+    [req.user.id]
+  );
   const profile = result.rows[0];
   if (!profile) return res.status(404).json({ error: "STUDENT_PROFILE_NOT_FOUND", message: "Student registration profile was not found." });
   res.set("Cache-Control", "no-store");
   res.json({
     verificationStatus: profile.verification_status,
+    hasApplication: Boolean(profile.has_application),
     approved: profile.verification_status === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date(),
     verifiedUntil: profile.verified_until,
     institutionalEmailVerified: Boolean(profile.institutional_email_verified_at),
