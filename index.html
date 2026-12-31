@@ -1283,7 +1283,7 @@
                 <div class="text-center"><div id="step-dot-1" class="h-1.5 rounded-full bg-[#4F46E5] transition-all"></div><div class="text-[9px] font-bold text-[#111827] mt-1">Details</div></div>
                 <div class="text-center"><div id="step-dot-2" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Email</div></div>
                 <div class="text-center"><div id="step-dot-3" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Student ID</div></div>
-                <div class="text-center"><div id="step-dot-4" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Password</div></div>
+                <div class="text-center"><div id="step-dot-4" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Terms</div></div>
                 <div class="text-center"><div id="step-dot-5" class="h-1.5 rounded-full bg-gray-200 transition-all"></div><div class="text-[9px] font-bold text-[#6B7280] mt-1">Phone</div></div>
               </div>
 
@@ -1326,11 +1326,21 @@
                   <div class="sm:col-span-2">
                     <label for="kyc-email" class="block text-xs font-bold text-[#6B7280] mb-1">Institutional email address</label>
                     <input id="kyc-email" type="email" autocomplete="email" required placeholder="Your official student email address" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
-                    <p class="mt-1 text-[10px] leading-relaxed text-[#7b8490]">This must use an email domain approved for your selected institution. Meza will send a one-time code to this address.</p>
+                    <p class="mt-1 text-[10px] leading-relaxed text-[#7b8490]">This must use an email domain approved for your selected institution. Meza will send a secure Firebase verification link to this address. Use this same address for your Meza account.</p>
                   </div>
                   <div class="sm:col-span-2">
                     <label for="kyc-phone" class="block text-xs font-bold text-[#6B7280] mb-1">Phone number for account security and M-Pesa</label>
                     <input id="kyc-phone" type="tel" autocomplete="tel" required placeholder="0712 345 678" class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-bold tabular focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                  </div>
+                </div>
+                <div id="signup-password-fields" class="space-y-3 sm:col-span-2">
+                  <div>
+                    <label for="kyc-password" class="block text-xs font-bold text-[#6B7280] mb-1">Create login password</label>
+                    <input id="kyc-password" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="At least 8 characters" />
+                  </div>
+                  <div>
+                    <label for="kyc-password-confirm" class="block text-xs font-bold text-[#6B7280] mb-1">Confirm password</label>
+                    <input id="kyc-password-confirm" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Enter the same password again" />
                   </div>
                 </div>
                 <button type="button" id="request-institutional-otp-button" onclick="requestInstitutionalOtp()" disabled class="w-full py-3.5 btn-gradient text-sm">Continue and verify institutional email</button>
@@ -1338,13 +1348,13 @@
 
               <!-- Step 2: Institutional email verification -->
               <div id="signup-step-2" class="hidden space-y-5">
-                <div>
-                  <label class="block text-xs font-bold text-[#6B7280] mb-1.5">Six-digit verification code</label>
-                  <input id="kyc-email-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-4 rounded-xl bg-[#F3F4F6] text-lg tracking-[.35em] font-bold text-center" placeholder="000000">
-                  <p class="text-xs text-[#7b8490] mt-2">We sent a six-digit code to <strong id="signup-email-display" class="text-[#344b62]"></strong>. It expires after 10 minutes.</p>
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4">
+                  <div class="text-sm font-extrabold text-[#253142]">Check your institutional inbox</div>
+                  <p class="mt-2 text-xs leading-relaxed text-[#5f6b7b]">Firebase has sent a verification link to <strong id="signup-email-display" class="text-[#344b62]"></strong>. Open that email and click <strong>Verify email</strong>. Then return to this page. The link expires according to Firebase's email-action policy.</p>
+                  <p class="mt-2 text-[11px] leading-relaxed text-[#7b8490]">Check Spam or Junk if it does not appear. The account will not continue until Firebase confirms the address.</p>
                 </div>
-                <button type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify institutional email</button>
-                <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-2 text-xs font-bold text-[#2e568f] underline underline-offset-4">Resend verification code</button>
+                <button type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">I've verified — continue</button>
+                <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-2 text-xs font-bold text-[#2e568f] underline underline-offset-4">Resend verification link</button>
                 <button type="button" onclick="goSignupStep(1)" class="w-full py-3 text-xs font-bold text-[#6B7280]">Back to your details</button>
               </div>
 
@@ -1387,16 +1397,6 @@
                   <input id="kyc-adult" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
                   <span>I confirm that the age I entered is accurate and that I am at least 18 years old.</span>
                 </label>
-                <div id="signup-password-fields" class="space-y-3">
-                  <div>
-                    <label for="kyc-password" class="block text-xs font-bold text-[#6B7280] mb-1">Create login password</label>
-                    <input id="kyc-password" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="At least 8 characters" />
-                  </div>
-                  <div>
-                    <label for="kyc-password-confirm" class="block text-xs font-bold text-[#6B7280] mb-1">Confirm password</label>
-                    <input id="kyc-password-confirm" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Enter the same password again" />
-                  </div>
-                </div>
                 <p id="manual-review-mode-note" class="hidden rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-900">You are using an existing verified Meza account. We will verify the phone linked to this account and send your student evidence to a human reviewer. No institutional-email OTP will be claimed.</p>
                 <div class="flex gap-3">
                   <button type="button" onclick="goSignupStep(3)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
