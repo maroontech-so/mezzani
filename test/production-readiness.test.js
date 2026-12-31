@@ -32,10 +32,17 @@ test("payout and provider-wallet funding routes fail closed", () => {
   assert.match(topupRoute, /PAYOUTS_ENABLED !== "true"/);
 });
 
-test("student document submission requires durable private storage", () => {
-  assert.match(verification, /KYC_STORAGE_DURABLE !== "true"/);
-  assert.match(verification, /KYC_STORAGE_DIR/);
+test("student ID evidence is encrypted in PostgreSQL by default or on an explicitly durable filesystem", () => {
+  const cleanup = read("../src/services/cleanup.js");
+  const migration = read("../src/db/migrations/011_resend_signup_and_profile.sql");
+  assert.match(verification, /KYC_STORAGE_PROVIDER \|\| "database"/);
+  assert.match(verification, /databaseStorage = storageProvider === "database"/);
+  assert.match(verification, /filesystemStorage = storageProvider === "filesystem" && process\.env\.KYC_STORAGE_DURABLE === "true"/);
+  assert.match(verification, /storage_ciphertext/);
   assert.match(verification, /encryptPII\(processed\.toString\("base64"\)\)/);
+  assert.match(verification, /if \(row\.storage_ciphertext\)/);
+  assert.match(cleanup, /if \(!row\.storage_ciphertext\)/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS storage_ciphertext TEXT/);
 });
 
 test("Paylix activation requires an active verified collection channel", () => {
