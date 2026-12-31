@@ -765,8 +765,19 @@ window.requestInstitutionalOtp = async function () {
 
 window.requestManualInstitutionReview = async function () {
   const option = document.getElementById("kyc-campus")?.selectedOptions?.[0];
+  const name = document.getElementById("kyc-declared-name")?.value.trim() || "";
+  const age = Number(document.getElementById("kyc-age")?.value);
+  const location = document.getElementById("kyc-location")?.value.trim() || "";
+  const yearOfStudy = Number(document.getElementById("kyc-year-of-study")?.value);
+  const phone = document.getElementById("kyc-phone")?.value.trim() || "";
   if (!option?.value) return notify("Select your university or college first.", "error");
   if (option.dataset.emailEnabled === "true") return notify("This institution supports automatic institutional-email verification. Use the standard signup route.", "warning");
+  if (!name || name.length < 3 || name.length > 150) return notify("Enter your full name as it appears on your student record.", "error");
+  if (!Number.isInteger(age) || age < 18 || age > 100) return notify("Enter a valid age between 18 and 100.", "error");
+  if (!location || location.length < 2 || location.length > 120) return notify("Enter your current town or county.", "error");
+  if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) return notify("Select a valid year of study.", "error");
+  if (!phone) return notify("Enter the phone number you will verify with an SMS code.", "error");
+  try { toE164KenyanPhone(phone); } catch (error) { return notify(error.message, "error"); }
   if (!platformHealth?.authConfigured) return notify("Firebase Authentication is not ready. Please try again later.", "error");
   if (!platformHealth?.kycSubmissionsAvailable) return notify("Manual review is unavailable until secure, durable student-document storage is configured.", "error");
   if (!auth?.currentUser) {
@@ -998,6 +1009,13 @@ window.completeKycRegistration = async function () {
   if (!document.getElementById("kyc-adult")?.checked) return notify("Confirm that you are at least 18 years old.", "error");
   const age = Number(document.getElementById("kyc-age")?.value);
   if (!Number.isInteger(age) || age < 18 || age > 100) return notify("Your age is not valid. Return to the first step and correct it.", "error");
+  const declaredName = document.getElementById("kyc-declared-name")?.value.trim() || "";
+  const location = document.getElementById("kyc-location")?.value.trim() || "";
+  const yearOfStudy = Number(document.getElementById("kyc-year-of-study")?.value);
+  if (declaredName.length < 3 || declaredName.length > 150) return notify("Enter your full name as it appears on your student record.", "error");
+  if (location.length < 2 || location.length > 120) return notify("Enter your current town or county.", "error");
+  if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 12) return notify("Select a valid year of study.", "error");
+  try { toE164KenyanPhone(document.getElementById("kyc-phone")?.value); } catch (error) { return notify(error.message, "error"); }
   if (!manualReview) {
     const password = document.getElementById("kyc-password")?.value || "";
     const confirm = document.getElementById("kyc-password-confirm")?.value || "";
