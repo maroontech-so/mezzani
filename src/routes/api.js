@@ -499,6 +499,9 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
   if (body.signup_token && body.manual_email_review === "true") {
     return res.status(400).json({ error: "INVALID_SIGNUP_ROUTE", message: "A verified institutional-email signup cannot use the manual-review route." });
   }
+  if (body.manual_email_review === "true" && (!body.age || !body.location || !body.year_of_study)) {
+    return res.status(400).json({ error: "INCOMPLETE_STUDENT_PROFILE", message: "Manual review requires your age, current location and year of study." });
+  }
   if (body.manual_email_review === "true" && req.firebaseUser?.email_verified !== true) {
     return res.status(403).json({ error: "ACCOUNT_EMAIL_UNVERIFIED", message: "Verify the email address on your Meza account before requesting manual institution review." });
   }
