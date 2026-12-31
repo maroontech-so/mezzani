@@ -228,10 +228,6 @@
     .site-header-actions .primary { background:#2e568f; border-color:#2e568f; color:#fff; }
     .site-header-actions button:hover { filter:brightness(.96); }
 
-    .platform-status-notice { background:#f0f2f4; border-bottom:1px solid #e2e5e8; color:#56616b; padding:9px 28px; font-size:11px; line-height:1.5; }
-    .platform-status-inner { max-width:1192px; margin:0 auto; display:flex; align-items:center; gap:9px; }
-    .platform-status-dot { width:7px; height:7px; border-radius:50%; background:#c15b42; flex:none; }
-
     #view-landing { color:#20252b; }
     #view-landing > * { margin-top:0; }
     #view-landing .landing-wrap { max-width:1192px; margin:0 auto; padding:0 28px; }
@@ -353,7 +349,6 @@
       .site-nav { display:none; }
       .site-header-actions { gap:7px; }
       .site-header-actions button { min-height:37px; padding:0 10px; font-size:10px; }
-      .platform-status-notice { padding:9px 18px; }
       #view-landing .landing-wrap { padding-left:20px; padding-right:20px; }
       .landing-hero { display:flex; flex-direction:column; align-items:stretch; padding:48px 20px 54px; gap:32px; }
       .landing-hero h1 { font-size:clamp(46px,12vw,62px); letter-spacing:-1.8px; }
@@ -658,9 +653,6 @@
     #donation-submit:disabled { opacity:.68; cursor:wait; }
     .button-spinner { display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:mezaSpin .7s linear infinite; }
     @keyframes mezaSpin { to { transform:rotate(360deg); } }
-    #platform-status[data-state="ready"] .platform-status-dot { background:#16864b; }
-    #platform-status[data-state="warning"] .platform-status-dot { background:#b7791f; }
-    #platform-status[data-state="error"] .platform-status-dot { background:#b42318; }
     .hero-photo-bg { background-image:linear-gradient(115deg,rgba(14,9,38,.88) 0%,rgba(32,18,92,.72) 55%,rgba(17,24,39,.55) 100%),url('/assets/images/students.webp')!important; }
     .aura-hero { background-image:linear-gradient(120deg,rgba(14,9,38,.65),rgba(32,18,92,.35)),url('/assets/images/students.webp')!important;background-position:center;background-size:cover; }
     #institution-domain-note[data-state="unavailable"] { color:#a16207; }
@@ -672,9 +664,6 @@
 </head>
 <body>
 
-  <div class="platform-status-notice" id="platform-status" role="status" aria-live="polite">
-    <div class="platform-status-inner"><span class="platform-status-dot" aria-hidden="true"></span><strong>Meza service status</strong><span id="platform-status-text">Checking payment, account and student-support availability…</span></div>
-  </div>
   <header class="site-header">
     <div class="site-header-inner">
       <button type="button" onclick="switchView('home')" class="meza-wordmark" aria-label="Meza home">
