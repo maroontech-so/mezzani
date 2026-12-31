@@ -34,7 +34,9 @@ test("homepage loads locally compiled utility CSS and optimised local images", (
 test("homepage loads real auth, verification and M-Pesa integrations", () => {
   assert.match(html, /meza-backend\.js/);
   assert.match(html, /id="login-password"/);
-  assert.match(html, /id="kyc-email-otp"/);
+  assert.match(html, /id="signup-email-display"/);
+  assert.match(html, /Firebase verification link/);
+  assert.doesNotMatch(html, /kyc-email-otp/);
   assert.match(html, /id="kyc-document"/);
   assert.match(html, /id="kyc-adult"/);
   assert.doesNotMatch(html, /Demo code: 123456/);
@@ -52,9 +54,13 @@ test("admin dashboard exposes operational modules and loads its script", () => {
   assert.match(adminScript, /\/admin\/feedback/);
 });
 
-test("browser integration validates a six-digit institutional OTP", () => {
+test("browser integration verifies institutional email through Firebase action links", () => {
   const browserSource = fs.readFileSync(path.join(root,"public","assets","js","meza-backend.js"),"utf8");
-  assert.ok(browserSource.includes("!/^\\d{6}$/.test"), "The frontend must validate exactly six digits.");
+  assert.match(browserSource, /sendEmailVerification\(user, \{ url: continueUrl, handleCodeInApp: false \}\)/);
+  assert.match(browserSource, /auth\.currentUser\.emailVerified !== true/);
+  assert.match(browserSource, /confirm-firebase/);
+  assert.match(browserSource, /mezaSignupToken/);
+  assert.match(browserSource, /meza\.pendingFirebaseSignupToken/);
 });
 
 
@@ -82,7 +88,7 @@ test("institution selector filters as the user types and requires one selected r
 test("student signup collects the required student profile and identity evidence", () => {
   for (const id of [
     "kyc-institution-search", "kyc-declared-name", "kyc-age", "kyc-location",
-    "kyc-year-of-study", "kyc-phone", "kyc-email", "kyc-email-otp",
+    "kyc-year-of-study", "kyc-phone", "kyc-email", "signup-email-display",
     "kyc-student-id", "kyc-document", "kyc-consent", "kyc-password",
     "kyc-password-confirm", "kyc-phone-otp"
   ]) assert.match(html, new RegExp('id="' + id + '"'));
@@ -105,13 +111,16 @@ test("Firebase email, Google and phone providers are implemented in login and si
   assert.match(backendSource, /SIGNUP_PHONE_NOT_VERIFIED/);
 });
 
-test("signup email OTP and verified profile are enforced by the server", () => {
+test("Firebase institutional email verification and verified profile are enforced by the server", () => {
   const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
   const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
   const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "008_student_signup_sessions.sql"), "utf8");
-  assert.match(apiSource, /\/signup\/institutional-email\/request-otp/);
-  assert.match(apiSource, /\/signup\/institutional-email\/confirm-otp/);
+  assert.match(apiSource, /\/signup\/institutional-email\/request-firebase-verification/);
+  assert.match(apiSource, /\/signup\/institutional-email\/confirm-firebase/);
   assert.match(apiSource, /getVerifiedStudentSignupSession/);
+  assert.match(verificationSource, /createFirebaseStudentSignupChallenge/);
+  assert.match(verificationSource, /confirmFirebaseStudentSignupEmail/);
+  assert.match(verificationSource, /firebaseUser\?\.email_verified !== true/);
   assert.match(verificationSource, /normalizeInstitutionalEmail|institutionalEmail/);
   assert.match(verificationSource, /firebaseUser\.phone_number/);
   assert.match(migration, /student_signup_challenges/);
@@ -120,11 +129,12 @@ test("signup email OTP and verified profile are enforced by the server", () => {
 });
 
 
-test("institutional email OTP is independent of KYC document storage readiness", () => {
+test("Firebase institutional email verification is independent of KYC document storage readiness", () => {
   const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
   const signupHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(backendSource, /otpButton\.disabled = !hasDomain \|\| !platformHealth\?\.authConfigured \|\| !platformHealth\?\.institutionalOtpAvailable;/);
+  assert.match(backendSource, /otpButton\.disabled = !hasDomain \|\| !platformHealth\?\.authConfigured \|\| !platformHealth\?\.institutionalEmailVerificationAvailable;/);
   assert.match(backendSource, /otpButton\.disabled = !authReady \|\| !emailReady;/);
+  assert.match(backendSource, /const emailReady = Boolean\(platformHealth\.institutionalEmailVerificationAvailable\);/);
   const requestHandler = backendSource.slice(
     backendSource.indexOf("window.requestInstitutionalOtp = async function"),
     backendSource.indexOf("window.requestManualInstitutionReview = async function")
@@ -165,8 +175,9 @@ test("phone verification and submission can be retried without leaving signup au
   assert.match(backendSource, /await auth\.currentUser\.reload\(\);\s*if \(auth\.currentUser\.phoneNumber === phone\)/);
 });
 
-test("server health reflects all prerequisites for signup email OTP", () => {
+test("server health reflects Firebase institutional verification prerequisites", () => {
   const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  assert.match(apiSource, /institutionalEmailVerificationAvailable = piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured/);
   assert.match(apiSource, /institutionalOtpAvailable = emailConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured/);
   assert.match(apiSource, /phoneVerified = true/);
   assert.match(apiSource, /phone_verified: phoneVerified/);
