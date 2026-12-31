@@ -273,5 +273,19 @@
     );
   });
 
+  window.restoreMezaInstitutionSelection = async function (institutionCode) {
+    const target = String(institutionCode || "").trim();
+    if (!target) return false;
+
+    for (let attempt = 0; attempt < 120 && institutions.length === 0; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    const item = institutions.find((entry) => entry.code === target);
+    if (!item) return false;
+    selectInstitution(item);
+    return true;
+  };
+
   load(false);
 })();
