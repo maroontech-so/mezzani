@@ -54,6 +54,12 @@ test("admin dashboard exposes operational modules and loads its script", () => {
   assert.match(adminScript, /\/admin\/feedback/);
 });
 
+test("browser backend has one institutionCode helper declaration", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  const declarations = [...backendSource.matchAll(/^function institutionCode\s*\(/gm)];
+  assert.equal(declarations.length, 1, "A duplicate top-level institutionCode declaration prevents the module from parsing.");
+});
+
 test("browser integration verifies institutional email through Firebase action links", () => {
   const browserSource = fs.readFileSync(path.join(root,"public","assets","js","meza-backend.js"),"utf8");
   assert.match(browserSource, /sendEmailVerification\(user, \{ url: continueUrl, handleCodeInApp: false \}\)/);
