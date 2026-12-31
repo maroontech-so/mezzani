@@ -1834,8 +1834,8 @@
       if (subtitle) subtitle.textContent = tab === 'login'
         ? 'Sign in to continue to your Meza student account.'
         : 'Create your account and complete student verification in a few secure steps.';
+      if (typeof window.setManualReviewModeUi === "function") window.setManualReviewModeUi(false);
       if (tab === 'kyc') {
-        if (typeof window.setManualReviewModeUi === "function") window.setManualReviewModeUi(false);
         state.signupStep = 1;
         updateSignupStepUI();
       }
