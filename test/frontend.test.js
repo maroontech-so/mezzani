@@ -83,6 +83,7 @@ test("institution selector filters as the user types and requires one selected r
   assert.match(institutionScript, /input\.addEventListener\("input"/);
   assert.match(institutionScript, /button\.setAttribute\("role", "option"\)/);
   assert.match(institutionScript, /selectInstitution\(record\.item\)/);
+  assert.match(institutionScript, /restoreMezaInstitutionSelection/);
 });
 
 test("student signup collects the required student profile and identity evidence", () => {
@@ -94,6 +95,7 @@ test("student signup collects the required student profile and identity evidence
   ]) assert.match(html, new RegExp('id="' + id + '"'));
   assert.match(html, /signup-step-6/);
   assert.match(html, /signup-recaptcha-container/);
+  assert.ok(html.indexOf('id="signup-password-fields"') < html.indexOf('id="signup-step-2"'), "Password setup must happen before the verification link is requested.");
 });
 
 test("Firebase email, Google and phone providers are implemented in login and signup", () => {
@@ -115,6 +117,7 @@ test("Firebase institutional email verification and verified profile are enforce
   const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
   const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
   const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "008_student_signup_sessions.sql"), "utf8");
+  const firebaseMethodMigration = fs.readFileSync(path.join(root, "src", "db", "migrations", "010_firebase_email_verification_method.sql"), "utf8");
   assert.match(apiSource, /\/signup\/institutional-email\/request-firebase-verification/);
   assert.match(apiSource, /\/signup\/institutional-email\/confirm-firebase/);
   assert.match(apiSource, /getVerifiedStudentSignupSession/);
@@ -126,6 +129,7 @@ test("Firebase institutional email verification and verified profile are enforce
   assert.match(migration, /student_signup_challenges/);
   assert.match(migration, /phone_verified_at/);
   assert.match(migration, /year_of_study/);
+  assert.match(firebaseMethodMigration, /institutional_email_firebase/);
 });
 
 
