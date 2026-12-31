@@ -4,7 +4,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import nodemailer from "nodemailer";
+import { sendMail } from "./mailer.js";
 import { query, withTransaction } from "../db/index.js";
 import { encryptPII, decryptPII, hmacHex, randomOtp, hashRegistrationNumber, normalizeKenyanPhone } from "./security.js";
 
@@ -21,47 +21,21 @@ function signupTokenHash(token) {
 }
 
 async function deliverStudentSignupOtp(email, otp) {
-  const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
-  const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-  if (!resendConfigured && !smtpConfigured) {
-    throw Object.assign(new Error("Institutional email verification is not configured. Meza needs a verified Resend sender or an enabled SMTP provider."), { status: 503, code: "EMAIL_NOT_CONFIGURED" });
-  }
-  const mail = {
-    from: process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER,
-    to: email,
-    subject: "Verify your institutional email for Meza",
-    text: "Your Meza signup verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
-    html: "<p>Use this code to verify your institutional email for Meza:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
-  };
   try {
-    if (resendConfigured) {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(mail),
-        signal: AbortSignal.timeout(12000)
-      });
-      const providerResult = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const providerMessage = providerResult?.message || providerResult?.error || "Resend returned HTTP " + response.status;
-        console.error("Resend rejected an email:", { status: response.status, name: providerResult?.name || null, message: String(providerMessage).slice(0, 300) });
-        throw new Error("Resend rejected the message: " + String(providerMessage).slice(0, 180));
-      }
-    } else {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-        connectionTimeout: 12000,
-        greetingTimeout: 12000,
-        socketTimeout: 15000
-      });
-      await transporter.sendMail(mail);
-    }
+    await sendMail({
+      to: email,
+      subject: "Verify your institutional email for Meza",
+      text: "Your Meza signup verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
+      html: "<p>Use this code to verify your institutional email for Meza:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
+    });
   } catch (error) {
     console.error("Student signup email delivery failed:", error.message);
-    throw Object.assign(new Error("Meza could not deliver the institutional verification code. Check the institutional address or contact support."), { status: 502, code: "EMAIL_DELIVERY_FAILED" });
+    throw Object.assign(
+      new Error(error.code === "EMAIL_NOT_CONFIGURED"
+        ? "Institutional email verification is not configured. Add the Resend API key and verified sender to Render."
+        : "Meza could not deliver the institutional verification code. Check the institutional address or contact support."),
+      { status: error.status || 502, code: error.code || "EMAIL_DELIVERY_FAILED" }
+    );
   }
 }
 
@@ -385,11 +359,6 @@ export async function getVerifiedStudentSignupSession(token, firebaseUser, body)
 }
 
 export async function sendInstitutionalOtp(user, email, institution) {
-  const resendConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
-  const smtpConfigured = process.env.SMTP_ALLOWED === "true" && Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-  if (!resendConfigured && !smtpConfigured) {
-    throw Object.assign(new Error("Email delivery is not configured. Add a Resend API key and verified sender domain, or complete SMTP settings."), { status: 503, code: "EMAIL_NOT_CONFIGURED" });
-  }
   const normalized = String(email || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
   const duplicate = await query("SELECT id FROM users WHERE institutional_email_hash=$1 AND id<>$2", [emailHash, user.id]);
@@ -413,43 +382,21 @@ export async function sendInstitutionalOtp(user, email, institution) {
     [user.id, emailHash, institution.code, otpHash]
   );
 
-  const mail = {
-    from: process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.SMTP_USER,
-    to: email,
-    subject: "Your Meza student verification code",
-    text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
-    html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
-  };
-
   try {
-    if (resendConfigured) {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(mail),
-        signal: AbortSignal.timeout(12000)
-      });
-      const providerResult = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const providerMessage = providerResult?.message || providerResult?.error || "Resend returned HTTP " + response.status;
-        console.error("Resend rejected an email:", { status: response.status, name: providerResult?.name || null, message: String(providerMessage).slice(0, 300) });
-        throw new Error("Resend rejected the message: " + String(providerMessage).slice(0, 180));
-      }
-    } else {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-        connectionTimeout: 12000,
-        greetingTimeout: 12000,
-        socketTimeout: 15000
-      });
-      await transporter.sendMail(mail);
-    }
+    await sendMail({
+      to: email,
+      subject: "Your Meza student verification code",
+      text: "Your Meza verification code is " + otp + ". It expires in 10 minutes. Do not share this code with anyone.",
+      html: "<p>Your Meza verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + otp + "</p><p>This code expires in 10 minutes. Do not share it with anyone.</p>"
+    });
   } catch (error) {
     console.error("Institutional email delivery failed:", error.message);
-    throw Object.assign(new Error("We could not send the verification email. Confirm the verified sender domain and email provider configuration, then try again."), { status: 502, code: "EMAIL_DELIVERY_FAILED" });
+    throw Object.assign(
+      new Error(error.code === "EMAIL_NOT_CONFIGURED"
+        ? "Email delivery is not configured. Add RESEND_API_KEY and RESEND_FROM to Render."
+        : "We could not send the verification email. Confirm the verified sender domain and email provider configuration, then try again."),
+      { status: error.status || 502, code: error.code || "EMAIL_DELIVERY_FAILED" }
+    );
   }
   return { sent: true, email: email.replace(/^(.).+(@.*)$/, "$1••••$2"), expiresInSeconds: 600 };
 }
