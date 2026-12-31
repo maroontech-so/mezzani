@@ -230,6 +230,30 @@ async function loadInstitutionRegister() {
   }
 }
 
+function setInstitutionalEmailActionStatus(message, stateName = "info") {
+  const status = document.getElementById("signup-email-action-status");
+  if (!status) return;
+  status.textContent = String(message || "");
+  status.dataset.state = stateName;
+}
+
+function setInstitutionalEmailButtonsBusy(busy) {
+  const buttons = document.querySelectorAll('button[onclick="requestInstitutionalOtp()"]');
+  buttons.forEach((button) => {
+    if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent.trim();
+    button.disabled = Boolean(busy);
+    button.setAttribute("aria-busy", busy ? "true" : "false");
+    if (busy) {
+      const spinner = document.createElement("span");
+      spinner.className = "button-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      button.replaceChildren(spinner, document.createTextNode("Checking verification…"));
+    } else {
+      button.textContent = button.dataset.idleLabel;
+    }
+  });
+}
+
 function updateInstitutionDomainNote() {
   const select = document.getElementById("kyc-campus");
   const note = document.getElementById("institution-domain-note");
@@ -237,37 +261,60 @@ function updateInstitutionDomainNote() {
   const option = select.selectedOptions?.[0];
   const manualButton = document.getElementById("manual-institution-review-button");
   const otpButton = document.getElementById("request-institutional-otp-button");
+
   if (!option || !option.value) {
     note.textContent = "Select your institution to check whether institutional email verification is supported.";
     delete note.dataset.state;
     if (manualButton) {
       manualButton.classList.add("hidden");
-      manualButton.disabled = true;
+      manualButton.disabled = signupOtpRequestInProgress;
     }
     if (otpButton) {
       otpButton.classList.remove("hidden");
-      otpButton.disabled = true;
+      otpButton.disabled = signupOtpRequestInProgress;
+      otpButton.title = "Select an institution, then continue. Meza will check service readiness when you click.";
+    }
+    if (!signupOtpRequestInProgress) {
+      setInstitutionalEmailActionStatus("Choose your institution first. The button will explain any verification issue instead of silently disabling itself.", "info");
     }
     return;
   }
+
   const hasDomain = option.dataset.emailEnabled === "true";
   if (manualInstitutionReviewRequested && manualReviewInstitutionCode !== option.value) {
     window.setManualReviewModeUi?.(false);
   }
+
   if (manualButton) {
     manualButton.classList.toggle("hidden", hasDomain);
-    manualButton.disabled = !platformHealth?.authConfigured || !platformHealth?.kycSubmissionsAvailable;
+    manualButton.disabled = signupOtpRequestInProgress;
   }
   if (otpButton) {
     otpButton.classList.toggle("hidden", !hasDomain);
-    otpButton.disabled = !hasDomain || !platformHealth?.authConfigured || !platformHealth?.institutionalEmailVerificationAvailable;
+    otpButton.disabled = signupOtpRequestInProgress;
+    otpButton.title = "Continue to check the selected institution and send the Firebase verification link.";
   }
+
   if (hasDomain) {
     note.textContent = "Institutional email verification is available for the institution's verified email domain.";
     note.dataset.state = "ready";
+    if (!signupOtpRequestInProgress) {
+      if (!platformHealth) {
+        setInstitutionalEmailActionStatus("Checking secure verification services… You can continue; Meza will recheck readiness when you press the button.", "info");
+      } else if (!platformHealth.authConfigured) {
+        setInstitutionalEmailActionStatus("Firebase Authentication is not ready. Press the button to retry the readiness check and see the exact error.", "warning");
+      } else if (!platformHealth.institutionalEmailVerificationAvailable) {
+        setInstitutionalEmailActionStatus("The secure signup checks are not ready. Press the button to retry and see which check is blocking verification.", "warning");
+      } else {
+        setInstitutionalEmailActionStatus("Ready. Continue to create or connect your account and send the Firebase verification link.", "success");
+      }
+    }
   } else {
     note.textContent = "This institution has no approved student-email domain in Meza. Use the manual-review option below with an existing Meza account whose email address is verified. A human reviewer must approve your evidence.";
     note.dataset.state = "unavailable";
+    if (!signupOtpRequestInProgress) {
+      setInstitutionalEmailActionStatus("Automatic institutional-email verification is not available for this institution. Use the manual-review route below.", "warning");
+    }
   }
 }
 
@@ -726,7 +773,10 @@ window.resetOtpStep = function () {
 };
 
 window.requestInstitutionalOtp = async function () {
-  if (signupOtpRequestInProgress) return;
+  if (signupOtpRequestInProgress) {
+    notify("Your institutional-email request is already being processed. Please wait for its result.", "info");
+    return;
+  }
 
   const emailField = document.getElementById("kyc-email");
   const email = emailField?.value.trim().toLowerCase() || "";
@@ -738,8 +788,6 @@ window.requestInstitutionalOtp = async function () {
   const yearOfStudy = Number(document.getElementById("kyc-year-of-study")?.value);
   const phone = document.getElementById("kyc-phone")?.value.trim() || "";
 
-  if (!platformHealth?.authConfigured) return notify("Student registration is unavailable because Firebase Authentication is not ready.", "error");
-  if (!platformHealth?.institutionalEmailVerificationAvailable) return notify("Institutional email verification is unavailable because Meza's Firebase, database-encryption or security configuration is incomplete.", "error");
   if (!code || !institutionOption?.value) return notify("Start typing your institution name and select the exact institution from the dropdown.", "error");
   if (institutionOption.dataset.emailEnabled !== "true") return notify("This institution does not yet have an approved student-email domain. Use the manual-review route with an existing verified Meza account.", "warning");
   if (!name || name.length < 3 || name.length > 150) return notify("Enter your full name as it appears on your student record.", "error");
@@ -754,10 +802,26 @@ window.requestInstitutionalOtp = async function () {
   try { toE164KenyanPhone(phone); } catch (error) { return notify(error.message, "error"); }
 
   signupOtpRequestInProgress = true;
-  signupFlowInProgress = true;
-  setProcessing(true, "Preparing institutional email verification…", "Meza is securely connecting your account to the selected institution.");
+  setInstitutionalEmailButtonsBusy(true);
+  setInstitutionalEmailActionStatus("Checking Firebase, database security and the selected institution…", "info");
+  setProcessing(true, "Preparing institutional email verification…", "Meza is checking account readiness before creating or connecting your account.");
   try {
-    let user = auth?.currentUser || null;
+    if (!platformHealth || platformHealth.healthCheckFailed) {
+      await loadPlatformHealth();
+    }
+    if (platformHealth?.healthCheckFailed) {
+      throw Object.assign(new Error("Meza could not confirm verification readiness. Check your connection and press the button again."), { code: "HEALTH_CHECK_FAILED" });
+    }
+    if (!auth || !platformHealth?.authConfigured) {
+      throw Object.assign(new Error("Firebase Authentication is not ready. The administrator must check the Firebase Web and Admin configuration."), { code: "AUTH_NOT_CONFIGURED" });
+    }
+    if (!platformHealth?.institutionalEmailVerificationAvailable) {
+      throw Object.assign(new Error("Institutional email verification is blocked by incomplete PII encryption, OTP signing, identity-hashing or Firebase configuration. No verification link was sent."), { code: "INSTITUTIONAL_EMAIL_NOT_READY" });
+    }
+
+    signupFlowInProgress = true;
+    setInstitutionalEmailActionStatus("Account checks passed. Preparing the Firebase verification link…", "info");
+    let user = auth.currentUser || null;
 
     if (signupSessionToken && user && String(user.email || "").trim().toLowerCase() === email) {
       await user.reload();
@@ -786,6 +850,7 @@ window.requestInstitutionalOtp = async function () {
       const display = document.getElementById("signup-email-display");
       if (display) display.textContent = refreshedSession.email || email;
       if (typeof window.goSignupStep === "function") window.goSignupStep(2);
+      setInstitutionalEmailActionStatus("Verification link sent to " + email + ". Check your inbox and Spam/Junk, then open the link.", "success");
       notify("A new Firebase verification link has been sent to " + email + ".", "success");
       return;
     }
@@ -827,16 +892,20 @@ window.requestInstitutionalOtp = async function () {
     const continueUrl = window.location.origin + "/?mezaSignupToken=" + encodeURIComponent(signupSessionToken);
     await sendEmailVerification(user, { url: continueUrl, handleCodeInApp: false });
     if (typeof window.goSignupStep === "function") window.goSignupStep(2);
+    setInstitutionalEmailActionStatus("Verification link sent to " + email + ". Open it, verify your address, then return to Meza to continue.", "success");
     notify("A Firebase verification link has been sent to " + email + ". Open it, verify your address, then return to Meza.", "success");
   } catch (error) {
+    const message = authErrorMessage(error);
     console.error("[Meza] Institutional email verification request failed:", {
       code: error?.code || error?.status || "unknown",
       message: error?.message || "No provider message"
     });
-    notify(authErrorMessage(error), "error");
+    setInstitutionalEmailActionStatus(message + " No verification link was confirmed as sent.", "error");
+    notify(message, "error");
   } finally {
     signupOtpRequestInProgress = false;
     signupFlowInProgress = false;
+    setInstitutionalEmailButtonsBusy(false);
     setProcessing(false);
   }
 };
@@ -1426,23 +1495,37 @@ async function loadPlatformHealth() {
     }
     if (storageWarning) storageWarning.classList.toggle("hidden", kycReady);
     if (otpButton) {
-      otpButton.disabled = !authReady || !emailReady;
-      otpButton.title = !authReady ? "Firebase Authentication is not configured" : !emailReady ? "Institutional verification security configuration is incomplete" : "Create your account and send a Firebase email-verification link";
+      otpButton.disabled = signupOtpRequestInProgress;
+      otpButton.title = !authReady
+        ? "Firebase Authentication is not configured. Click to retry and view the exact readiness error."
+        : !emailReady
+          ? "Institutional verification security configuration is incomplete. Click to view the exact readiness error."
+          : "Create your account and send a Firebase email-verification link";
     }
-    if (manualButton) manualButton.disabled = !authReady || !kycReady;
+    if (manualButton) manualButton.disabled = signupOtpRequestInProgress;
     updateInstitutionDomainNote();
+    return platformHealth;
   } catch (error) {
-    platformHealth = { donationsAvailable: false };
+    platformHealth = {
+      healthCheckFailed: true,
+      donationsAvailable: false,
+      authConfigured: false,
+      institutionalEmailVerificationAvailable: false,
+      kycSubmissionsAvailable: false
+    };
     if (banner) banner.dataset.state = "error";
     if (bannerText) bannerText.textContent = "Meza could not verify service readiness. Payment checkout is disabled.";
     if (paymentNote) paymentNote.textContent = "Service status could not be checked. Refresh the page before attempting a payment.";
     if (paymentButton) paymentButton.disabled = true;
     const verificationNote = document.getElementById("student-verification-readiness");
-    if (verificationNote) verificationNote.textContent = "Secure service readiness could not be verified. Student verification and payment actions are disabled until the service responds.";
+    if (verificationNote) verificationNote.textContent = "Meza could not confirm the secure verification services. The signup button remains available so you can retry the check and receive an explanation.";
     const otpButton = document.getElementById("request-institutional-otp-button");
     const manualButton = document.getElementById("manual-institution-review-button");
-    if (otpButton) otpButton.disabled = true;
-    if (manualButton) manualButton.disabled = true;
+    if (otpButton) otpButton.disabled = signupOtpRequestInProgress;
+    if (manualButton) manualButton.disabled = signupOtpRequestInProgress;
+    updateInstitutionDomainNote();
+    setInstitutionalEmailActionStatus("Could not check verification services. Press the button to retry; Meza will show the exact problem.", "error");
+    return platformHealth;
   }
 }
 
