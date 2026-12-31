@@ -1301,6 +1301,7 @@
                     </div>
                     <p id="institution-domain-note" class="mt-2 text-[11px] leading-relaxed text-[#6B7280]" aria-live="polite">Institutional email eligibility will be checked against verified institution domains.</p>
                     <p id="student-verification-readiness" class="mt-2 text-[11px] leading-relaxed text-[#7b8490]" role="status" aria-live="polite">Checking secure student-verification availability…</p>
+                    <button type="button" id="manual-institution-review-button" onclick="requestManualInstitutionReview()" class="hidden mt-2 text-xs font-bold text-[#2e568f] underline underline-offset-4">Use manual review with an existing verified Meza account</button>
                     <p class="mt-1 text-[10px] text-[#7b8490]">Register source: Commission for University Education, 5 November 2026. Institutions keep their official recognition category.</p>
                   </div>
                   <div class="sm:col-span-2">
@@ -1343,6 +1344,7 @@
                   <p class="text-xs text-[#7b8490] mt-2">We sent a six-digit code to <strong id="signup-email-display" class="text-[#344b62]"></strong>. It expires after 10 minutes.</p>
                 </div>
                 <button type="button" onclick="confirmInstitutionalOtp()" class="w-full py-3.5 btn-gradient text-sm">Verify institutional email</button>
+                <button type="button" onclick="requestInstitutionalOtp()" class="w-full py-2 text-xs font-bold text-[#2e568f] underline underline-offset-4">Resend verification code</button>
                 <button type="button" onclick="goSignupStep(1)" class="w-full py-3 text-xs font-bold text-[#6B7280]">Back to your details</button>
               </div>
 
@@ -1356,6 +1358,11 @@
                 <div class="meza-subcard p-4 text-center border-dashed border-2 border-indigo-300 bg-indigo-50/40">
                   <div class="text-xs font-bold text-[#4F46E5]">Upload student ID or cropped student portal header</div>
                   <div class="text-[11px] text-[#6B7280] mt-1">JPEG, PNG or WebP · Maximum 5 MB. Do not upload fee statements, fee balances or receipts. Documents sent for manual review are stored privately for up to 7 days.</div>
+                  <label for="kyc-document-type" class="block mt-3 mb-1 text-left text-[10px] font-bold text-[#6B7280]">Evidence type</label>
+                  <select id="kyc-document-type" class="w-full px-3 py-2 rounded-lg bg-white text-xs font-semibold border border-[#d8dee6]">
+                    <option value="student_id">Student ID / registration card</option>
+                    <option value="portal_header">Student portal header</option>
+                  </select>
                   <input id="kyc-document" type="file" class="mt-3 text-[11px] text-[#6B7280]" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
                 </div>
                 <div class="flex gap-3">
@@ -1380,14 +1387,17 @@
                   <input id="kyc-adult" type="checkbox" class="mt-0.5 accent-[#4F46E5]" />
                   <span>I confirm that the age I entered is accurate and that I am at least 18 years old.</span>
                 </label>
-                <div>
-                  <label for="kyc-password" class="block text-xs font-bold text-[#6B7280] mb-1">Create login password</label>
-                  <input id="kyc-password" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="At least 8 characters" />
+                <div id="signup-password-fields" class="space-y-3">
+                  <div>
+                    <label for="kyc-password" class="block text-xs font-bold text-[#6B7280] mb-1">Create login password</label>
+                    <input id="kyc-password" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="At least 8 characters" />
+                  </div>
+                  <div>
+                    <label for="kyc-password-confirm" class="block text-xs font-bold text-[#6B7280] mb-1">Confirm password</label>
+                    <input id="kyc-password-confirm" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Enter the same password again" />
+                  </div>
                 </div>
-                <div>
-                  <label for="kyc-password-confirm" class="block text-xs font-bold text-[#6B7280] mb-1">Confirm password</label>
-                  <input id="kyc-password-confirm" type="password" autocomplete="new-password" minlength="8" required class="w-full px-4 py-3 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" placeholder="Enter the same password again" />
-                </div>
+                <p id="manual-review-mode-note" class="hidden rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-900">You are using an existing verified Meza account. We will verify the phone linked to this account and send your student evidence to a human reviewer. No institutional-email OTP will be claimed.</p>
                 <div class="flex gap-3">
                   <button type="button" onclick="goSignupStep(3)" class="w-1/3 py-3.5 rounded-2xl bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">Back</button>
                   <button type="button" onclick="completeKycRegistration()" class="w-2/3 py-3.5 btn-mpesa text-sm">Continue to phone verification</button>
@@ -1825,6 +1835,7 @@
         ? 'Sign in to continue to your Meza student account.'
         : 'Create your account and complete student verification in a few secure steps.';
       if (tab === 'kyc') {
+        if (typeof window.setManualReviewModeUi === "function") window.setManualReviewModeUi(false);
         state.signupStep = 1;
         updateSignupStepUI();
       }
@@ -1869,7 +1880,8 @@
         if (!document.getElementById('kyc-email')?.value.trim()) { showToast('Enter your institutional email'); return; }
         if (!document.getElementById('kyc-phone')?.value.trim()) { showToast('Enter your phone number'); return; }
       }
-      if (step === 3 && !state.institutionalEmailVerified) {
+      const manualReview = typeof window.isManualInstitutionReviewRequested === "function" && window.isManualInstitutionReviewRequested();
+      if (step === 3 && !state.institutionalEmailVerified && !manualReview) {
         showToast('Verify your institutional email with the code sent to your inbox first'); return;
       }
       if (step === 4) {
@@ -1879,7 +1891,8 @@
       if (step === 5) {
         if (!document.getElementById('kyc-consent')?.checked) { showToast('Accept the verification privacy notice to continue'); return; }
         if (!document.getElementById('kyc-adult')?.checked) { showToast('Confirm that you are at least 18'); return; }
-        if (!document.getElementById('kyc-password')?.value || !document.getElementById('kyc-password-confirm')?.value) { showToast('Create and confirm your login password'); return; }
+        const manualReview = typeof window.isManualInstitutionReviewRequested === "function" && window.isManualInstitutionReviewRequested();
+        if (!manualReview && (!document.getElementById('kyc-password')?.value || !document.getElementById('kyc-password-confirm')?.value)) { showToast('Create and confirm your login password'); return; }
       }
       state.signupStep = step;
       updateSignupStepUI();
