@@ -309,7 +309,10 @@ async function init() {
     if (sessionStorage.getItem("meza.signupEmailVerified") === "true" && signupToken) {
       showStep("account");
     } else if (auth.currentUser && auth.currentUser.isAnonymous) {
-      try { await checkKycStatus(); } catch { /* no application submitted in this session yet */ }
+      try {
+        const kycStatus = await checkKycStatus();
+        if (kycStatus.hasApplication) showStep("email");
+      } catch { /* no application submitted in this session yet */ }
     }
   } catch (error) {
     showNotice(error.message, "error");
