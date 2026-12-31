@@ -402,9 +402,6 @@ window.checkLastDonationStatus = async function () {
   }
 }
 
-function institutionCode() {
-  return document.getElementById("kyc-campus")?.value || "";
-}
 
 function formatKes(amount) {
   return "KES " + Number(amount || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
