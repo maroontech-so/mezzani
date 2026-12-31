@@ -68,3 +68,23 @@ test("student registration HTML is served on both the extension and clean signup
   assert.match(signup, /id="step-profile"/);
   assert.match(signup, /assets\/js\/signup-flow\.js/);
 });
+
+
+test("Render manifest stays on free resources and stores encrypted KYC evidence in PostgreSQL", () => {
+  const manifest = read("../render.yaml");
+  const envExample = read("../.env.example");
+  assert.equal((manifest.match(/plan: free/g) || []).length, 2);
+  assert.doesNotMatch(manifest, /plan: (basic-1gb|1c-2g)/);
+  assert.doesNotMatch(manifest, /^\\s+disk:/m);
+  assert.doesNotMatch(manifest, /preDeployCommand:/);
+  assert.match(manifest, /KYC_STORAGE_PROVIDER[\\s\\S]*?value: database/);
+  assert.match(manifest, /APP_BASE_URL[\\s\\S]*?https:\\/\\/meza\\.studenthubmku\\.xyz/);
+  assert.match(manifest, /PAYLIX_CALLBACK_URL[\\s\\S]*?https:\\/\\/meza\\.studenthubmku\\.xyz\\/api\\/paylix\\/callback/);
+  assert.match(envExample, /^KYC_STORAGE_PROVIDER=database$/m);
+});
+
+test("student ID uploads have an upload-specific abuse limit", () => {
+  const server = read("../src/server.js");
+  assert.match(server, /const signupKycLimiter = rateLimit\\([\\s\\S]*?windowMs: 15 \\* 60 \\* 1000,[\\s\\S]*?limit: 5/);
+  assert.match(server, /app\\.use\\("\\/api\\/signup\\/kyc\\/submit", signupKycLimiter\\)/);
+});

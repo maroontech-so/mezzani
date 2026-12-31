@@ -38,8 +38,16 @@ app.use(cors({
 const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false });
 const donationLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "RATE_LIMITED", message: "Too many payment requests. Please wait before trying again." } });
 const feedbackLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "RATE_LIMITED", message: "Too many feedback submissions. Please try again later." } });
+const signupKycLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "RATE_LIMITED", message: "Too many student ID submissions from this network. Try again in 15 minutes." }
+});
 app.use("/api", apiLimiter);
 app.use("/api/feedback", feedbackLimiter);
+app.use("/api/signup/kyc/submit", signupKycLimiter);
 
 app.post("/api/paylix/callback", express.raw({ type: "application/json", limit: "64kb" }), async (req, res, next) => {
   try {

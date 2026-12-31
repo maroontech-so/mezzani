@@ -6,7 +6,7 @@ This repository contains the public website, Express API, PostgreSQL schema, Fir
 
 ## Technology
 
-- Node.js 22 + Express 5 API.
+- Node.js 24.12+ + Express 5 API.
 - PostgreSQL as the source of truth for users, verification, donations, wallet balances and the financial ledger.
 - Firebase Authentication (Google and email/password).
 - Paylix M-Pesa STK collections, payout-wallet top-ups and student payouts.
@@ -24,7 +24,7 @@ Paylix separates the collection channel, payout wallet and service-fee wallet. T
 
 ## Run locally
 
-Requirements: Node.js 22, PostgreSQL, Tesseract OCR with English language data.
+Requirements: Node.js 24.12 or later in the Node 24 line, PostgreSQL, Tesseract OCR with English language data.
 
 1. Copy `.env.example` to `.env`.
 2. Set `DATABASE_URL` to a PostgreSQL database.
@@ -56,7 +56,7 @@ Open http://localhost:10000. The administrator console is at http://localhost:10
 In Firebase Console:
 
 1. Create a Firebase project and register a Web App.
-2. Enable Anonymous, Email/Password and Google under Authentication > Sign-in method. Meza uses a temporary anonymous Firebase identity while the student submits KYC; it is linked to the student's institutional email and password only after KYC approval and email OTP confirmation.
+2. Enable Anonymous, Email/Password, Phone and (if Google sign-in is offered) Google under Authentication > Sign-in method. Meza uses a temporary anonymous Firebase identity while the student submits KYC; it is linked to the student's institutional email and password only after KYC approval and email OTP confirmation. Phone SMS is a separate verification step before payouts.
 3. Add both `meza.studenthubmku.xyz` and your Render hostname under Authentication > Settings > Authorized domains. Phone SMS verification and Firebase login require the exact website hostname to be authorised.
 4. Copy the Web App values to `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` and `FIREBASE_APP_ID`.
 5. Create a Firebase Admin service account. Store its JSON as a single-line value in `FIREBASE_SERVICE_ACCOUNT_JSON`, or base64-encode the JSON and use `FIREBASE_SERVICE_ACCOUNT_BASE64`.
@@ -81,7 +81,7 @@ Institutional email OTP is enabled only for domains that have been verified for 
 
 ## Durable student-document storage
 
-Student identity images are sensitive records. Student ID evidence is encrypted with the application's AES-256-GCM PII key before it is stored. The default `KYC_STORAGE_PROVIDER=database` stores the encrypted image in the PostgreSQL `verification_documents` table, allowing a free web service to use the existing database without placing sensitive student IDs on an ephemeral container filesystem. Student gender and residential address are also encrypted in the user record and decrypted only for the authenticated account owner. The existing seven-day review retention is enforced by the cleanup job, which deletes the encrypted database payload when the review window expires or an administrator completes a decision. For higher-volume deployments, `KYC_STORAGE_PROVIDER=filesystem` is also supported, but only when `KYC_STORAGE_DIR` points to a durable private volume and `KYC_STORAGE_DURABLE=true`. Keep database backups and access controls appropriate for sensitive identity evidence.
+Student identity images are sensitive records. Student ID evidence is encrypted with the application's AES-256-GCM PII key before it is stored. The production default `KYC_STORAGE_PROVIDER=database` stores the encrypted image payload in PostgreSQL's `verification_documents.storage_ciphertext` column; it does not require a persistent Render disk. `KYC_STORAGE_DIR` is used only for short-lived OCR temporary files in this mode. Student gender and residential address are also encrypted in the user record and decrypted only for the authenticated account owner. The seven-day review retention is enforced by the cleanup job, which deletes encrypted database evidence when a review expires or an administrator records a decision. The optional `filesystem` provider is supported only when a durable private volume is explicitly configured; never use an ephemeral container filesystem for identity evidence. Keep database backups and access controls appropriate for sensitive identity records.
 
 ## Image delivery
 
@@ -104,19 +104,16 @@ Use Paylix's `GET /v1/mpesa/channels` endpoint (or its dashboard) to find the ch
 
 ## Deploy on Render
 
-1. Push this repository to GitHub.
-2. In Render, create a **Blueprint** and select this repository.
-3. Review the resources described by `render.yaml`:
-   - a paid Docker web service;
-   - a managed PostgreSQL database;
-   - a persistent disk mounted at `/var/data` for private KYC review documents.
-4. Apply the Blueprint. The pre-deploy command runs database migrations and institution seeding.
-5. Add all unsynchronised secrets in the Render service environment. Configure Firebase, the three independent cryptographic keys, Resend and Paylix. Keep payment flags disabled until provider-side testing is complete.
-6. Replace the placeholder Render hostname in `APP_BASE_URL`, `CORS_ORIGINS` and `PAYLIX_CALLBACK_URL` if Render assigns another hostname or you use a custom domain.
-7. Add that hostname to Firebase's authorised domains and register the same HTTPS callback in Paylix.
-8. Verify `/api/health`, sign in at `/admin` with an authorised admin UID, and complete end-to-end payment tests before enabling public contributions.
+1. Connect the existing GitHub repository and `main` branch to the Render web service. The checked-in `render.yaml` describes a free Docker web service and a free PostgreSQL instance; it does not provision a persistent disk or paid compute.
+2. Keep the existing Render service and database when applying configuration changes. Do not create duplicate production databases or services. The application runs database migrations and institution seeding during startup, so a separate paid pre-deploy step is not required.
+3. Set the service environment variables for Firebase, the three independent cryptographic keys, Resend and Paylix. Keep `PAYMENTS_ENABLED` and `PAYOUTS_ENABLED` false until provider-side tests and reconciliation are complete.
+4. Use `https://meza.studenthubmku.xyz` as the primary `APP_BASE_URL`, include both the custom hostname and Render hostname in `CORS_ORIGINS`, and use the same custom-domain callback URL in Paylix.
+5. Add `meza.studenthubmku.xyz` and `mezzani.onrender.com` to Firebase Authentication's authorised domains. Register the HTTPS callback URL in Paylix.
+6. Verify `/api/health`, sign in at `/admin` with an authorised admin UID, and complete end-to-end KYC, email, phone and payment tests before opening the service to public contributions.
 
-The Dockerfile installs Tesseract and English language data in the runtime image. KYC cleanup runs in the web service every six hours because review images live on its persistent disk. You can also run the cleanup manually with `npm run cleanup`.
+The Docker build installs Tesseract and English language data, compiles the local Tailwind CSS and optimises the source images. The service runs KYC cleanup every six hours; encrypted review evidence is stored in PostgreSQL, not on the container filesystem. You can also run cleanup manually with `npm run cleanup`.
+
+**Free database warning:** Render's free PostgreSQL instances are time-limited. The current Meza database is scheduled to expire on **29 January 2027**. Export and migrate the data before that deadline; a live web service does not make the database permanent. Do not treat this configuration as durable production storage beyond the database's displayed expiry date.
 
 ## Environment variables
 
@@ -170,13 +167,13 @@ npm run check
 npm test
 ```
 
-GitHub Actions runs syntax checks and automated tests on pushes and pull requests to `main`.
+The Docker build runs `npm run check` and `npm test` before producing the runtime image.
 
 ## Production readiness boundaries
 
 - Tesseract produces a recommendation. Final student approval remains a human decision. OCR auto-approval is disabled by default.
 - The 18+ gate in this version is self-declaration, not independent age verification. The application blocks an applicant who declares they are under 18, but a checkbox alone cannot reliably establish age. A guardian-consent workflow is not implemented.
 - The institution catalogue contains 89 records across CUE's published recognition categories as at 5 November 2026. It is a point-in-time snapshot, not a live CUE/TVETA feed. Verify institutional domains and registration patterns before eligibility decisions and keep the catalogue updated as CUE changes its register.
-- Contact and student phone numbers are encrypted at rest by the application. Student verification images are encrypted with AES-256-GCM on the persistent disk; OCR uses a short-lived plaintext temporary file that is removed after processing. Student registration numbers are represented by keyed HMAC fingerprints rather than plaintext.
+- Contact and student phone numbers are encrypted at rest by the application. Student verification images are encrypted with AES-256-GCM in PostgreSQL; OCR uses a short-lived plaintext temporary file that is removed after processing. Student registration numbers are represented by keyed HMAC fingerprints rather than plaintext.
 - Do not claim legal compliance only because technical safeguards exist. Complete a Kenyan privacy impact assessment, data-controller/processor review, ODPC obligations, payment-provider and financial-services review, terms, complaints process and operational reconciliation before handling public funds.
 - Live Firebase, Resend and Paylix operation requires project-specific credentials and provider-side configuration. This repository does not contain or invent those credentials.

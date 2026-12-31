@@ -2,7 +2,7 @@ databases:
   - name: meza-postgres
     databaseName: meza
     user: meza
-    plan: basic-1gb
+    plan: free
     region: frankfurt
     postgresMajorVersion: "16"
     ipAllowList: []
@@ -11,17 +11,12 @@ services:
   - type: web
     name: mezzani
     runtime: docker
-    plan: 1c-2g
+    plan: free
     region: frankfurt
     branch: main
     dockerfilePath: ./Dockerfile
-    preDeployCommand: npm run db:migrate && npm run db:seed
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: meza-private-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -34,11 +29,13 @@ services:
       - key: PGSSL
         value: "false"
       - key: APP_BASE_URL
-        value: https://mezzani.onrender.com
+        value: https://meza.studenthubmku.xyz
+      - key: KYC_STORAGE_PROVIDER
+        value: database
       - key: KYC_STORAGE_DIR
-        value: /var/data/meza-private/kyc
-      - key: KYC_STORAGE_DURABLE
-        value: "true"
+        value: /tmp/meza-kyc
+      - key: KYC_RETENTION_DAYS
+        value: "7"
       - key: PAYMENTS_ENABLED
         value: "false"
       - key: PAYOUTS_ENABLED
@@ -60,7 +57,7 @@ services:
       - key: TRUST_PROXY
         value: "1"
       - key: CORS_ORIGINS
-        value: https://mezzani.onrender.com
+        value: https://meza.studenthubmku.xyz,https://mezzani.onrender.com
       - key: ADMIN_FIREBASE_UIDS
         sync: false
       - key: PII_ENCRYPTION_KEY
@@ -72,7 +69,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: RESEND_FROM
-        sync: false
+        value: Meza <verification@meza.studenthubmku.xyz>
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
@@ -98,14 +95,12 @@ services:
       - key: PAYLIX_REQUEST_SIGNING_SECRET
         sync: false
       - key: PAYLIX_CALLBACK_URL
-        value: https://mezzani.onrender.com/api/paylix/callback
+        value: https://meza.studenthubmku.xyz/api/paylix/callback
       - key: PAYLIX_TIMEOUT_MS
         value: "20000"
       - key: OCR_AUTO_APPROVE
         value: "false"
       - key: VERIFICATION_VALIDITY_MONTHS
         value: "6"
-      - key: KYC_RETENTION_DAYS
-        value: "7"
       - key: TESSERACT_LANG
         value: eng
