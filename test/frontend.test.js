@@ -54,6 +54,18 @@ test("admin dashboard exposes operational modules and loads its script", () => {
   assert.match(adminScript, /\/admin\/feedback/);
 });
 
+test("institutional email button stays clickable and reports readiness and request outcomes", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  const buttonMatch = html.match(/<button[^>]*id="request-institutional-otp-button"[^>]*>/);
+  assert.ok(buttonMatch, "Institutional email action button must exist.");
+  assert.doesNotMatch(buttonMatch[0], /\bdisabled\b/, "Readiness failures must not create an unclickable button.");
+  assert.match(html, /id="signup-email-action-status"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(backendSource, /function setInstitutionalEmailButtonsBusy\(busy\)/);
+  assert.match(backendSource, /function setInstitutionalEmailActionStatus\(message, stateName = "info"\)/);
+  assert.match(backendSource, /await loadPlatformHealth\(\)/);
+  assert.match(backendSource, /No verification link was confirmed as sent/);
+});
+
 test("browser backend has one institutionCode helper declaration", () => {
   const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
   const declarations = [...backendSource.matchAll(/^function institutionCode\s*\(/gm)];
@@ -142,9 +154,10 @@ test("Firebase institutional email verification and verified profile are enforce
 test("Firebase institutional email verification is independent of KYC document storage readiness", () => {
   const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
   const signupHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(backendSource, /otpButton\.disabled = !hasDomain \|\| !platformHealth\?\.authConfigured \|\| !platformHealth\?\.institutionalEmailVerificationAvailable;/);
-  assert.match(backendSource, /otpButton\.disabled = !authReady \|\| !emailReady;/);
   assert.match(backendSource, /const emailReady = Boolean\(platformHealth\.institutionalEmailVerificationAvailable\);/);
+  assert.match(backendSource, /otpButton\.disabled = signupOtpRequestInProgress/);
+  assert.doesNotMatch(backendSource, /otpButton\.disabled = !hasDomain \|\| !platformHealth\?\.authConfigured/);
+  assert.doesNotMatch(backendSource, /otpButton\.disabled = !authReady \|\| !emailReady/);
   const requestHandler = backendSource.slice(
     backendSource.indexOf("window.requestInstitutionalOtp = async function"),
     backendSource.indexOf("window.requestManualInstitutionReview = async function")
