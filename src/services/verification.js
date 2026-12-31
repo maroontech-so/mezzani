@@ -212,6 +212,9 @@ export async function confirmFirebaseStudentSignupEmail(token, firebaseUser) {
     [signupTokenHash(token)]
   );
   const challenge = result.rows[0];
+  if (challenge && challenge.verification_method !== "otp") {
+    throw Object.assign(new Error("This signup session uses Firebase email-link verification, not a one-time code."), { status: 409, code: "VERIFICATION_METHOD_MISMATCH" });
+  }
   if (!challenge || new Date(challenge.expires_at) <= new Date()) {
     throw Object.assign(new Error("This student signup session has expired. Return to your details and request a new verification link."), { status: 410, code: "SIGNUP_SESSION_EXPIRED" });
   }
