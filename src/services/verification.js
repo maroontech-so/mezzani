@@ -123,6 +123,129 @@ export async function sendStudentSignupOtp(input, institution, requestMeta = {})
   };
 }
 
+export async function createFirebaseStudentSignupChallenge(input, institution, requestMeta = {}) {
+  if (!institution || !Array.isArray(institution.domains) || institution.domains.length === 0) {
+    throw Object.assign(new Error("This institution does not yet have a verified institutional email domain in Meza's register."), { status: 400, code: "INSTITUTION_EMAIL_NOT_SUPPORTED" });
+  }
+
+  const email = String(input.institutionalEmail || "").trim().toLowerCase();
+  const firebaseEmail = String(input.firebaseEmail || "").trim().toLowerCase();
+  const firebaseUid = String(input.firebaseUid || "").trim();
+  if (!firebaseUid || !firebaseEmail || firebaseEmail !== email) {
+    throw Object.assign(new Error("Sign in with the same institutional email address you entered for student verification."), { status: 403, code: "SIGNUP_EMAIL_MISMATCH" });
+  }
+
+  const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + email);
+  const duplicate = await query(
+    "SELECT id FROM users WHERE (institutional_email_hash=$1 OR LOWER(email)=$2) AND firebase_uid<>$3 LIMIT 1",
+    [emailHash, email, firebaseUid]
+  );
+  if (duplicate.rowCount) {
+    throw Object.assign(new Error("An account already uses this institutional email. Sign in to that account instead of creating another one."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
+  }
+
+  const recent = await query(
+    "SELECT COUNT(*)::int AS count FROM student_signup_challenges WHERE email_hash=$1 AND created_at>NOW()-INTERVAL '15 minutes'",
+    [emailHash]
+  );
+  if (Number(recent.rows[0]?.count || 0) >= 3) {
+    throw Object.assign(new Error("Too many verification attempts have been started for this address. Try again in 15 minutes."), { status: 429, code: "RATE_LIMITED" });
+  }
+  if (requestMeta.ipHash) {
+    const ipRecent = await query(
+      "SELECT COUNT(*)::int AS count FROM student_signup_challenges WHERE request_ip_hash=$1 AND created_at>NOW()-INTERVAL '15 minutes'",
+      [requestMeta.ipHash]
+    );
+    if (Number(ipRecent.rows[0]?.count || 0) >= 8) {
+      throw Object.assign(new Error("Too many signup attempts have been made from this network. Try again later."), { status: 429, code: "RATE_LIMITED" });
+    }
+  }
+
+  const token = crypto.randomBytes(32).toString("base64url");
+  const tokenHash = signupTokenHash(token);
+  const details = {
+    institutionCode: institution.code,
+    institutionalEmail: email,
+    declaredName: String(input.declaredName || "").trim(),
+    age: Number(input.age),
+    location: String(input.location || "").trim(),
+    yearOfStudy: Number(input.yearOfStudy),
+    phone: normalizeKenyanPhone(input.phone)
+  };
+
+  await query(
+    "UPDATE student_signup_challenges SET consumed_at=NOW() WHERE email_hash=$1 AND verification_method='firebase' AND consumed_at IS NULL AND verified_at IS NULL",
+    [emailHash]
+  );
+  await query(
+    "INSERT INTO student_signup_challenges(token_hash,email_hash,email_ciphertext,institution_code,details_ciphertext,otp_hmac,verification_method,request_ip_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,'firebase',$7,NOW()+INTERVAL '24 hours')",
+    [
+      tokenHash,
+      emailHash,
+      encryptPII(email),
+      institution.code,
+      encryptPII(JSON.stringify(details)),
+      hmacHex(process.env.OTP_HMAC_SECRET, "firebase-email-verification:" + token),
+      requestMeta.ipHash || null
+    ]
+  );
+
+  return {
+    sent: true,
+    verificationMethod: "firebase",
+    signupToken: token,
+    email: email.replace(/^(.).+(@.*)$/, "$1••••$2"),
+    expiresInSeconds: 86400
+  };
+}
+
+export async function confirmFirebaseStudentSignupEmail(token, firebaseUser) {
+  if (!token || String(token).length < 40) {
+    throw Object.assign(new Error("Your student signup session is missing. Return to your details and request a new verification link."), { status: 400, code: "SIGNUP_SESSION_REQUIRED" });
+  }
+  if (firebaseUser?.email_verified !== true) {
+    throw Object.assign(new Error("Open the verification link sent by Firebase, then return here and continue."), { status: 403, code: "FIREBASE_EMAIL_NOT_VERIFIED" });
+  }
+
+  const result = await query(
+    "SELECT * FROM student_signup_challenges WHERE token_hash=$1 AND consumed_at IS NULL AND verification_method='firebase' LIMIT 1",
+    [signupTokenHash(token)]
+  );
+  const challenge = result.rows[0];
+  if (!challenge || new Date(challenge.expires_at) <= new Date()) {
+    throw Object.assign(new Error("This student signup session has expired. Return to your details and request a new verification link."), { status: 410, code: "SIGNUP_SESSION_EXPIRED" });
+  }
+
+  const details = JSON.parse(decryptPII(challenge.details_ciphertext));
+  const authEmail = String(firebaseUser?.email || "").trim().toLowerCase();
+  if (!authEmail || authEmail !== details.institutionalEmail) {
+    throw Object.assign(new Error("The signed-in Firebase account must use the same institutional email address you entered for student verification."), { status: 403, code: "SIGNUP_EMAIL_MISMATCH" });
+  }
+
+  if (!challenge.verified_at) {
+    await query(
+      "UPDATE student_signup_challenges SET verified_at=NOW(),expires_at=NOW()+INTERVAL '24 hours' WHERE id=$1 AND verified_at IS NULL AND consumed_at IS NULL",
+      [challenge.id]
+    );
+  }
+
+  return {
+    verified: true,
+    verificationMethod: "firebase",
+    institutionCode: challenge.institution_code,
+    email: details.institutionalEmail,
+    details: {
+      institutionCode: challenge.institutionCode,
+      institutionalEmail: details.institutionalEmail,
+      declaredName: details.declaredName,
+      age: details.age,
+      location: details.location,
+      yearOfStudy: details.yearOfStudy,
+      phone: details.phone
+    }
+  };
+}
+
 export async function confirmStudentSignupOtp(token, otp) {
   const tokenHash = signupTokenHash(token);
   const result = await query(
