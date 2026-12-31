@@ -364,3 +364,12 @@ test("the new signup page replaces the legacy registration entry point", () => {
   assert.match(html, /id="auth-flow-kyc" class="hidden space-y-5"/);
   assert.match(html, /id="auth-tab-kyc" onclick="window\.location\.href='\/signup\.html'"/);
 });
+
+
+test("KYC status detects an existing application so an anonymous signup can resume after reload", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  const signupSource = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
+  assert.match(apiSource, /AS has_application FROM users u WHERE u\.id=\$1/);
+  assert.match(apiSource, /hasApplication: Boolean\(profile\.has_application\)/);
+  assert.match(signupSource, /const kycStatus = await checkKycStatus\(\);\s*if \(kycStatus\.hasApplication\) showStep\("email"\)/);
+});
