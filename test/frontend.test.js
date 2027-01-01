@@ -298,7 +298,7 @@ test("new KYC-first signup sequence uses anonymous auth, Resend OTP, password an
   assert.match(signupScript, /\/signup\/email\/confirm-otp/);
   assert.match(signupScript, /linkWithCredential/);
   assert.match(signupScript, /\/signup\/complete/);
-  assert.match(signupPage, /OTP is issued after Meza approves your student evidence/);
+  assert.match(signupPage, /institutional email code becomes available after your evidence is approved/);
 });
 
 test("server binds OTP challenges to the anonymous registration UID and requires an approved student ID", () => {
