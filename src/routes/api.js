@@ -381,8 +381,11 @@ router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async 
   if (!institution) return res.status(400).json({ error: "UNKNOWN_INSTITUTION", message: "Choose an institution from the official Meza register." });
   const normalized = normalizeInstitutionalEmail(body.institutional_email, institution);
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized.normalized);
-  const duplicate = await query("SELECT id FROM users WHERE institutional_email_hash=$1 OR LOWER(email)=$2 LIMIT 1", [emailHash, normalized.normalized]);
-  if (duplicate.rowCount) return res.status(409).json({ error: "ACCOUNT_ALREADY_EXISTS", message: "This institutional email is already attached to a Meza account. Sign in instead." });
+  const duplicate = await query(
+    "SELECT id FROM users WHERE id<>$3 AND ((institutional_email_hash=$1 AND institutional_email_verified_at IS NOT NULL) OR (LOWER(email)=$2 AND firebase_email_verified_at IS NOT NULL)) LIMIT 1",
+    [emailHash, normalized.normalized, req.user.id]
+  );
+  if (duplicate.rowCount) return res.status(409).json({ error: "ACCOUNT_ALREADY_EXISTS", message: "A verified Meza account already uses this institutional email. Sign in to that account instead." });
   const phone = normalizeKenyanPhone(body.phone);
   const signupSession = {
     institutionCode: institution.code,
