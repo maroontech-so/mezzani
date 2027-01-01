@@ -7,6 +7,7 @@ import {
   hashRegistrationNumber,
   encryptPII,
   decryptPII,
+  cryptoReadiness,
   verifyPaylixCallback
 } from "../src/services/security.js";
 
@@ -60,6 +61,36 @@ test("PII encryption round-trips using AES-256-GCM", () => {
   const ciphertext = encryptPII("254712345678");
   assert.notEqual(ciphertext, "254712345678");
   assert.equal(decryptPII(ciphertext), "254712345678");
+});
+
+
+test("PII encryption accepts a 32-byte hexadecimal key without rotating it", () => {
+  const previous = process.env.PII_ENCRYPTION_KEY;
+  try {
+    process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 0x9a).toString("hex");
+    assert.equal(cryptoReadiness().piiEncryptionConfigured, true);
+    const ciphertext = encryptPII("student@example.ac.ke");
+    assert.equal(decryptPII(ciphertext), "student@example.ac.ke");
+  } finally {
+    if (previous === undefined) delete process.env.PII_ENCRYPTION_KEY;
+    else process.env.PII_ENCRYPTION_KEY = previous;
+  }
+});
+
+test("PII encryption accepts URL-safe base64 and rejects keys of the wrong length", () => {
+  const previous = process.env.PII_ENCRYPTION_KEY;
+  try {
+    const urlSafe = Buffer.alloc(32, 0x5c).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    process.env.PII_ENCRYPTION_KEY = urlSafe;
+    const ciphertext = encryptPII("meza");
+    assert.equal(decryptPII(ciphertext), "meza");
+    process.env.PII_ENCRYPTION_KEY = Buffer.alloc(16, 1).toString("base64");
+    assert.throws(() => encryptPII("must fail"), /must encode exactly 32 bytes/);
+    assert.equal(cryptoReadiness().piiEncryptionConfigured, false);
+  } finally {
+    if (previous === undefined) delete process.env.PII_ENCRYPTION_KEY;
+    else process.env.PII_ENCRYPTION_KEY = previous;
+  }
 });
 
 test("Paylix callback signature verifies raw bytes and rejects stale timestamps", () => {
