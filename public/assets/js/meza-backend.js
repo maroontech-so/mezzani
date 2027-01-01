@@ -541,6 +541,8 @@ async function loadStudentOverview() {
   }));
 
   const handle = user.handle || currentProfile?.handle || "student";
+  const welcomeName = document.getElementById("student-welcome-name");
+  if (welcomeName) welcomeName.textContent = String(currentProfile?.user?.displayName || "comrade").trim().split(/\s+/)[0] || "comrade";
   const navLabel = document.getElementById("nav-account-label");
   if (navLabel) navLabel.textContent = handle;
   const campus = document.getElementById("comrade-campus-badge");
@@ -580,22 +582,38 @@ function updateStudentRegistrationUI(profile = {}) {
   const notice = document.getElementById("student-registration-status");
   const title = document.getElementById("student-registration-status-title");
   const copy = document.getElementById("student-registration-status-copy");
+  const action = document.getElementById("complete-student-registration");
+  const welcomeName = document.getElementById("student-welcome-name");
+  const welcomeStatus = document.getElementById("student-welcome-status");
   if (!dashboard || !notice) return;
   const complete = Boolean(profile.registrationComplete);
   dashboard.classList.toggle("is-registration-incomplete", !complete);
   notice.hidden = complete;
-  if (complete) return;
   const status = profile.verificationStatus || "not_started";
+  if (welcomeName) welcomeName.textContent = String(profile.displayName || "comrade").trim().split(/\s+/)[0] || "comrade";
+  if (welcomeStatus) welcomeStatus.textContent = complete
+    ? "Verified student account"
+    : status === "pending_manual_review"
+      ? "Student ID under review"
+      : status === "rejected"
+        ? "Student ID needs attention"
+        : "Registration not complete";
+  if (complete) return;
   if (title) title.textContent = status === "rejected"
-    ? "Registration needs attention"
+    ? "Your student ID needs to be resubmitted"
     : status === "pending_manual_review"
-      ? "Registration incomplete · student ID under review"
-      : "Registration incomplete";
+      ? "Student ID submitted · awaiting review"
+      : "Complete your student registration";
   if (copy) copy.textContent = status === "rejected"
-    ? "Your student ID was not approved. Contact Meza support for the review outcome and next steps. Your wallet and payouts remain locked."
+    ? "Your previous student ID was not approved. Review your details and upload corrected evidence. Your wallet and payouts remain locked until approval."
     : status === "pending_manual_review"
-      ? "Your login and institutional email are ready. Your student ID is in Meza's private administrator review queue. Registration remains incomplete until it is approved; wallet access and payouts stay locked."
-      : "Your Meza account exists, but student eligibility is not yet complete. Finish the outstanding verification steps before wallet access is enabled.";
+      ? "Your student ID is in Meza's private administrator review queue. Verify your institutional email if you have not already; then wait for the review decision. Do not submit a duplicate application."
+      : "Finish your student profile, verify your institutional email and submit your student ID. Your wallet and payouts unlock only after Meza confirms your eligibility.";
+  if (action) action.textContent = status === "pending_manual_review"
+    ? "View registration status"
+    : status === "rejected"
+      ? "Resubmit student ID"
+      : "Complete registration";
 }
 
 async function activateUser(user, navigate = true) {
@@ -636,6 +654,11 @@ async function activateUser(user, navigate = true) {
     return false;
   }
 }
+
+window.completeStudentRegistration = function () {
+  if (!auth?.currentUser) return notify("Sign in before completing student registration.", "error");
+  window.location.assign("/signup.html?complete=1");
+};
 
 window.refreshStudentRegistrationStatus = async function () {
   if (!auth?.currentUser) return notify("Sign in to refresh your student registration status.", "error");
