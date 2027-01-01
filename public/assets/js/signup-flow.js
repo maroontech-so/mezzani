@@ -316,6 +316,9 @@ function clearDraft() {
   clearDocumentPreview();
   updateInstitutionalEmailFeedback();
   showStep("profile");
+  if (saveTimer) window.clearTimeout(saveTimer);
+  saveTimer = null;
+  try { localStorage.removeItem(DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
   showDraftStatus("Saved details cleared from this browser.");
   showNotice("Your local draft has been cleared. Any application already submitted remains with Meza.", "info");
 }
