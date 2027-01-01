@@ -79,7 +79,7 @@ function setCompletionEmailVerified(email, institutionCode) {
   if ($("completion-institutional-email")) $("completion-institutional-email").value = verifiedInstitutionalEmail;
   updateInstitutionalEmailFeedback();
 }
-function prefillAuthenticatedRegistration(status) {
+function prefillAuthenticatedRegistration(status, savedValues = {}) {
   existingProfile = status.profile || {};
   const profile = existingProfile;
   const values = {
@@ -95,8 +95,10 @@ function prefillAuthenticatedRegistration(status) {
   };
   for (const [id, nextValue] of Object.entries(values)) {
     const element = $(id);
-    if (element && nextValue !== undefined && nextValue !== null && String(nextValue) !== "") {
-      element.value = String(nextValue);
+    const hasDraftValue = Object.prototype.hasOwnProperty.call(savedValues || {}, id);
+    const resolvedValue = hasDraftValue ? savedValues[id] : nextValue;
+    if (element && (hasDraftValue || (resolvedValue !== undefined && resolvedValue !== null && String(resolvedValue) !== ""))) {
+      element.value = String(resolvedValue ?? "");
     }
   }
   if (status.institutionalEmailVerified && (profile.institutionalEmail || status.institutionalEmail)) {
@@ -110,7 +112,7 @@ function prefillAuthenticatedRegistration(status) {
   if (completeButton) completeButton.textContent = "Complete registration";
   updateInstitutionalEmailFeedback();
 }
-function showAuthenticatedRegistrationStatus(status, afterEmailVerification = false) {
+function showAuthenticatedRegistrationStatus(status, afterEmailVerification = false, resumeStep = null) {
   currentKycStatus = status;
   if (status.registrationComplete) {
     showStep("done");
@@ -144,11 +146,22 @@ function showAuthenticatedRegistrationStatus(status, afterEmailVerification = fa
     $("existing-account-completion-note").hidden = false;
     return;
   }
-  showStep("profile");
-  if (status.applicationStatus === "rejected") {
-    showNotice("Your previous student ID was not approved. Update your details if needed and submit corrected evidence.", "warning");
+  const requestedStep = resumeStep || currentStep;
+  const stepToResume = requestedStep === "contacts" || requestedStep === "kyc"
+    ? requestedStep
+    : requestedStep === "email"
+      ? "kyc"
+      : "profile";
+  showStep(stepToResume);
+  if (status.applicationStatus === "rejected" || status.applicationStatus === "expired") {
+    showNotice(
+      status.applicationStatus === "rejected"
+        ? "Your previous student ID was not approved. Update your details and upload corrected evidence."
+        : "Your previous student verification has expired. Upload current student evidence to renew it.",
+      "warning"
+    );
   } else if (afterEmailVerification) {
-    showStep(completionReturnStep === "kyc" ? "kyc" : "profile");
+    showStep(completionReturnStep === "kyc" ? "kyc" : stepToResume);
   }
 }
 function loadingMessages(button, label) {
@@ -434,7 +447,11 @@ function restoreDraft() {
       if (element && DRAFT_FIELDS.includes(id)) element.value = String(savedValue ?? "");
     }
     if (value("reg-email")) updateInstitutionalEmailFeedback();
-    return STEPS.includes(draft.step) && !["done", "account"].includes(draft.step) ? draft.step : "profile";
+    return {
+      step: STEPS.includes(draft.step) && !["done", "account"].includes(draft.step) ? draft.step : "profile",
+      values: draft.values,
+      updatedAt: Number(draft.updatedAt || 0)
+    };
   } catch {
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* Storage unavailable. */ }
     return null;
@@ -910,8 +927,8 @@ $("complete-registration").addEventListener("click", async (event) => {
 
   } catch (error) {
     const messages = {
-      "auth/email-already-in-use": "This institutional email already has a Firebase account. Sign in to that account instead.",
-      "auth/credential-already-in-use": "This email credential is already linked to another account. Sign in to that account or contact Meza support.",
+      "auth/email-already-in-use": "A Firebase sign-in account already uses this address. Sign in to that account to continue; its institutional email still needs Meza verification.",
+      "auth/credential-already-in-use": "This sign-in credential is linked to another Firebase account. Use that account to continue; do not create a duplicate student profile.",
       "auth/weak-password": "Choose a stronger password with at least eight characters.",
       "auth/network-request-failed": "Meza could not reach Firebase Authentication. Check your network and try again."
     };
@@ -943,13 +960,14 @@ async function init() {
     auth = getAuth(app);
     await auth.authStateReady();
     await loadInstitutions();
-    const savedStep = restoreDraft() || "profile";
+    const savedDraft = restoreDraft();
+    const savedStep = savedDraft?.step || "profile";
     if (auth.currentUser && !auth.currentUser.isAnonymous) {
       authenticatedCompletion = true;
       const status = await api("/signup/kyc/status");
       currentKycStatus = status;
-      prefillAuthenticatedRegistration(status);
-      showAuthenticatedRegistrationStatus(status);
+      prefillAuthenticatedRegistration(status, savedDraft?.values || {});
+      showAuthenticatedRegistrationStatus(status, false, savedDraft?.step || "profile");
     } else if (sessionStorage.getItem("meza.signupEmailVerified") === "true" && signupToken) {
       showStep("account");
     } else if (auth.currentUser) {
