@@ -376,7 +376,7 @@ test("KYC status detects an existing application so an anonymous signup can resu
   const signupSource = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
   assert.match(apiSource, /AS has_application,vr\.ocr_outcome,vr\.ocr_reason_codes FROM users u LEFT JOIN LATERAL/);
   assert.match(apiSource, /hasApplication: Boolean\(profile\.has_application\)/);
-  assert.match(signupSource, /const kycStatus = await checkKycStatus\(\);\s*if \(kycStatus\.hasApplication\) \{\s*showStep\("email"\)/);
+  assert.match(signupSource, /await auth\.authStateReady\(\)/);\n  assert.match(signupSource, /const kycStatus = await checkKycStatus\(\)/);\n  assert.match(signupSource, /if \(kycStatus\.hasApplication\)/);\n  assert.match(signupSource, /showStep\("email"\)/);
 });
 
 
@@ -396,4 +396,18 @@ test("signup waits for Firebase Auth restoration and refreshes an ID token once 
   assert.match(signupSource, /auth\.authStateReady\(\)/);
   assert.match(signupSource, /user\.getIdToken\(true\)/);
   assert.match(signupSource, /response\.status === 401/);
+});
+
+
+test("student overview endpoint refuses to create or disclose wallet data before registration is complete", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  const start = apiSource.indexOf('router.get("/student/overview"');
+  const end = apiSource.indexOf('router.post("/student/payouts"', start);
+  assert.ok(start >= 0 && end > start);
+  const route = apiSource.slice(start, end);
+  assert.match(route, /req\.user\.verification_status !== "approved"/);
+  assert.match(route, /!req\.user\.institutional_email_verified_at/);
+  assert.match(route, /!req\.user\.profile_completed_at/);
+  assert.match(route, /ACCOUNT_NOT_READY/);
+  assert.ok(route.indexOf("ACCOUNT_NOT_READY") < route.indexOf("ensureStudentWallet"));
 });

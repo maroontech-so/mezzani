@@ -797,6 +797,21 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
 });
 
 router.get("/student/overview", requireAuth, async (req, res) => {
+  const latestApplication = await query(
+    "SELECT status FROM verification_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+    [req.user.id]
+  );
+  const applicationStatus = latestApplication.rows[0]?.status || null;
+  const verified = req.user.verification_status === "approved" &&
+    req.user.verified_until && new Date(req.user.verified_until) > new Date() &&
+    applicationStatus === "approved";
+  if (!verified || !req.user.institutional_email_verified_at || !req.user.profile_completed_at) {
+    return res.status(403).json({
+      error: "ACCOUNT_NOT_READY",
+      message: "Your student registration is incomplete. Wallet and student activity unlock after your student ID is approved and institutional email is verified."
+    });
+  }
+
   const overview = await withTransaction(async (client) => {
     const wallet = await ensureStudentWallet(client, req.user.id);
     const balance = await getAccountBalance(wallet.id, client);
