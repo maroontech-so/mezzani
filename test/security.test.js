@@ -80,7 +80,7 @@ test("PII encryption accepts a 32-byte hexadecimal key without rotating it", () 
 test("PII encryption accepts URL-safe base64 and rejects keys of the wrong length", () => {
   const previous = process.env.PII_ENCRYPTION_KEY;
   try {
-    const urlSafe = Buffer.alloc(32, 0x5c).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    const urlSafe = Buffer.alloc(32, 0xff).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
     process.env.PII_ENCRYPTION_KEY = urlSafe;
     const ciphertext = encryptPII("meza");
     assert.equal(decryptPII(ciphertext), "meza");
