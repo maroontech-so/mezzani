@@ -670,6 +670,74 @@
     @media print { body * { visibility:hidden!important; } #donation-success,#donation-success * { visibility:visible!important; } #donation-success { position:absolute!important; inset:0!important; display:block!important; overflow:visible!important; padding:0!important; background:#fff!important; color:#17212d!important; } .donation-success-inner { width:100%!important; max-width:none!important; } .donation-success-mark,.donation-success-kicker,.donation-success h1,.donation-success-copy,.donation-success-actions,.donation-success-note { display:none!important; } .donation-receipt { max-width:none!important; width:100%!important; box-shadow:none!important; border:1px solid #d1d5db!important; } }
   </style>
 
+
+  <style id="meza-student-dashboard-responsive-reference">
+    #view-comrade { background:#f4f6f8; }
+    #view-comrade > .meza-container { max-width:1320px; padding-left:clamp(16px,3vw,38px); padding-right:clamp(16px,3vw,38px); }
+    .student-dashboard { max-width:1240px; padding:28px 0 72px; }
+    .student-welcome-hero {
+      position:relative; isolation:isolate; min-height:clamp(300px,35vw,420px);
+      display:flex; align-items:center; overflow:hidden;
+      padding:clamp(30px,5vw,66px); border-radius:22px; color:#fff;
+      background:
+        linear-gradient(90deg,rgba(9,24,39,.91) 0%,rgba(12,33,51,.74) 53%,rgba(12,33,51,.18) 100%),
+        linear-gradient(0deg,rgba(8,18,29,.25),transparent 62%),
+        url('/assets/images/students.webp') center 42%/cover no-repeat;
+      box-shadow:0 18px 48px rgba(17,35,52,.13);
+    }
+    .student-welcome-hero:after { content:""; position:absolute; inset:0; z-index:-1; border:1px solid rgba(255,255,255,.14); border-radius:inherit; pointer-events:none; }
+    .student-welcome-copy { width:min(100%,720px); position:relative; z-index:1; }
+    .student-welcome-kicker { display:inline-flex; align-items:center; gap:10px; color:rgba(255,255,255,.8); font-size:10px; font-weight:800; letter-spacing:.19em; text-transform:uppercase; }
+    .student-welcome-kicker:before { content:""; width:23px; height:1px; background:#fff; opacity:.8; }
+    .student-welcome-copy h1 { margin:20px 0 13px; max-width:760px; color:#fff; font-size:clamp(38px,5.4vw,72px); line-height:.99; letter-spacing:-2.5px; font-weight:720; overflow-wrap:anywhere; }
+    .student-welcome-copy h1 span { color:#d7e7f4; }
+    .student-welcome-copy p { max-width:540px; margin:0 0 23px; color:rgba(255,255,255,.82); font-size:clamp(13px,1.3vw,16px); line-height:1.75; }
+    .student-welcome-status { display:inline-flex; align-items:center; min-height:32px; padding:7px 12px; border:1px solid rgba(255,255,255,.35); border-radius:999px; background:rgba(255,255,255,.11); color:#fff; font-size:10px; font-weight:750; letter-spacing:.02em; backdrop-filter:blur(12px); }
+    .student-dashboard-heading { margin:30px 0 19px; }
+    .student-registration-status { align-items:center; margin:0 0 22px; padding:20px 22px; border:1px solid #e2e8ed; border-radius:16px; background:#fff; box-shadow:0 8px 25px rgba(17,35,52,.045); }
+    .student-registration-status-copy { flex:1; min-width:0; }
+    .student-registration-status strong { color:#25384b; font-size:14px; }
+    .student-registration-status p { max-width:760px; color:#687889; font-size:11px; }
+    .student-registration-status-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; flex:none; }
+    .student-registration-status-actions button { min-height:40px; padding:0 15px; border-radius:7px; font-size:10px; font-weight:800; cursor:pointer; transition:background .18s,border-color .18s,transform .18s; }
+    .student-registration-status-actions button:active { transform:scale(.98); }
+    .student-registration-primary { border:1px solid #244d70!important; background:#244d70!important; color:#fff!important; }
+    .student-registration-primary:hover { background:#183951!important; }
+    .student-registration-secondary { border:1px solid #d8e0e7!important; background:#fff!important; color:#435a6e!important; }
+    .student-registration-secondary:hover { background:#f5f8fa!important; }
+    #comrade-dashboard.is-registration-incomplete .student-balance-panel,
+    #comrade-dashboard.is-registration-incomplete .student-activity-grid,
+    #comrade-dashboard.is-registration-incomplete .student-detail-grid,
+    #comrade-dashboard.is-registration-incomplete #payout-verification-panel { display:none!important; }
+    .student-panel { border-radius:14px; box-shadow:0 5px 18px rgba(17,35,52,.035); }
+    .student-balance-panel { border-radius:14px; box-shadow:0 6px 20px rgba(17,35,52,.04); }
+    @media(max-width:900px) {
+      .student-welcome-hero { min-height:310px; padding:34px; background-position:center,center,60% center; }
+      .student-welcome-copy h1 { font-size:clamp(37px,6vw,56px); }
+      .student-registration-status { align-items:flex-start; }
+      .student-registration-status-actions { flex-direction:column; align-items:stretch; }
+    }
+    @media(max-width:680px) {
+      #view-comrade > .meza-container { padding-left:14px; padding-right:14px; }
+      .student-dashboard { padding-top:14px; }
+      .student-welcome-hero { min-height:300px; padding:28px 22px; border-radius:16px; background-position:center,center,64% center; }
+      .student-welcome-copy h1 { margin:17px 0 11px; font-size:clamp(35px,10vw,48px); line-height:1.02; letter-spacing:-1.6px; }
+      .student-welcome-copy p { max-width:390px; font-size:12px; line-height:1.65; }
+      .student-dashboard-heading { margin:24px 0 15px; gap:12px; }
+      .student-registration-status { display:block; padding:17px 16px; border-radius:13px; }
+      .student-registration-status-actions { display:grid; grid-template-columns:1fr 1fr; margin-top:15px; }
+      .student-registration-status-actions button { width:100%; min-height:42px; padding:0 8px; }
+      .student-activity-grid,.student-detail-grid { gap:13px; }
+    }
+    @media(max-width:380px) {
+      .student-welcome-hero { min-height:275px; padding:24px 18px; }
+      .student-welcome-copy h1 { font-size:34px; }
+      .student-registration-status-actions { grid-template-columns:1fr; }
+      .student-dashboard-heading-actions { gap:5px; }
+    }
+    @media(prefers-reduced-motion:reduce) { .student-registration-status-actions button { transition:none; } }
+  </style>
+
 </head>
 <body>
 
@@ -1437,10 +1505,19 @@
 
         <!-- AUTHENTICATED COMRADE DASHBOARD -->
         <div id="comrade-dashboard" class="student-dashboard hidden">
+          <section class="student-welcome-hero" aria-label="Student account welcome">
+            <div class="student-welcome-copy">
+              <span class="student-welcome-kicker">MEZA · STUDENT PORTAL</span>
+              <h1>Welcome back, <span id="student-welcome-name">comrade</span>.</h1>
+              <p>Your student support, verification and account activity — together in one place.</p>
+              <span id="student-welcome-status" class="student-welcome-status">Checking account status…</span>
+            </div>
+          </section>
+
           <div class="student-dashboard-heading">
             <div>
-              <div class="student-dashboard-kicker">MEZA STUDENT ACCOUNT</div>
-              <h2>Activity</h2>
+              <div class="student-dashboard-kicker">YOUR ACCOUNT</div>
+              <h2>Overview</h2>
               <p>Your meal-support balance and account activity.</p>
             </div>
             <div class="student-dashboard-heading-actions">
@@ -1450,11 +1527,14 @@
           </div>
 
           <section id="student-registration-status" class="student-registration-status" role="status" aria-live="polite" hidden>
-            <div>
+            <div class="student-registration-status-copy">
               <strong id="student-registration-status-title">Registration incomplete</strong>
               <p id="student-registration-status-copy">Your student ID is awaiting review. Your student wallet becomes available after approval.</p>
             </div>
-            <button type="button" id="refresh-student-registration-status" onclick="window.refreshStudentRegistrationStatus?.()">Refresh status</button>
+            <div class="student-registration-status-actions">
+              <button type="button" class="student-registration-primary" id="complete-student-registration" onclick="window.completeStudentRegistration?.()">Complete registration</button>
+              <button type="button" class="student-registration-secondary" id="refresh-student-registration-status" onclick="window.refreshStudentRegistrationStatus?.()">Refresh status</button>
+            </div>
           </section>
 
           <section class="student-balance-panel" aria-label="Current student balance">
