@@ -80,3 +80,29 @@ test("logged-in applicants verify an institutional inbox and resume student ID s
   assert.match(html, /id="completion-email-panel"/);
   assert.match(html, /id="existing-account-completion-note"/);
 });
+
+
+test("existing-account registration is not marked complete before terms and privacy consent", () => {
+  const otpUpdate = verification.slice(
+    verification.indexOf("export async function confirmInstitutionalOtp"),
+    verification.indexOf("export async function sendInstitutionalOtp")
+  );
+  const submitUpdate = verification.slice(
+    verification.indexOf("export async function submitStudentVerification"),
+    verification.indexOf("export async function autoApprovePendingStudentVerification")
+  );
+  const autoApprove = verification.slice(
+    verification.indexOf("export async function autoApprovePendingStudentVerification"),
+    verification.indexOf("export async function listVerificationReviews")
+  );
+  const decide = verification.slice(
+    verification.indexOf("export async function decideVerification"),
+  );
+  assert.doesNotMatch(otpUpdate, /profile_completed_at=/);
+  assert.doesNotMatch(submitUpdate, /profile_completed_at=/);
+  assert.match(autoApprove, /purpose='terms_of_service'/);
+  assert.match(autoApprove, /purpose='account_privacy'/);
+  assert.match(decide, /purpose='terms_of_service'/);
+  assert.match(decide, /purpose='account_privacy'/);
+  assert.match(api, /router\.post\("\/student\/registration\/complete"/);
+});
