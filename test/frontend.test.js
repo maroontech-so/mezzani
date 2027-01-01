@@ -403,6 +403,31 @@ test("signup waits for Firebase Auth restoration and refreshes an ID token once 
 });
 
 
+test("only verified Firebase or institutional emails are treated as existing Meza accounts", () => {
+  const authSource = fs.readFileSync(path.join(root, "src", "middleware", "auth.js"), "utf8");
+  const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "012_verified_email_uniqueness.sql"), "utf8");
+  assert.match(authSource, /decoded\.email_verified === true/);
+  assert.match(authSource, /firebase_email_verified_at/);
+  assert.match(verificationSource, /institutional_email_verified_at IS NOT NULL/);
+  assert.match(verificationSource, /firebase_email_verified_at IS NOT NULL/);
+  assert.match(apiSource, /institutional_email_verified_at IS NOT NULL/);
+  assert.match(apiSource, /firebase_email_verified_at IS NOT NULL/);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS users_institutional_email_hash_key/);
+  assert.match(migration, /WHERE institutional_email_verified_at IS NOT NULL/);
+});
+
+test("authenticated continuation restores the saved form step and does not overwrite newer draft values", () => {
+  const signupSource = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
+  assert.match(signupSource, /return \{\s*step: STEPS\.includes\(draft\.step\)/);
+  assert.match(signupSource, /prefillAuthenticatedRegistration\(status, savedDraft\?\.values \|\| \{\}\)/);
+  assert.match(signupSource, /showAuthenticatedRegistrationStatus\(status, false, savedDraft\?\.step \|\| "profile"\)/);
+  assert.match(signupSource, /hasDraftValue \? savedValues\[id\] : nextValue/);
+  assert.match(signupSource, /requestedStep === "contacts" \|\| requestedStep === "kyc"/);
+});
+
+
 test("student overview endpoint refuses to create or disclose wallet data before registration is complete", () => {
   const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
   const start = apiSource.indexOf('router.get("/student/overview"');
