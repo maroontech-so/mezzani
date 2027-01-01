@@ -141,3 +141,19 @@ test("loading feedback uses rotating spinners for signup, student actions, payme
   assert.match(admin, /Checking provider status/);
   assert.match(admin, /Approving student/);
 });
+
+
+test("students can reach KYC and validate institutional email before Firebase anonymous sign-in", () => {
+  const signup = read("../public/assets/js/signup-flow.js");
+  const navigationStart = signup.indexOf('$("to-kyc").addEventListener');
+  const navigationEnd = signup.indexOf('document.querySelectorAll("[data-back]")', navigationStart);
+  const submitStart = signup.indexOf('$("submit-kyc").addEventListener');
+  const submitEnd = signup.indexOf("async function checkKycStatus", submitStart);
+  assert.ok(navigationStart >= 0 && navigationEnd > navigationStart);
+  assert.ok(submitStart >= 0 && submitEnd > submitStart);
+  const navigationHandler = signup.slice(navigationStart, navigationEnd);
+  const submitHandler = signup.slice(submitStart, submitEnd);
+  assert.doesNotMatch(navigationHandler, /ensureAnonymousAuth/);
+  assert.match(navigationHandler, /showStep\("kyc"\)/);
+  assert.match(submitHandler, /await ensureAnonymousAuth\(\)/);
+});
