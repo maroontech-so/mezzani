@@ -21,6 +21,35 @@ function status(message) {
   const el = $("health-label");
   if (el) el.textContent = message;
 }
+function setButtonBusy(button, active, messages = ["Processing…", "Saving changes…", "Almost there…"]) {
+  if (!button) return;
+  if (active) {
+    if (button._mezaBusyTimer) window.clearInterval(button._mezaBusyTimer);
+    if (button._mezaBusyOriginal === undefined) button._mezaBusyOriginal = button.innerHTML;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const spinner = document.createElement("span");
+    spinner.className = "admin-button-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("span");
+    let index = 0;
+    copy.textContent = messages[0] || "Processing…";
+    button.replaceChildren(spinner, copy);
+    button._mezaBusyTimer = window.setInterval(() => {
+      index = (index + 1) % messages.length;
+      copy.textContent = messages[index] || messages[0] || "Processing…";
+    }, 1050);
+  } else {
+    if (button._mezaBusyTimer) window.clearInterval(button._mezaBusyTimer);
+    button._mezaBusyTimer = null;
+    if (button._mezaBusyOriginal !== undefined) {
+      button.innerHTML = button._mezaBusyOriginal;
+      delete button._mezaBusyOriginal;
+    }
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+  }
+}
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -360,14 +389,14 @@ function renderPayouts() {
 }
 function bindReconcile(container) {
   container.querySelectorAll("[data-reconcile]").forEach((button) => button.addEventListener("click", async () => {
-    button.disabled = true;
+    setButtonBusy(button, true, ["Checking provider status…", "Reconciling the transaction…", "Comparing records…"]);
     try {
       const result = await request("/admin/paylix/reconcile/" + button.dataset.reconcile + "/" + encodeURIComponent(button.dataset.id), {method:"POST",body:"{}"});
       const message = "Local: " + result.localStatus + " · Paylix: " + result.providerStatus + " · Amount matches: " + result.amountMatches;
       showToast(message);
       await loadAll();
     } catch (error) { showToast(error.message); }
-    finally { button.disabled = false; }
+    finally { setButtonBusy(button, false); }
   }));
 }
 function renderTopups() {
@@ -444,8 +473,7 @@ function renderFeedback() {
     save.className = "btn tiny";
     save.textContent = "Save";
     save.addEventListener("click", async () => {
-      save.disabled = true;
-      save.textContent = "Saving…";
+      setButtonBusy(save, true, ["Saving feedback…", "Updating the case…", "Finishing up…"]);
       try {
         await request("/admin/feedback/" + encodeURIComponent(item.id), {
           method: "PATCH",
@@ -456,8 +484,7 @@ function renderFeedback() {
       } catch (error) {
         showToast(error.message);
       } finally {
-        save.disabled = false;
-        save.textContent = "Save";
+        setButtonBusy(save, false);
       }
     });
     form.append(statusSelect,note,save);
@@ -503,13 +530,13 @@ function renderIncidents() {
       button.addEventListener("click", async () => {
         const note = prompt("Record the checks performed and how the incident was resolved:");
         if (!note || note.trim().length < 5) return;
-        button.disabled = true;
+        setButtonBusy(button, true, ["Recording resolution…", "Updating incident status…", "Finishing up…"]);
         try {
           await request("/admin/incidents/" + incident.id + "/resolve", {method:"POST",body:JSON.stringify({resolutionNote:note.trim()})});
           showToast("Incident resolved and recorded.");
           await loadAll();
         } catch (error) { showToast(error.message); }
-        finally { button.disabled = false; }
+        finally { setButtonBusy(button, false); }
       });
       article.append(button);
     } else {
@@ -522,7 +549,7 @@ function renderIncidents() {
   });
 }
 async function loadAll() {
-  $("refresh").disabled = true;
+  setButtonBusy($("refresh"), true, ["Refreshing operations…", "Loading student records…", "Checking payments and balances…"]);
   status("Refreshing operations data");
   try {
     const [dashboard,finance,reviews,students,donations,payouts,topups,ledger,incidents,feedback,health] = await Promise.all([
@@ -553,7 +580,7 @@ async function loadAll() {
     status("Refresh failed");
     showToast(error.message);
   } finally {
-    $("refresh").disabled = false;
+    setButtonBusy($("refresh"), false);
   }
 }
 function exportCsv(name, rows, columns) {
@@ -573,10 +600,11 @@ function exportCsv(name, rows, columns) {
 
 $("refresh").addEventListener("click",loadAll);
 $("feedback-refresh").addEventListener("click",async () => {
-  $("feedback-refresh").disabled = true;
+  const button = $("feedback-refresh");
+  setButtonBusy(button, true, ["Refreshing feedback…", "Loading messages…", "Almost ready…"]);
   try { await loadFeedback(); showToast("Feedback inbox refreshed."); }
   catch (error) { showToast(error.message); }
-  finally { $("feedback-refresh").disabled = false; }
+  finally { setButtonBusy(button, false); }
 });
 $("feedback-status-filter").addEventListener("change",renderFeedback);
 $("student-search").addEventListener("input",renderStudents);
@@ -596,7 +624,7 @@ $("allocate").addEventListener("click",async () => {
   const note = $("allocation-note").value.trim();
   if (!userId || !Number.isInteger(amount) || amount < 10 || amount > 70000) return showToast("Choose an approved student and enter a whole KES amount between 10 and 70,000.");
   const button = $("allocate");
-  button.disabled = true;
+  setButtonBusy(button, true, ["Allocating student support…", "Posting wallet entries…", "Confirming the new balance…"]);
   try {
     const result = await request("/admin/allocations",{method:"POST",body:JSON.stringify({userId,amount,note})});
     showToast("KES " + result.allocated.toLocaleString("en-KE") + " allocated. New wallet balance: " + money(result.balance));
@@ -604,7 +632,7 @@ $("allocate").addEventListener("click",async () => {
     $("allocation-note").value="";
     await loadAll();
   } catch (error) { showToast(error.message); }
-  finally { button.disabled = false; }
+  finally { setButtonBusy(button, false); }
 });
 $("topup").addEventListener("click",async () => {
   const amount = Number($("topup-amount").value);
@@ -612,7 +640,7 @@ $("topup").addEventListener("click",async () => {
   const wallet = $("topup-wallet").value;
   if (!phone || !Number.isInteger(amount) || amount < 10 || amount > 250000) return showToast("Enter a valid Safaricom number and a top-up between KES 10 and 250,000.");
   const button = $("topup");
-  button.disabled = true;
+  setButtonBusy(button, true, ["Requesting M-Pesa prompt…", "Waiting for Paylix…", "Checking wallet funding…"]);
   $("topup-status").textContent = "Requesting M-Pesa prompt…";
   try {
     const result = await request("/admin/paylix/payout-wallet/topups",{method:"POST",body:JSON.stringify({amount,phone,wallet})});
@@ -623,13 +651,16 @@ $("topup").addEventListener("click",async () => {
   } catch (error) {
     $("topup-status").textContent = error.message;
     showToast(error.message);
-  } finally { button.disabled = false; }
+  } finally { setButtonBusy(button, false); }
 });
 
 $("sign-in").addEventListener("click",async () => {
   if (!auth || !provider) return showToast("Firebase Web configuration is missing on the server.");
+  const button = $("sign-in");
+  setButtonBusy(button, true, ["Connecting to Firebase…", "Checking your account…", "Opening Meza administration…"]);
   try { await signInWithPopup(auth,provider); }
   catch (error) { showToast(error.code === "auth/unauthorized-domain" ? "Add this hostname to Firebase Authentication's authorised domains." : error.message); }
+  finally { setButtonBusy(button, false); }
 });
 $("sign-in-email").addEventListener("click",async () => {
   if (!auth) return showToast("Firebase Web configuration is missing on the server.");
@@ -637,13 +668,13 @@ $("sign-in-email").addEventListener("click",async () => {
   const password = $("admin-password").value;
   if (!email || !password) return showToast("Enter the administrator email and password.");
   const button = $("sign-in-email");
-  button.disabled = true;
+  setButtonBusy(button, true, ["Verifying administrator…", "Signing you in securely…", "Opening your dashboard…"]);
   try {
     await signInWithEmailAndPassword(auth,email,password);
   } catch (error) {
     showToast(error.code === "auth/invalid-credential" ? "The administrator email or password is incorrect." : error.message);
   } finally {
-    button.disabled = false;
+    setButtonBusy(button, false);
   }
 });
 $("sign-out").addEventListener("click",() => signOut(auth));
