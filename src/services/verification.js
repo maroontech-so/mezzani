@@ -446,7 +446,7 @@ export async function confirmInstitutionalOtp(user, email, institutionCode, otp)
   await withTransaction(async (client) => {
     await client.query("UPDATE email_otp_challenges SET consumed_at=NOW() WHERE id=$1", [challenge.id]);
     await client.query(
-      "UPDATE users SET institutional_email_ciphertext=$1,institutional_email_hash=$2,institutional_domain=$3,institutional_email_verified_at=NOW(),institution_code=$4,verification_status='email_verified',updated_at=NOW() WHERE id=$5",
+      "UPDATE users SET institutional_email_ciphertext=$1,institutional_email_hash=$2,institutional_domain=$3,institutional_email_verified_at=NOW(),institution_code=$4,verification_status=CASE WHEN verification_status IN ('pending_manual_review','approved','rejected') THEN verification_status ELSE 'email_verified' END,profile_completed_at=CASE WHEN verification_status='approved' AND verified_until>NOW() THEN COALESCE(profile_completed_at,NOW()) ELSE profile_completed_at END,updated_at=NOW() WHERE id=$5",
       [encryptPII(normalized), emailHash, normalized.split("@")[1], institutionCode, user.id]
     );
   });
@@ -667,7 +667,7 @@ export async function submitStudentVerification(user, input, file, requestMeta =
         );
       }
       await client.query(
-        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4::timestamptz ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $14 THEN NOW() ELSE phone_verified_at END,display_name=COALESCE($13,display_name),gender_ciphertext=COALESCE($15,gender_ciphertext),address_ciphertext=COALESCE($16,address_ciphertext),updated_at=NOW() WHERE id=$5",
+        "UPDATE users SET institution_code=$1,phone_ciphertext=$2,verification_status=$3,verified_at=CASE WHEN $3='approved' THEN NOW() ELSE verified_at END,verified_until=CASE WHEN $3='approved' THEN $4::timestamptz ELSE NULL END,age=COALESCE($6,age),location=COALESCE($7,location),year_of_study=COALESCE($8,year_of_study),institutional_email_ciphertext=COALESCE($9,institutional_email_ciphertext),institutional_email_hash=COALESCE($10,institutional_email_hash),institutional_domain=COALESCE($11,institutional_domain),institutional_email_verified_at=CASE WHEN $12 THEN COALESCE(institutional_email_verified_at,NOW()) ELSE institutional_email_verified_at END,phone_verified_at=CASE WHEN $14 THEN NOW() ELSE phone_verified_at END,profile_completed_at=CASE WHEN $3='approved' AND institutional_email_verified_at IS NOT NULL THEN COALESCE(profile_completed_at,NOW()) ELSE profile_completed_at END,display_name=COALESCE($13,display_name),gender_ciphertext=COALESCE($15,gender_ciphertext),address_ciphertext=COALESCE($16,address_ciphertext),updated_at=NOW() WHERE id=$5",
         [
           institution.code,
           input.phone ? input.phone_ciphertext : user.phone_ciphertext,
