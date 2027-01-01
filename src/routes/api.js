@@ -415,12 +415,13 @@ router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async 
 router.get("/signup/kyc/status", requireAuth, async (req, res) => {
   await autoApprovePendingStudentVerification(req.user.id);
   const result = await query(
-    "SELECT u.verification_status,u.verified_until,u.institutional_email_verified_at,u.phone_verified_at,u.profile_completed_at,EXISTS(SELECT 1 FROM verification_requests vr WHERE vr.user_id=u.id) AS has_application,vr.ocr_outcome,vr.ocr_reason_codes FROM users u LEFT JOIN LATERAL (SELECT ocr_outcome,ocr_reason_codes FROM verification_requests WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) vr ON TRUE WHERE u.id=$1",
+    "SELECT u.verification_status,u.verified_until,u.institutional_email_verified_at,u.phone_verified_at,u.profile_completed_at,u.institution_code,u.institutional_email_ciphertext,u.display_name,u.age,u.location,u.year_of_study,u.gender_ciphertext,u.address_ciphertext,u.phone_ciphertext,u.email,vr.status AS application_status,vr.ocr_outcome,vr.ocr_reason_codes FROM users u LEFT JOIN LATERAL (SELECT status,ocr_outcome,ocr_reason_codes FROM verification_requests WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) vr ON TRUE WHERE u.id=$1",
     [req.user.id]
   );
   const profile = result.rows[0];
   if (!profile) return res.status(404).json({ error: "STUDENT_PROFILE_NOT_FOUND", message: "Student registration profile was not found." });
-  const approved = profile.verification_status === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date();
+  const applicationStatus = profile.application_status || null;
+  const approved = profile.verification_status === "approved" && applicationStatus === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date();
   const reasonCodes = Array.isArray(profile.ocr_reason_codes) ? profile.ocr_reason_codes : [];
   const reasonLabels = [
     ["name_not_confidently_matched", "your name"],
@@ -429,7 +430,7 @@ router.get("/signup/kyc/status", requireAuth, async (req, res) => {
     ["current_academic_year_not_found", "the current academic year"]
   ].filter(([code]) => reasonCodes.includes(code)).map(([, label]) => label);
   let reviewReason = null;
-  if (!approved && profile.verification_status === "pending_manual_review") {
+  if (!approved && applicationStatus === "pending_manual_review") {
     if (profile.ocr_outcome === "pdf_manual_review") {
       reviewReason = "PDF documents are checked manually.";
     } else if (profile.ocr_outcome === "ocr_unavailable") {
@@ -443,13 +444,28 @@ router.get("/signup/kyc/status", requireAuth, async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({
     verificationStatus: profile.verification_status,
-    hasApplication: Boolean(profile.has_application),
+    applicationStatus,
+    hasApplication: Boolean(applicationStatus),
     approved: Boolean(approved),
+    registrationComplete: Boolean(approved && profile.institutional_email_verified_at && profile.profile_completed_at),
     reviewReason,
     verifiedUntil: profile.verified_until,
     institutionalEmailVerified: Boolean(profile.institutional_email_verified_at),
+    institutionalEmail: decryptPII(profile.institutional_email_ciphertext),
+    institutionCode: profile.institution_code,
     phoneVerified: Boolean(profile.phone_verified_at),
-    profileCompleted: Boolean(profile.profile_completed_at)
+    profileCompleted: Boolean(profile.profile_completed_at),
+    profile: {
+      displayName: profile.display_name,
+      age: profile.age,
+      location: profile.location,
+      yearOfStudy: profile.year_of_study,
+      gender: decryptPII(profile.gender_ciphertext),
+      address: decryptPII(profile.address_ciphertext),
+      phone: decryptPII(profile.phone_ciphertext),
+      institutionCode: profile.institution_code,
+      institutionalEmail: decryptPII(profile.institutional_email_ciphertext)
+    }
   });
 });
 
@@ -506,19 +522,50 @@ router.post("/signup/complete", requireAuth, async (req, res) => {
     termsAccepted: z.literal(true),
     privacyAccepted: z.literal(true)
   }).parse(req.body);
-  if (!req.firebaseUser.email) return res.status(403).json({ error: "ACCOUNT_EMAIL_NOT_LINKED", message: "Create your password using the same institutional email address before completing registration." });
+  if (!req.firebaseUser.email) return res.status(403).json({ error: "ACCOUNT_EMAIL_NOT_LINKED", message: "Your Firebase account must have a sign-in email before completing registration." });
   const result = await completeStudentSignupFromOtp(body.signupToken, req.firebaseUser, {
     ipHash: hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""),
     userAgent: req.get("user-agent") || ""
   });
   let firebaseEmailVerified = false;
-  try {
-    await markFirebaseEmailVerified(req.firebaseUser.uid);
-    firebaseEmailVerified = true;
-  } catch (error) {
-    console.error("Meza OTP verification succeeded but Firebase email verification sync failed:", error.message);
+  if (String(result.email || "").trim().toLowerCase() === String(req.firebaseUser.email || "").trim().toLowerCase()) {
+    try {
+      await markFirebaseEmailVerified(req.firebaseUser.uid);
+      firebaseEmailVerified = true;
+    } catch (error) {
+      console.error("Meza OTP verification succeeded but Firebase email verification sync failed:", error.message);
+    }
   }
   res.json({ ...result, firebaseEmailVerified });
+});
+
+router.post("/student/registration/complete", requireAuth, async (req, res) => {
+  z.object({ termsAccepted: z.literal(true), privacyAccepted: z.literal(true) }).parse(req.body);
+  const result = await query(
+    "SELECT status,verified_until FROM verification_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+    [req.user.id]
+  );
+  const application = result.rows[0];
+  if (!application || application.status !== "approved" || !application.verified_until || new Date(application.verified_until) <= new Date() ||
+      !req.user.institutional_email_verified_at || req.user.verification_status !== "approved") {
+    return res.status(409).json({
+      error: "REGISTRATION_NOT_READY",
+      message: "Your student ID must be approved and your institutional email verified before registration can be completed."
+    });
+  }
+  const completed = await withTransaction(async (client) => {
+    const updated = await client.query(
+      "UPDATE users SET profile_completed_at=COALESCE(profile_completed_at,NOW()),updated_at=NOW() WHERE id=$1 AND verification_status='approved' AND verified_until>NOW() AND institutional_email_verified_at IS NOT NULL RETURNING profile_completed_at",
+      [req.user.id]
+    );
+    if (!updated.rowCount) throw Object.assign(new Error("Your student verification changed while registration was being completed. Refresh and try again."), { status: 409, code: "REGISTRATION_NOT_READY" });
+    await client.query(
+      "INSERT INTO privacy_consents(user_id,purpose,policy_version,accepted,accepted_at,ip_hash,user_agent) VALUES($1,'terms_of_service','meza-terms-v1',TRUE,NOW(),$2,$3),($1,'account_privacy','meza-privacy-v2',TRUE,NOW(),$2,$3)",
+      [req.user.id, hmacHex(process.env.OTP_HMAC_SECRET, req.ip || ""), String(req.get("user-agent") || "").slice(0, 300)]
+    );
+    return updated.rows[0].profile_completed_at;
+  });
+  res.json({ completed: true, registrationComplete: true, profileCompletedAt: completed });
 });
 
 router.post("/student/phone/confirm", requireAuth, async (req, res) => {
@@ -740,6 +787,13 @@ router.post("/verification/email/confirm-otp", requireAuth, async (req, res) => 
 });
 
 router.post("/student/verification/submit", requireAuth, upload.single("document"), async (req, res) => {
+  const kycCrypto = cryptoReadiness();
+  if (!kycCrypto.piiEncryptionConfigured || !kycCrypto.identityHashConfigured || !kycCrypto.otpHmacConfigured) {
+    return res.status(503).json({
+      error: "KYC_SECURITY_NOT_CONFIGURED",
+      message: "Student verification is temporarily unavailable. Please try again later."
+    });
+  }
   const body = z.object({
     institution_code: z.string().min(2),
     registration_number: z.string().min(4).max(80),
@@ -764,6 +818,26 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
   }
   if (body.manual_email_review === "true" && req.firebaseUser?.email_verified !== true) {
     return res.status(403).json({ error: "ACCOUNT_EMAIL_UNVERIFIED", message: "Verify the email address on your Meza account before requesting manual institution review." });
+  }
+  const previousApplication = await query(
+    "SELECT status,verified_until FROM verification_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+    [req.user.id]
+  );
+  const previousStatus = previousApplication.rows[0]?.status || null;
+  if (previousStatus === "pending_manual_review") {
+    return res.status(409).json({
+      error: "APPLICATION_UNDER_REVIEW",
+      message: "Your student ID is already in the review queue. Verify your institutional email if needed and wait for the review decision; do not submit a duplicate application."
+    });
+  }
+  if (previousStatus === "approved" && previousApplication.rows[0]?.verified_until && new Date(previousApplication.rows[0].verified_until) > new Date()) {
+    return res.status(409).json({
+      error: "STUDENT_ALREADY_VERIFIED",
+      message: "Your student ID is already approved. Refresh your dashboard to update your registration status."
+    });
+  }
+  if (previousStatus === "approved") {
+    await query("UPDATE verification_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='approved' AND verified_until<=NOW()", [req.user.id]);
   }
   const phone = normalizeKenyanPhone(body.phone);
   let signupSession = null;
