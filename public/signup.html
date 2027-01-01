@@ -253,6 +253,11 @@
         </div>
         <div id="completion-email-panel" class="otp-panel fields" hidden>
           <div><h3 class="step-title">Verify your institutional email</h3><p id="completion-email-copy" class="otp-help">Confirm that you control the email address issued by your institution.</p></div>
+          <div class="field-wrap">
+            <label class="label" for="completion-institutional-email">Institutional email</label>
+            <input id="completion-institutional-email" class="field" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@university.ac.ke">
+            <p id="completion-email-feedback" class="field-hint">Use the email address issued by your selected institution.</p>
+          </div>
           <button type="button" id="request-completion-email-otp" class="button primary">Send verification code</button>
           <div id="completion-email-code-row" class="field-wrap" hidden>
             <label class="label" for="completion-email-otp">Six-digit verification code</label>
