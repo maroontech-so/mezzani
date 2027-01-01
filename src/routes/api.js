@@ -351,6 +351,12 @@ router.get("/institutions", async (req, res) => {
 
 
 router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async (req, res) => {
+  if (!cryptoReadiness().piiEncryptionConfigured) {
+    return res.status(503).json({
+      error: "SECURE_STORAGE_UNAVAILABLE",
+      message: "Secure student document storage is temporarily unavailable. Please try again later."
+    });
+  }
   if (req.firebaseUser?.firebase?.sign_in_provider !== "anonymous" || req.firebaseUser?.email) {
     return res.status(409).json({ error: "NEW_SIGNUP_SESSION_REQUIRED", message: "Start a fresh student registration session before uploading a new application." });
   }
