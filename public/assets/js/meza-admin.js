@@ -256,15 +256,38 @@ function renderReviews() {
 }
 async function decideReview(id,decision,notes,button) {
   if (decision === "rejected" && notes.trim().length < 5) return showToast("Add a clear reason before rejecting a student.");
+  const original = button.innerHTML;
   button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.replaceChildren();
+  const spinner = document.createElement("span");
+  spinner.className = "admin-button-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  const copy = document.createElement("span");
+  const messages = decision === "approved"
+    ? ["Approving student…", "Updating verification…", "Finishing review…"]
+    : ["Recording decision…", "Updating verification…", "Finishing review…"];
+  let messageIndex = 0;
+  copy.textContent = messages[0];
+  button.append(spinner, copy);
+  const timer = window.setInterval(() => {
+    messageIndex = (messageIndex + 1) % messages.length;
+    copy.textContent = messages[messageIndex];
+  }, 1050);
   try {
     await request("/admin/verifications/" + encodeURIComponent(id) + "/decision", {
       method:"POST",body:JSON.stringify({decision,notes})
     });
     showToast("Student verification " + decision + ".");
     await loadAll();
-  } catch (error) { showToast(error.message); }
-  finally { button.disabled = false; }
+  } catch (error) {
+    showToast(error.message || "The verification decision could not be saved.");
+    button.innerHTML = original;
+  } finally {
+    window.clearInterval(timer);
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+  }
 }
 function renderStudents() {
   const body = $("students");
