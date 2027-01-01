@@ -374,8 +374,9 @@ test("the new signup page replaces the legacy registration entry point", () => {
 test("KYC status detects an existing application so an anonymous signup can resume after reload", () => {
   const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
   const signupSource = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
-  assert.match(apiSource, /AS has_application,vr\.ocr_outcome,vr\.ocr_reason_codes FROM users u LEFT JOIN LATERAL/);
-  assert.match(apiSource, /hasApplication: Boolean\(profile\.has_application\)/);
+  assert.match(apiSource, /vr\.status AS application_status,vr\.ocr_outcome,vr\.ocr_reason_codes FROM users u LEFT JOIN LATERAL/);
+  assert.match(apiSource, /hasApplication: Boolean\(applicationStatus\)/);
+  assert.match(apiSource, /institutionalEmail: decryptPII\(profile\.institutional_email_ciphertext\)/);
   assert.match(signupSource, /await auth\.authStateReady\(\)/);
   assert.match(signupSource, /const kycStatus = await checkKycStatus\(\)/);
   assert.match(signupSource, /if \(kycStatus\.hasApplication\)/);
@@ -414,4 +415,27 @@ test("student overview endpoint refuses to create or disclose wallet data before
   assert.match(route, /!req\.user\.profile_completed_at/);
   assert.match(route, /ACCOUNT_NOT_READY/);
   assert.ok(route.indexOf("ACCOUNT_NOT_READY") < route.indexOf("ensureStudentWallet"));
+});
+
+
+test("incomplete dashboard has a responsive completion action and a photographic welcome hero", () => {
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  const signupSource = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
+  assert.match(html, /class="student-welcome-hero"/);
+  assert.match(html, /url\('\/assets\/images\/students\.webp'\)/);
+  assert.match(html, /@media\(max-width:680px\)/);
+  assert.match(html, /id="complete-student-registration"/);
+  assert.match(backendSource, /window\.completeStudentRegistration = function/);
+  assert.match(backendSource, /\/signup\.html\?complete=1/);
+  assert.match(signupSource, /authenticatedCompletion = true/);
+  assert.match(signupSource, /\/student\/verification\/submit/);
+  assert.match(signupSource, /\/verification\/email\/request-otp/);
+});
+
+test("student wallet stays gated while applicants complete or resubmit verification", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  assert.match(apiSource, /APPLICATION_UNDER_REVIEW/);
+  assert.match(apiSource, /STUDENT_ALREADY_VERIFIED/);
+  assert.match(apiSource, /router\.post\("\/student\/registration\/complete"/);
+  assert.match(apiSource, /registrationComplete = Boolean\(kycApproved && institutionalEmailVerified && req\.user\.profile_completed_at\)/);
 });
