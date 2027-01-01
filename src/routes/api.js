@@ -802,10 +802,10 @@ router.get("/student/overview", requireAuth, async (req, res) => {
     [req.user.id]
   );
   const applicationStatus = latestApplication.rows[0]?.status || null;
-  const verified = req.user.verification_status === "approved" &&
+  const studentKycApproved = req.user.verification_status === "approved" &&
     req.user.verified_until && new Date(req.user.verified_until) > new Date() &&
     applicationStatus === "approved";
-  if (!verified || !req.user.institutional_email_verified_at || !req.user.profile_completed_at) {
+  if (!studentKycApproved || !req.user.institutional_email_verified_at || !req.user.profile_completed_at) {
     return res.status(403).json({
       error: "ACCOUNT_NOT_READY",
       message: "Your student registration is incomplete. Wallet and student activity unlock after your student ID is approved and institutional email is verified."
