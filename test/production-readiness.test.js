@@ -183,3 +183,21 @@ test("signup keeps browser draft recovery silent and shows only actionable error
   assert.doesNotMatch(page, /Complete your details and submit current student evidence/);
   assert.match(page, /id="clear-draft"/);
 });
+
+
+test("KYC submission requires all cryptographic secrets and health reports availability accurately", () => {
+  const start = api.indexOf('router.post("/signup/kyc/submit"');
+  const end = api.indexOf('router.get("/signup/kyc/status"', start);
+  assert.ok(start >= 0 && end > start);
+  const route = api.slice(start, end);
+  assert.ok(route.includes("kycCrypto.piiEncryptionConfigured"));
+  assert.ok(route.includes("kycCrypto.identityHashConfigured"));
+  assert.ok(route.includes("kycCrypto.otpHmacConfigured"));
+  assert.ok(api.includes("kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured"));
+});
+
+test("verification expiry CASE parameters are explicitly cast to timestamptz", () => {
+  assert.ok(verification.includes("verified_until=CASE WHEN $3='approved' THEN $4::timestamptz ELSE NULL END"));
+  assert.ok(verification.includes("verified_until=CASE WHEN $1='approved' THEN $4::timestamptz ELSE NULL END"));
+  assert.ok(verification.includes("verified_until=CASE WHEN $1='approved' THEN $2::timestamptz ELSE NULL END"));
+});
