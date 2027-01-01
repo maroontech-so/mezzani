@@ -121,3 +121,22 @@ test("KYC accepts genuine encrypted PDF files and admin reviewers can preview th
   assert.match(admin, /Private student verification PDF/);
   assert.match(adminPage, /\.review-image iframe/);
 });
+
+
+test("loading feedback uses rotating spinners for signup, student actions, payments, and admin operations", () => {
+  const signup = read("../public/assets/js/signup-flow.js");
+  const backend = read("../public/assets/js/meza-backend.js");
+  const dashboard = read("../public/assets/js/dashboard-verification.js");
+  const admin = read("../public/assets/js/meza-admin.js");
+  assert.match(signup, /function busy\(button, active, label\)/);
+  assert.match(signup, /button-spinner/);
+  assert.match(signup, /window\.setInterval/);
+  assert.match(backend, /_institutionBusyTimer/);
+  assert.match(backend, /feedbackTimer = window\.setInterval/);
+  assert.match(backend, /_donationLoadingTimer = window\.setInterval/);
+  assert.match(dashboard, /function setButtonBusy\(button, active/);
+  assert.match(dashboard, /Preparing phone verification/);
+  assert.match(admin, /function setButtonBusy\(button, active/);
+  assert.match(admin, /Checking provider status/);
+  assert.match(admin, /Approving student/);
+});
