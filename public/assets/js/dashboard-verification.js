@@ -15,6 +15,35 @@ function status(message, type = "info") {
   node.className = "mt-3 text-xs leading-5 " + (type === "error" ? "text-red-700" : type === "success" ? "text-emerald-700" : "text-slate-500");
   node.textContent = message;
 }
+function setButtonBusy(button, active, messages = ["Processing…", "Verifying your details…", "Almost there…"]) {
+  if (!button) return;
+  if (active) {
+    if (button._busyTimer) window.clearInterval(button._busyTimer);
+    if (button._busyOriginal === undefined) button._busyOriginal = button.innerHTML;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const spinner = document.createElement("span");
+    spinner.className = "button-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("span");
+    let index = 0;
+    copy.textContent = messages[0] || "Processing…";
+    button.replaceChildren(spinner, copy);
+    button._busyTimer = window.setInterval(() => {
+      index = (index + 1) % messages.length;
+      copy.textContent = messages[index] || messages[0] || "Processing…";
+    }, 1050);
+  } else {
+    if (button._busyTimer) window.clearInterval(button._busyTimer);
+    button._busyTimer = null;
+    if (button._busyOriginal !== undefined) {
+      button.innerHTML = button._busyOriginal;
+      delete button._busyOriginal;
+    }
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+  }
+}
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body) headers.set("Content-Type", "application/json");
@@ -48,7 +77,7 @@ async function loadProfile() {
 }
 $("dashboard-send-phone-code")?.addEventListener("click", async () => {
   const button = $("dashboard-send-phone-code");
-  button.disabled = true;
+  setButtonBusy(button, true, ["Preparing phone verification…", "Requesting a secure SMS code…", "Waiting for confirmation…"]);
   try {
     const phone = toE164($("dashboard-payout-phone").value);
     if (!auth?.currentUser) throw new Error("Sign in to verify your payout phone.");
@@ -70,11 +99,11 @@ $("dashboard-send-phone-code")?.addEventListener("click", async () => {
     $("dashboard-phone-code-panel").hidden = false;
     status("SMS code sent. Enter the six-digit code to confirm this payout number.", "success");
   } catch (error) { status(error.message, "error"); }
-  finally { button.disabled = false; }
+  finally { setButtonBusy(button, false); }
 });
 $("dashboard-confirm-phone-code")?.addEventListener("click", async () => {
   const button = $("dashboard-confirm-phone-code");
-  button.disabled = true;
+  setButtonBusy(button, true, ["Confirming SMS code…", "Linking your verified phone…", "Updating payout access…"]);
   try {
     const code = String($("dashboard-phone-code").value || "").trim();
     if (!/^\d{6}$/.test(code)) throw new Error("Enter the six-digit SMS code.");
@@ -90,7 +119,7 @@ $("dashboard-confirm-phone-code")?.addEventListener("click", async () => {
     await loadProfile();
     status("Phone verified. Your payout contact is now confirmed.", "success");
   } catch (error) { status(error.message, "error"); }
-  finally { button.disabled = false; }
+  finally { setButtonBusy(button, false); }
 });
 async function init() {
   const panel = $("payout-verification-panel");
