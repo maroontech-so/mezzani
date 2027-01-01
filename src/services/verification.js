@@ -46,11 +46,11 @@ export async function sendStudentSignupOtp(input, institution, requestMeta = {})
   const email = String(input.institutionalEmail || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + email);
   const duplicate = await query(
-    "SELECT id FROM users WHERE (institutional_email_hash=$1 OR LOWER(email)=$2) AND ($3::text IS NULL OR firebase_uid<>$3) LIMIT 1",
+    "SELECT id FROM users WHERE ((institutional_email_hash=$1 AND institutional_email_verified_at IS NOT NULL) OR (LOWER(email)=$2 AND firebase_email_verified_at IS NOT NULL)) AND ($3::text IS NULL OR firebase_uid<>$3) LIMIT 1",
     [emailHash, email, input.firebaseUid || null]
   );
   if (duplicate.rowCount) {
-    throw Object.assign(new Error("An account already uses this email address. Sign in to continue instead of creating another account."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
+    throw Object.assign(new Error("A verified Meza account already uses this email address. Sign in to that account to continue."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
   }
 
   const recent = await query(
@@ -116,11 +116,11 @@ export async function createFirebaseStudentSignupChallenge(input, institution, r
 
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + email);
   const duplicate = await query(
-    "SELECT id FROM users WHERE (institutional_email_hash=$1 OR LOWER(email)=$2) AND firebase_uid<>$3 LIMIT 1",
+    "SELECT id FROM users WHERE ((institutional_email_hash=$1 AND institutional_email_verified_at IS NOT NULL) OR (LOWER(email)=$2 AND firebase_email_verified_at IS NOT NULL)) AND firebase_uid<>$3 LIMIT 1",
     [emailHash, email, firebaseUid]
   );
   if (duplicate.rowCount) {
-    throw Object.assign(new Error("An account already uses this institutional email. Sign in to that account instead of creating another one."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
+    throw Object.assign(new Error("A verified Meza account already uses this institutional email. Sign in to that account instead."), { status: 409, code: "ACCOUNT_ALREADY_EXISTS" });
   }
 
   const recent = await query(
@@ -381,10 +381,14 @@ export async function getVerifiedStudentSignupSession(token, firebaseUser, body)
 export async function sendInstitutionalOtp(user, email, institution) {
   const normalized = String(email || "").trim().toLowerCase();
   const emailHash = hmacHex(process.env.IDENTITY_HMAC_KEY, "institutional-email:" + normalized);
-  const duplicate = await query("SELECT id FROM users WHERE institutional_email_hash=$1 AND id<>$2", [emailHash, user.id]);
+  const duplicate = await query(
+    "SELECT id FROM users WHERE id<>$2 AND ((institutional_email_hash=$1 AND institutional_email_verified_at IS NOT NULL) OR (LOWER(email)=$3 AND firebase_email_verified_at IS NOT NULL)) LIMIT 1",
+    [emailHash, user.id, normalized]
+  );
   if (duplicate.rowCount) {
-    const error = new Error("This institutional email is already linked to another Meza account.");
+    const error = new Error("This institutional email is verified on another Meza account. Sign in to that account instead.");
     error.status = 409;
+    error.code = "ACCOUNT_ALREADY_EXISTS";
     throw error;
   }
 
@@ -443,13 +447,33 @@ export async function confirmInstitutionalOtp(user, email, institutionCode, otp)
     throw Object.assign(new Error("That verification code is incorrect."), { status: 400 });
   }
 
-  await withTransaction(async (client) => {
-    await client.query("UPDATE email_otp_challenges SET consumed_at=NOW() WHERE id=$1", [challenge.id]);
-    await client.query(
-      "UPDATE users SET institutional_email_ciphertext=$1,institutional_email_hash=$2,institutional_domain=$3,institutional_email_verified_at=NOW(),institution_code=$4,verification_status=CASE WHEN verification_status IN ('pending_manual_review','approved','rejected') THEN verification_status ELSE 'email_verified' END,updated_at=NOW() WHERE id=$5",
-      [encryptPII(normalized), emailHash, normalized.split("@")[1], institutionCode, user.id]
-    );
-  });
+  try {
+    await withTransaction(async (client) => {
+      const duplicate = await client.query(
+        "SELECT id FROM users WHERE id<>$2 AND ((institutional_email_hash=$1 AND institutional_email_verified_at IS NOT NULL) OR (LOWER(email)=$3 AND firebase_email_verified_at IS NOT NULL)) LIMIT 1",
+        [emailHash, user.id, normalized]
+      );
+      if (duplicate.rowCount) {
+        throw Object.assign(
+          new Error("This institutional email is verified on another Meza account. Sign in to that account instead."),
+          { status: 409, code: "ACCOUNT_ALREADY_EXISTS" }
+        );
+      }
+      await client.query("UPDATE email_otp_challenges SET consumed_at=NOW() WHERE id=$1", [challenge.id]);
+      await client.query(
+        "UPDATE users SET institutional_email_ciphertext=$1,institutional_email_hash=$2,institutional_domain=$3,institutional_email_verified_at=NOW(),institution_code=$4,verification_status=CASE WHEN verification_status IN ('pending_manual_review','approved','rejected') THEN verification_status ELSE 'email_verified' END,updated_at=NOW() WHERE id=$5",
+        [encryptPII(normalized), emailHash, normalized.split("@")[1], institutionCode, user.id]
+      );
+    });
+  } catch (error) {
+    if (error?.code === "23505" && error?.constraint === "users_verified_institutional_email_hash_uidx") {
+      throw Object.assign(
+        new Error("This institutional email was just verified on another Meza account. Sign in to that account instead."),
+        { status: 409, code: "ACCOUNT_ALREADY_EXISTS" }
+      );
+    }
+    throw error;
+  }
   return { verified: true, institution: institution.name };
 }
 
