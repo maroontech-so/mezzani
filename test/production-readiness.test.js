@@ -157,3 +157,27 @@ test("students can reach KYC and validate institutional email before Firebase an
   assert.match(navigationHandler, /showStep\("kyc"\)/);
   assert.match(submitHandler, /await ensureAnonymousAuth\(\)/);
 });
+
+
+test("KYC reports unavailable encryption as a controlled service error instead of an unhandled 500", () => {
+  const start = api.indexOf('router.post("/signup/kyc/submit"');
+  const end = api.indexOf('router.get("/signup/kyc/status"', start);
+  assert.ok(start >= 0 && end > start);
+  const route = api.slice(start, end);
+  assert.match(route, /cryptoReadiness\(\)\.piiEncryptionConfigured/);
+  assert.match(route, /res\.status\(503\)/);
+  assert.match(route, /SECURE_STORAGE_UNAVAILABLE/);
+});
+
+test("signup keeps browser draft recovery silent and shows only actionable errors", () => {
+  const signup = read("../public/assets/js/signup-flow.js");
+  const page = read("../public/signup.html");
+  assert.match(signup, /localStorage\.setItem\(DRAFT_KEY/);
+  assert.match(signup, /target === notice && type !== "error"/);
+  assert.doesNotMatch(signup, /showDraftStatus/);
+  assert.doesNotMatch(signup, /Institution register loaded/);
+  assert.doesNotMatch(signup, /Progress saved on this device/);
+  assert.doesNotMatch(page, /Your progress is saved on this device/);
+  assert.doesNotMatch(page, /Complete your details and submit current student evidence/);
+  assert.match(page, /id="clear-draft"/);
+});
