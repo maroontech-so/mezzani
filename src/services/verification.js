@@ -451,11 +451,18 @@ function similarity(a, b) {
 }
 
 function isSupportedImage(buffer) {
-  if (buffer.length < 12) return false;
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
   const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   const png = buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
   const webp = buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP";
   return jpeg || png || webp;
+}
+
+function isSupportedPdf(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  if (buffer.toString("ascii", 0, 5) !== "%PDF-") return false;
+  const tail = buffer.subarray(Math.max(0, buffer.length - 2048));
+  return tail.includes(Buffer.from("%%EOF"));
 }
 
 async function runOcr(filePath) {
@@ -508,9 +515,13 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   if (!databaseStorage && !filesystemStorage) {
     throw Object.assign(new Error("Student document storage is not safely configured. Set KYC_STORAGE_PROVIDER=database or configure a durable encrypted filesystem volume."), { status: 503, code: "KYC_STORAGE_NOT_DURABLE" });
   }
-  if (!file?.buffer) throw Object.assign(new Error("Upload a student ID photo or a cropped student portal header."), { status: 400 });
+  if (!file?.buffer) throw Object.assign(new Error("Upload a student ID image or PDF document."), { status: 400 });
   if (file.size > 5 * 1024 * 1024) throw Object.assign(new Error("The document must not exceed 5 MB."), { status: 400 });
-  if (!isSupportedImage(file.buffer)) throw Object.assign(new Error("Only genuine JPEG, PNG or WebP images are accepted."), { status: 400 });
+  const isPdf = isSupportedPdf(file.buffer);
+  const isImage = isSupportedImage(file.buffer);
+  if (!isPdf && !isImage) {
+    throw Object.assign(new Error("Upload a genuine JPEG, PNG, WebP or PDF document. The file content must match its format."), { status: 400, code: "UNSUPPORTED_KYC_DOCUMENT" });
+  }
   if (String(input.consent_accepted) !== "true") throw Object.assign(new Error("You must accept the document-processing privacy notice before uploading."), { status: 400 });
   if (String(input.is_adult) !== "true") throw Object.assign(new Error("Applicants under 18 cannot be processed until Meza has a verified guardian-consent workflow."), { status: 403 });
   if (!["student_id","portal_header"].includes(input.document_type)) throw Object.assign(new Error("Choose a supported document type."), { status: 400 });
@@ -544,37 +555,48 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   if (registrationNumber.length < 4 || registrationNumber.length > 80) throw Object.assign(new Error("Enter a valid registration number."), { status: 400 });
   if (declaredName.length < 3 || declaredName.length > 150) throw Object.assign(new Error("Enter your name as it appears on your student record."), { status: 400 });
 
+  const mimeType = isPdf ? "application/pdf" : "image/jpeg";
   let processed;
-  try {
-    processed = await sharp(file.buffer, { failOn: "error" })
-      .rotate()
-      .resize({ width: 2200, height: 2200, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 82, mozjpeg: true })
-      .toBuffer();
-  } catch {
-    throw Object.assign(new Error("The uploaded image could not be decoded. Try a clearer JPEG, PNG or WebP image."), { status: 400 });
+  if (isPdf) {
+    // PDFs are retained as-is and sent for manual review; no PDF parser or OCR engine
+    // is run against an untrusted uploaded PDF on the application server.
+    processed = file.buffer;
+  } else {
+    try {
+      processed = await sharp(file.buffer, { failOn: "error" })
+        .rotate()
+        .resize({ width: 2200, height: 2200, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 82, mozjpeg: true })
+        .toBuffer();
+    } catch {
+      throw Object.assign(new Error("The uploaded image could not be decoded. Try a clearer JPEG, PNG or WebP image."), { status: 400 });
+    }
   }
 
   const fingerprint = hashRegistrationNumber(institution.code, registrationNumber);
   const storageRoot = process.env.KYC_STORAGE_DIR || path.resolve(".private/kyc");
   await fs.mkdir(storageRoot, { recursive: true, mode: 0o700 });
-  const storageKey = crypto.randomUUID() + ".jpg.enc";
+  const storageKey = crypto.randomUUID() + (isPdf ? ".pdf.enc" : ".jpg.enc");
   const storagePath = path.join(storageRoot, storageKey);
   const temporaryOcrPath = path.join(storageRoot, crypto.randomUUID() + ".ocr.jpg");
 
   let ocrText = "";
-  let ocrOutcome = { outcome: "ocr_unavailable", confidence: 0, reasons: ["ocr_unavailable"], passed: false };
-  try {
-    await fs.writeFile(temporaryOcrPath, processed, { mode: 0o600, flag: "wx" });
-    ocrText = await runOcr(temporaryOcrPath);
-    ocrOutcome = evaluateOcr(ocrText, declaredName, institution, registrationNumber);
-  } catch (error) {
-    console.warn("Tesseract could not process this submission:", error.message);
-  } finally {
-    await fs.unlink(temporaryOcrPath).catch(() => {});
+  let ocrOutcome = isPdf
+    ? { outcome: "pdf_manual_review", confidence: 0, reasons: ["pdf_requires_manual_review"], passed: false }
+    : { outcome: "ocr_unavailable", confidence: 0, reasons: ["ocr_unavailable"], passed: false };
+  if (!isPdf) {
+    try {
+      await fs.writeFile(temporaryOcrPath, processed, { mode: 0o600, flag: "wx" });
+      ocrText = await runOcr(temporaryOcrPath);
+      ocrOutcome = evaluateOcr(ocrText, declaredName, institution, registrationNumber);
+    } catch (error) {
+      console.warn("Tesseract could not process this submission:", error.message);
+    } finally {
+      await fs.unlink(temporaryOcrPath).catch(() => {});
+    }
   }
 
-  // The persistent copy is encrypted; the plaintext OCR file is removed immediately.
+  // The persistent copy is encrypted; temporary plaintext OCR files are removed immediately.
   const encryptedDocument = encryptPII(processed.toString("base64"));
   if (filesystemStorage) {
     await fs.writeFile(storagePath, encryptedDocument, { encoding: "utf8", mode: 0o600, flag: "wx" });
@@ -602,8 +624,8 @@ export async function submitStudentVerification(user, input, file, requestMeta =
       );
       if (!autoApprove) {
         await client.query(
-          "INSERT INTO verification_documents(request_id,storage_key,mime_type,byte_size,purge_after,storage_ciphertext) VALUES($1,$2,'image/jpeg',$3,NOW()+INTERVAL '7 days',$4)",
-          [id, storageKey, processed.length, databaseStorage ? encryptedDocument : null]
+          "INSERT INTO verification_documents(request_id,storage_key,mime_type,byte_size,purge_after,storage_ciphertext) VALUES($1,$2,$3,$4,NOW()+INTERVAL '7 days',$5)",
+          [id, storageKey, mimeType, processed.length, databaseStorage ? encryptedDocument : null]
         );
       }
       await client.query(
