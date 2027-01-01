@@ -66,3 +66,17 @@ test("mobile signup keeps the clean layout and both review controls", () => {
   assert.match(html, /id="refresh-kyc-status"/);
   assert.match(html, /id="loader-success"/);
 });
+
+
+test("logged-in applicants verify an institutional inbox and resume student ID submission on the same account", () => {
+  assert.match(api, /router\.post\("\/student\/verification\/submit", requireAuth/);
+  assert.match(api, /router\.post\("\/student\/registration\/complete"/);
+  assert.match(api, /verification_status=CASE WHEN verification_status IN \('pending_manual_review','approved','rejected'\)/);
+  assert.match(signup, /prefillAuthenticatedRegistration\(status\)/);
+  assert.match(signup, /isCompletionEmailVerified\(\)/);
+  assert.match(signup, /await api\("\/student\/verification\/submit"/);
+  assert.match(signup, /await api\("\/student\/registration\/complete"/);
+  assert.match(signup, /Your student ID is already awaiting review/);
+  assert.match(html, /id="completion-email-panel"/);
+  assert.match(html, /id="existing-account-completion-note"/);
+});
