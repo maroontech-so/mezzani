@@ -408,7 +408,8 @@ test("student overview endpoint refuses to create or disclose wallet data before
   const end = apiSource.indexOf('router.post("/student/payouts"', start);
   assert.ok(start >= 0 && end > start);
   const route = apiSource.slice(start, end);
-  assert.match(route, /req\.user\.verification_status !== "approved"/);
+  assert.match(route, /studentKycApproved = req\.user\.verification_status === "approved"/);
+  assert.match(route, /if \(!studentKycApproved/);
   assert.match(route, /!req\.user\.institutional_email_verified_at/);
   assert.match(route, /!req\.user\.profile_completed_at/);
   assert.match(route, /ACCOUNT_NOT_READY/);
