@@ -71,7 +71,7 @@ test("mobile signup keeps the clean layout and both review controls", () => {
 test("logged-in applicants verify an institutional inbox and resume student ID submission on the same account", () => {
   assert.match(api, /router\.post\("\/student\/verification\/submit", requireAuth/);
   assert.match(api, /router\.post\("\/student\/registration\/complete"/);
-  assert.match(api, /verification_status=CASE WHEN verification_status IN \('pending_manual_review','approved','rejected'\)/);
+  assert.match(verification, /verification_status=CASE WHEN verification_status IN \('pending_manual_review','approved','rejected'\)/);
   assert.match(signup, /prefillAuthenticatedRegistration\(status\)/);
   assert.match(signup, /isCompletionEmailVerified\(\)/);
   assert.match(signup, /await api\("\/student\/verification\/submit"/);
