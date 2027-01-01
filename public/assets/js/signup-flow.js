@@ -29,6 +29,11 @@ let documentPreviewUrl = "";
 
 function showNotice(message, type = "info", target = notice) {
   if (!target) return;
+  if (target === notice && type !== "error") {
+    target.hidden = true;
+    return;
+  }
+  target.hidden = false;
   target.className = "notice " + type;
   target.textContent = String(message || "");
   target.setAttribute("role", type === "error" ? "alert" : "status");
@@ -75,23 +80,7 @@ function busy(button, active, label) {
 }
 function setPageLoader(active) {
   const loader = $("page-loader");
-  if (!loader) return;
-  if (active) {
-    const messages = ["Preparing your registration…", "Loading the institution register…", "Securing your session…"];
-    let index = 0;
-    loader.hidden = false;
-    const copy = $("page-loader-text");
-    if (copy) copy.textContent = messages[0];
-    if (pageLoaderTimer) window.clearInterval(pageLoaderTimer);
-    pageLoaderTimer = window.setInterval(() => {
-      index = (index + 1) % messages.length;
-      if (copy) copy.textContent = messages[index];
-    }, 1050);
-  } else {
-    if (pageLoaderTimer) window.clearInterval(pageLoaderTimer);
-    pageLoaderTimer = null;
-    loader.hidden = true;
-  }
+  if (loader) loader.hidden = !active;
 }
 function value(id) {
   return String($(id)?.value || "").trim();
@@ -196,13 +185,13 @@ function updateInstitutionalEmailFeedback() {
   if (!email) {
     input.removeAttribute("aria-invalid");
     feedback.className = "field-hint";
-    feedback.textContent = "Use the email address issued by your selected university or college.";
+    feedback.textContent = "Use your university email.";
     return false;
   }
   const issue = institutionEmailIssue(email);
   input.setAttribute("aria-invalid", issue ? "true" : "false");
   feedback.className = "field-hint " + (issue ? "error" : "success");
-  feedback.textContent = issue || "Institutional email format and domain look correct.";
+  feedback.textContent = issue || "Valid institutional email.";
   return !issue;
 }
 function validateInstitutionalEmail() {
@@ -254,10 +243,6 @@ function showStep(name) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (name !== "done") scheduleDraftSave();
 }
-function showDraftStatus(message) {
-  const status = $("draft-status");
-  if (status) status.textContent = message;
-}
 function draftValues() {
   const values = {};
   for (const id of DRAFT_FIELDS) {
@@ -275,9 +260,8 @@ function saveDraft() {
       values: draftValues(),
       updatedAt: Date.now()
     }));
-    showDraftStatus("Progress saved on this device.");
   } catch {
-    showDraftStatus("Browser storage is unavailable. Keep this tab open to preserve your progress.");
+    // Browser storage can be unavailable in private browsing; registration can continue.
   }
 }
 function scheduleDraftSave() {
@@ -297,11 +281,10 @@ function restoreDraft() {
       const element = $(id);
       if (element && DRAFT_FIELDS.includes(id)) element.value = String(savedValue ?? "");
     }
-    showDraftStatus("Your saved details have been restored.");
     if (value("reg-email")) updateInstitutionalEmailFeedback();
     return STEPS.includes(draft.step) && !["done", "account"].includes(draft.step) ? draft.step : "profile";
   } catch {
-    showDraftStatus("A saved draft could not be read. You can start a new registration.");
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* Storage unavailable. */ }
     return null;
   }
 }
@@ -319,8 +302,6 @@ function clearDraft() {
   if (saveTimer) window.clearTimeout(saveTimer);
   saveTimer = null;
   try { localStorage.removeItem(DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
-  showDraftStatus("Saved details cleared from this browser.");
-  showNotice("Your local draft has been cleared. Any application already submitted remains with Meza.", "info");
 }
 function formatFileSize(bytes) {
   return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(2) + " MB";
@@ -401,7 +382,7 @@ function initializeDocumentPicker() {
     event.preventDefault();
     event.stopPropagation();
     clearDocumentPreview();
-    showNotice("The selected document was removed. Choose another file when ready.", "info");
+
   });
 }
 async function loadInstitutions() {
@@ -414,11 +395,9 @@ async function loadInstitutions() {
     select.replaceChildren(new Option("Choose your university or college", ""));
     for (const item of institutions) select.add(new Option(item.name, item.code));
     if (!institutions.length) throw new Error("The institution register is empty. Contact Meza support.");
-    $("institution-note").textContent = "Choose your institution to validate its official student email domain.";
-    showNotice("Institution register loaded. Your details are saved automatically on this device.", "success");
+
   } catch (error) {
-    select.replaceChildren(new Option("Institution list unavailable — refresh to retry", ""));
-    showNotice(error.message, "error");
+    select.replaceChildren(new Option("Institution list unavailable", ""));
     throw error;
   }
 }
@@ -434,11 +413,7 @@ function validateKyc() {
 
 $("reg-institution").addEventListener("change", () => {
   const item = selectedInstitution();
-  $("institution-note").textContent = item
-    ? (item.institutional_email_enabled
-      ? "Your email must use one of this institution's approved domains."
-      : "Institutional email verification is not enabled yet. Contact Meza support for assisted review.")
-    : "Choose your institution to validate its official student email domain.";
+
   if (value("reg-email")) updateInstitutionalEmailFeedback();
   scheduleDraftSave();
 });
@@ -452,7 +427,6 @@ $("to-contacts").addEventListener("click", () => {
   try {
     validateProfile();
     showStep("contacts");
-    showNotice("Student profile details look good. Add your contact information.", "success");
   } catch (error) {
     showNotice(error.message, "error");
   }
@@ -462,7 +436,6 @@ $("to-kyc").addEventListener("click", (event) => {
   try {
     validateContacts();
     showStep("kyc");
-    showNotice("Your contact details are ready. Enter your institutional email and upload student evidence. A secure Firebase session is created when you submit your application.", "success");
   } catch (error) {
     showNotice(error.message, "error");
   }
@@ -496,8 +469,7 @@ $("submit-kyc").addEventListener("click", async (event) => {
     form.set("document", file);
     const result = await api("/signup/kyc/submit", { method: "POST", body: form });
     showStep("email");
-    showNotice(result.message || "Your student ID was submitted for review.", "success", statusBox);
-    showNotice("Student evidence submitted. Your application is now awaiting review.", "success");
+    showNotice("Awaiting review.", "warning", statusBox);
   } catch (error) {
     showNotice(error.message || "Meza could not submit your student document.", "error");
   } finally {
@@ -508,14 +480,14 @@ $("submit-kyc").addEventListener("click", async (event) => {
 async function checkKycStatus() {
   const status = await api("/signup/kyc/status");
   if (status.approved) {
-    showNotice("Your student ID has been approved. You can now request the institutional email code.", "success", statusBox);
+    showNotice("Approved. Request your email code.", "success", statusBox);
     $("check-kyc-status").dataset.approved = "true";
     $("check-kyc-status")._idleHTML = "Request institutional email code";
   } else if (status.verificationStatus === "rejected") {
     $("check-kyc-status").dataset.approved = "false";
-    showNotice("Your student ID was not approved. Contact Meza support for guidance on the next step.", "error", statusBox);
+    showNotice("Not approved. Contact support.", "error", statusBox);
   } else {
-    showNotice("Your student ID is still awaiting review. The email code will be available after approval.", "warning", statusBox);
+    showNotice("Awaiting review.", "warning", statusBox);
   }
   return status;
 }
@@ -553,7 +525,7 @@ async function requestEmailOtp() {
     sessionStorage.setItem("meza.signupToken", signupToken);
     $("email-otp-panel").hidden = false;
     showNotice("A six-digit code was sent to " + (result.email || pendingEmail) + ". It expires in 10 minutes.", "success", statusBox);
-    showNotice("Check your institutional inbox and Spam/Junk. The code is valid for 10 minutes.", "success");
+
   } catch (error) {
     showNotice(error.message, "error", statusBox);
   } finally {
@@ -580,7 +552,7 @@ $("confirm-email-otp").addEventListener("click", async (event) => {
     if (!result.verified) throw new Error("The institutional email code could not be confirmed.");
     sessionStorage.setItem("meza.signupEmailVerified", "true");
     showStep("account");
-    showNotice("Institutional email verified. Create your password to finish registration.", "success");
+
   } catch (error) {
     showNotice(error.message, "error", statusBox);
   } finally {
@@ -627,7 +599,7 @@ $("complete-registration").addEventListener("click", async (event) => {
     localStorage.removeItem(DRAFT_KEY);
     showDraftStatus("Registration completed.");
     showStep("done");
-    showNotice("Your Meza account has been created successfully.", "success");
+
   } catch (error) {
     const messages = {
       "auth/email-already-in-use": "This institutional email already has a Firebase account. Sign in to that account instead.",
