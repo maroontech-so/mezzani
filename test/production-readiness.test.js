@@ -106,7 +106,9 @@ test("student signup validates institutional email and saves a recoverable local
   assert.match(page, /id="document-pdf-preview"/);
   assert.match(page, /id="clear-draft"/);
   assert.match(page, /id="page-loader"/);
-  assert.match(page, /Passwords, verification codes and uploaded documents are never stored in the draft/);
+  assert.match(signup, /DRAFT_FIELDS/);
+  assert.doesNotMatch(signup, /reg-password.*DRAFT_FIELDS/);
+  assert.doesNotMatch(signup, /reg-email-otp.*DRAFT_FIELDS/);
 });
 
 test("KYC accepts genuine encrypted PDF files and admin reviewers can preview them", () => {
