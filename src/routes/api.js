@@ -338,11 +338,11 @@ router.get("/config", (req, res) => {
 
 router.get("/institutions", async (req, res) => {
   const result = await query(
-    "SELECT code,name,kind,recognition_status,official_website,(cardinality(domains)>0) AS institutional_email_enabled FROM institutions WHERE active=TRUE ORDER BY name ASC"
+    "SELECT code,name,kind,recognition_status,official_website,domains,(cardinality(domains)>0) AS institutional_email_enabled FROM institutions WHERE active=TRUE ORDER BY name ASC"
   );
   res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
   res.json({
-    institutions: result.rows,
+    institutions: result.rows.map((row) => ({ ...row, email_domains: row.domains || [] })),
     registerDate: "2026-11-05",
     source: "Commission for University Education, Kenya"
   });
@@ -1135,7 +1135,8 @@ router.get("/admin/verifications/:id/document", requireAuth, requireAdmin, async
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Content-Disposition", "inline; filename=\"student-verification.jpg\"");
+  const extension = document.mimeType === "application/pdf" ? "pdf" : "jpg";
+  res.setHeader("Content-Disposition", "inline; filename=\"student-verification." + extension + "\"");
   res.status(200).send(imageBytes);
 });
 
