@@ -284,24 +284,44 @@ export async function completeStudentSignupFromOtp(token, firebaseUser, consentM
     if (!email || email !== details.institutionalEmail) {
       throw Object.assign(new Error("Link the same institutional email address that received the verification code."), { status: 403, code: "SIGNUP_EMAIL_MISMATCH" });
     }
-    const userResult = await client.query("SELECT id,verification_status,verified_until,institution_code FROM users WHERE firebase_uid=$1 FOR UPDATE", [firebaseUser.uid]);
+    const userResult = await client.query(
+      "SELECT id,verification_status,verified_until,institution_code,institutional_email_verified_at,profile_completed_at FROM users WHERE firebase_uid=$1 FOR UPDATE",
+      [firebaseUser.uid]
+    );
     const user = userResult.rows[0];
-    if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
-      throw Object.assign(new Error("Your student ID must be approved before account registration can be completed."), { status: 403, code: "STUDENT_KYC_NOT_APPROVED" });
+    const applicationResult = user ? await client.query(
+      "SELECT status FROM verification_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+      [user.id]
+    ) : { rows: [] };
+    const applicationStatus = applicationResult.rows[0]?.status || null;
+    const kycApproved = user?.verification_status === "approved" &&
+      user.verified_until && new Date(user.verified_until) > new Date() &&
+      applicationStatus === "approved";
+    const kycPendingReview = user?.verification_status === "pending_manual_review" &&
+      applicationStatus === "pending_manual_review";
+    if (!user || (!kycApproved && !kycPendingReview)) {
+      throw Object.assign(new Error("Your student ID application must be received and remain eligible for review before account creation can finish."), { status: 403, code: "STUDENT_KYC_NOT_READY" });
     }
     if (String(user.institution_code) !== String(challenge.institution_code)) {
       throw Object.assign(new Error("Your verified institution does not match the email verification request."), { status: 409, code: "SIGNUP_INSTITUTION_MISMATCH" });
     }
-    await client.query(
-      "UPDATE users SET email=$1,institutional_email_verified_at=COALESCE(institutional_email_verified_at,NOW()),profile_completed_at=NOW(),updated_at=NOW() WHERE id=$2",
-      [email, user.id]
+    const update = await client.query(
+      "UPDATE users SET email=$1,institutional_email_verified_at=COALESCE(institutional_email_verified_at,NOW()),profile_completed_at=CASE WHEN $3 THEN COALESCE(profile_completed_at,NOW()) ELSE profile_completed_at END,updated_at=NOW() WHERE id=$2 RETURNING profile_completed_at",
+      [email, user.id, Boolean(kycApproved)]
     );
+    const registrationComplete = Boolean(kycApproved && update.rows[0]?.profile_completed_at);
     await client.query(
       "INSERT INTO privacy_consents(user_id,purpose,policy_version,accepted,accepted_at,ip_hash,user_agent) VALUES($1,'terms_of_service',$2,TRUE,NOW(),$3,$4),($1,'account_privacy',$5,TRUE,NOW(),$3,$4)",
       [user.id, "meza-terms-v1", consentMeta.ipHash || null, String(consentMeta.userAgent || "").slice(0, 300), "meza-privacy-v2"]
     );
     await client.query("UPDATE student_signup_challenges SET consumed_at=NOW() WHERE id=$1 AND consumed_at IS NULL", [challenge.id]);
-    return { completed: true, email, institutionCode: user.institution_code, verificationStatus: user.verification_status };
+    return {
+      completed: true,
+      registrationComplete,
+      email,
+      institutionCode: user.institution_code,
+      verificationStatus: user.verification_status
+    };
   });
 }
 
@@ -471,40 +491,58 @@ async function runOcr(filePath) {
   return String(result.stdout || "");
 }
 
+function normalizeOcrText(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
 export function evaluateOcr(text, declaredName, institution, registrationNumber) {
   const rawText = String(text || "");
-  const normalizedText = rawText.toLowerCase();
-  const targetName = String(declaredName || "").trim();
-  const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const targetTokens = targetName.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 1);
-  const lineScore = lines.reduce((best, line) => Math.max(best, similarity(line, targetName)), 0);
-  const ocrTokens = new Set(normalizedText.split(/[^a-z0-9]+/).filter(Boolean));
-  const allNameTokensPresent = targetTokens.length >= 2 && targetTokens.every((token) => ocrTokens.has(token));
-  const nameScore = Math.max(lineScore, allNameTokensPresent ? 0.9 : 0);
-
-  const institutionFound = [institution.name, ...(institution.aliases || [])]
-    .some((alias) => normalizedText.includes(String(alias).toLowerCase()));
-
+  const normalizedText = normalizeOcrText(rawText);
+  const compactText = normalizedText.replace(/[^a-z0-9]/g, "");
+  const targetTokens = normalizeOcrText(declaredName).split(" ").filter((token) => token.length > 1);
+  const ocrTokens = new Set(normalizedText.split(" ").filter(Boolean));
+  let matchedNameTokens = 0;
+  for (const target of targetTokens) {
+    const matched = [...ocrTokens].some((candidate) => {
+      if (candidate === target) return true;
+      return Math.min(candidate.length, target.length) >= 4 && similarity(candidate, target) >= 0.8;
+    });
+    if (matched) matchedNameTokens += 1;
+  }
+  const nameScore = targetTokens.length ? matchedNameTokens / targetTokens.length : 0;
+  const institutionCandidates = [institution?.name, ...(institution?.aliases || [])]
+    .map(normalizeOcrText)
+    .filter(Boolean);
+  const institutionFound = institutionCandidates.some((candidate) => normalizedText.includes(candidate));
   const registrationNormalized = String(registrationNumber || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const textNormalized = normalizedText.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const regPresent = registrationNormalized.length >= 4 && textNormalized.includes(registrationNormalized);
-  const patternFound = (institution.registration_patterns || []).some((pattern) => {
-    try { return new RegExp(pattern, "i").test(rawText); } catch { return false; }
-  });
-
+  const regPresent = registrationNormalized.length >= 4 && compactText.toUpperCase().includes(registrationNormalized);
   const year = new Date().getFullYear();
   const yearFound = normalizedText.includes(String(year)) || normalizedText.includes(String(year + 1));
   const reasons = [];
-  if (nameScore < 0.72) reasons.push("name_not_confidently_matched");
+  if (nameScore < 0.5 || matchedNameTokens === 0) reasons.push("name_not_confidently_matched");
   if (!institutionFound) reasons.push("institution_name_not_found");
-  if (!regPresent || !patternFound) reasons.push("registration_number_not_confirmed");
+  if (!regPresent) reasons.push("registration_number_not_confirmed");
   if (!yearFound) reasons.push("current_academic_year_not_found");
 
+  // 50% of the declared name tokens is enough when one token is confidently
+  // read, but the active institution's verified name and student number must match.
+  const passed = targetTokens.length > 0 && matchedNameTokens > 0 &&
+    nameScore >= 0.5 && institutionFound && regPresent;
   return {
-    outcome: reasons.length === 0 ? "likely_match" : "uncertain_match",
+    outcome: passed ? "likely_match" : "uncertain_match",
     confidence: Math.round(nameScore * 100),
+    matchedNameTokens,
+    totalNameTokens: targetTokens.length,
+    institutionFound,
+    registrationNumberFound: regPresent,
     reasons,
-    passed: reasons.length === 0
+    passed
   };
 }
 
@@ -701,7 +739,7 @@ export async function autoApprovePendingStudentVerification(userId) {
     if (!updated.rowCount) return null;
 
     await client.query(
-      "UPDATE users SET verification_status='approved',verified_at=NOW(),verified_until=$1::timestamptz,updated_at=NOW() WHERE id=$2",
+      "UPDATE users SET verification_status='approved',verified_at=NOW(),verified_until=$1::timestamptz,profile_completed_at=CASE WHEN institutional_email_verified_at IS NOT NULL THEN COALESCE(profile_completed_at,NOW()) ELSE profile_completed_at END,updated_at=NOW() WHERE id=$2",
       [verifiedUntil, userId]
     );
 
@@ -748,7 +786,7 @@ export async function decideVerification({ requestId, decision, reviewerUid, not
       [decision, reviewerUid, String(notes || "").slice(0, 1000), decision === "approved" ? until : null, requestId]
     );
     await client.query(
-      "UPDATE users SET verification_status=$1,verified_at=CASE WHEN $1='approved' THEN NOW() ELSE NULL END,verified_until=CASE WHEN $1='approved' THEN $2::timestamptz ELSE NULL END,updated_at=NOW() WHERE id=$3",
+      "UPDATE users SET verification_status=$1,verified_at=CASE WHEN $1='approved' THEN NOW() ELSE NULL END,verified_until=CASE WHEN $1='approved' THEN $2::timestamptz ELSE NULL END,profile_completed_at=CASE WHEN $1='approved' AND institutional_email_verified_at IS NOT NULL THEN COALESCE(profile_completed_at,NOW()) ELSE profile_completed_at END,updated_at=NOW() WHERE id=$3",
       [decision, decision === "approved" ? until : null, item.owner_id]
     );
     await client.query("DELETE FROM verification_documents WHERE request_id=$1", [requestId]);

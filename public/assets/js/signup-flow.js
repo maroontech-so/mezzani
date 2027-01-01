@@ -23,6 +23,7 @@ let signupToken = sessionStorage.getItem("meza.signupToken") || "";
 let pendingEmail = "";
 let institutions = [];
 let currentStep = "profile";
+let currentKycStatus = null;
 let saveTimer = null;
 let pageLoaderTimer = null;
 let documentPreviewUrl = "";
@@ -114,7 +115,7 @@ function showPendingKycStatus(status, justSubmitted = false) {
   button.textContent = "Refresh review status";
   showNotice(justSubmitted ? "Application received." : "Student ID review in progress.", justSubmitted ? "success" : "warning", statusBox);
   const reason = status?.reviewReason || "A Meza reviewer needs to confirm your student ID.";
-  setKycDetail(reason + " Your application is saved, so you do not need to submit it again. Email verification unlocks as soon as your student ID is approved.");
+  setKycDetail(reason + " Your application is saved. You can verify your institutional email now; student registration remains incomplete until the ID review is approved.");
 }
 function value(id) {
   return String($(id)?.value || "").trim();
@@ -139,12 +140,22 @@ function friendlyFirebaseError(error) {
   return messages[error?.code] || error?.message || "The request could not be completed. Please try again.";
 }
 async function api(path, options = {}) {
-  const headers = new Headers(options.headers || {});
+  const baseHeaders = new Headers(options.headers || {});
   const isForm = options.body instanceof FormData;
-  if (options.body && !isForm) headers.set("Content-Type", "application/json");
-  if (auth?.currentUser) headers.set("Authorization", "Bearer " + await auth.currentUser.getIdToken());
+  if (options.body && !isForm) baseHeaders.set("Content-Type", "application/json");
+  if (auth) await auth.authStateReady();
+  const user = auth?.currentUser || null;
+  if (!user) {
+    throw Object.assign(new Error("Your secure registration session is not active. Refresh this page to restore it. Your saved application has not been deleted."), { code: "AUTH_REQUIRED", status: 401 });
+  }
+  const execute = async (token) => {
+    const headers = new Headers(baseHeaders);
+    headers.set("Authorization", "Bearer " + token);
+    return fetch("/api" + path, { ...options, headers, cache: "no-store" });
+  };
   try {
-    const response = await fetch("/api" + path, { ...options, headers, cache: "no-store" });
+    let response = await execute(await user.getIdToken());
+    if (response.status === 401) response = await execute(await user.getIdToken(true));
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(data.message || "The request could not be completed.");
@@ -155,9 +166,7 @@ async function api(path, options = {}) {
     }
     return data;
   } catch (error) {
-    if (error instanceof TypeError) {
-      throw Object.assign(new Error("Meza could not connect to its server. Check your connection and try again."), { code: "NETWORK_UNAVAILABLE", status: 0 });
-    }
+    if (error instanceof TypeError) throw Object.assign(new Error("Meza could not connect to its server. Check your connection and try again."), { code: "NETWORK_UNAVAILABLE", status: 0 });
     throw error;
   }
 }
@@ -509,24 +518,24 @@ $("submit-kyc").addEventListener("click", async (event) => {
 
     await api("/signup/kyc/submit", { method: "POST", body: form });
     const status = await api("/signup/kyc/status");
+    currentKycStatus = status;
     await showProcessingSuccess(
       status.approved ? "Student ID approved" : "Application received",
       status.approved
         ? "Your student details passed the automatic checks. Moving to email verification."
-        : "Your document is safely stored. " + (status.reviewReason || "A Meza reviewer needs to check it.")
+        : "Your document is securely stored. " + (status.reviewReason || "A Meza reviewer will check it.")
     );
-
     showStep("email");
-    if (status.approved) {
-      const otpButton = $("check-kyc-status");
-      otpButton.dataset.approved = "true";
-      otpButton._idleHTML = "Send institutional email code";
-      otpButton.textContent = "Send institutional email code";
-      showNotice("Student ID approved. Sending your institutional email code…", "success", statusBox);
-      setKycDetail("Your student ID is approved. The next step is to verify your institutional email.");
-      await requestEmailOtp();
-    } else {
+    if (status.verificationStatus === "rejected") {
       showPendingKycStatus(status, true);
+      $("check-kyc-status").disabled = true;
+    } else {
+      if (!status.approved) showPendingKycStatus(status, true);
+      else {
+        showNotice("Student ID approved. Verify your institutional email to continue.", "success", statusBox);
+        setKycDetail("Your student ID is approved. Verify your institutional email to finish registration.");
+      }
+      await requestEmailOtp();
     }
   } catch (error) {
     setPageLoader(false);
@@ -538,15 +547,13 @@ $("submit-kyc").addEventListener("click", async (event) => {
 
 async function checkKycStatus() {
   const status = await api("/signup/kyc/status");
+  currentKycStatus = status;
   const button = $("check-kyc-status");
+  button.disabled = status.verificationStatus === "rejected";
   if (status.approved) {
     showNotice("Student ID approved.", "success", statusBox);
-    setKycDetail("Your student ID is approved. Verify your institutional email to continue.");
-    button.dataset.approved = "true";
-    button._idleHTML = "Send institutional email code";
+    setKycDetail("Your student ID is approved. Verify your institutional email to finish registration.");
   } else if (status.verificationStatus === "rejected") {
-    button.dataset.approved = "false";
-    button._idleHTML = "Check application status";
     showNotice("Your student ID was not approved.", "error", statusBox);
     setKycDetail("Please contact Meza support for the review outcome and next steps.");
   } else {
@@ -554,35 +561,32 @@ async function checkKycStatus() {
   }
   return status;
 }
-$("check-kyc-status").addEventListener("click", async () => {
-  const button = $("check-kyc-status");
-  if (button.dataset.approved === "true") {
-    await requestEmailOtp();
-    return;
-  }
-  busy(button, true, "Checking review status…");
-  let result = null;
-  try {
-    result = await checkKycStatus();
-  } catch (error) {
-    showNotice(error.message, "error", statusBox);
-  } finally {
-    busy(button, false);
-  }
-  if (result?.approved) {
-    button.textContent = "Send institutional email code";
-    await requestEmailOtp();
-  } else if (button.dataset.approved === "true") {
-    button.textContent = "Send institutional email code";
-  }
+$("check-kyc-status").addEventListener("click", () => requestEmailOtp());
+$("refresh-kyc-status").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  busy(button, true, "Refreshing review status…");
+  try { await checkKycStatus(); }
+  catch (error) { showNotice(error.message, "error", statusBox); }
+  finally { busy(button, false); }
 });
 async function requestEmailOtp() {
   const button = $("check-kyc-status");
+  if (currentKycStatus?.verificationStatus === "rejected") {
+    showNotice("Your student ID was not approved.", "error", statusBox);
+    return;
+  }
   busy(button, true, "Requesting email code…");
   try {
     const result = await api("/signup/email/request-otp", { method: "POST", body: JSON.stringify({}) });
     if (result.alreadyVerified) {
-      showStep("account");
+      sessionStorage.setItem("meza.signupEmailVerified", "true");
+      if (auth?.currentUser && !auth.currentUser.isAnonymous) {
+        showStep("done");
+        const heading = $("step-done")?.querySelector("h3");
+        const copy = $("step-done")?.querySelector("p");
+        if (heading) heading.textContent = "Account created.";
+        if (copy) copy.textContent = "Your institutional email is verified. Check your student dashboard for the current ID-review status and remaining registration requirements.";
+      } else showStep("account");
       return;
     }
     signupToken = result.signupToken;
@@ -591,40 +595,15 @@ async function requestEmailOtp() {
     sessionStorage.setItem("meza.signupToken", signupToken);
     $("email-otp-panel").hidden = false;
     showNotice("A six-digit code was sent to " + (result.email || pendingEmail) + ". It expires in 10 minutes.", "success", statusBox);
-
-  } catch (error) {
-    showNotice(error.message, "error", statusBox);
-  } finally {
+    setKycDetail(currentKycStatus?.approved
+      ? "Your student ID is approved. Verify this code to complete registration."
+      : "Your email verification can finish now. Your student ID remains in the administrator review queue, so registration is not complete until approval.");
+  } catch (error) { showNotice(error.message, "error", statusBox); }
+  finally {
     busy(button, false);
-    if (button.dataset.approved === "true") button.textContent = "Request institutional email code";
+    button.textContent = "Send institutional email code";
   }
 }
-$("confirm-email-otp").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
-  const otp = value("reg-email-otp");
-  if (!/^\d{6}$/.test(otp)) {
-    showNotice("Enter the six-digit code sent to your institutional email.", "error", statusBox);
-    $("reg-email-otp").focus();
-    return;
-  }
-  if (!signupToken) signupToken = sessionStorage.getItem("meza.signupToken") || "";
-  if (!signupToken) {
-    showNotice("Your email verification session has expired. Request a new code.", "error", statusBox);
-    return;
-  }
-  busy(button, true, "Verifying institutional email…");
-  try {
-    const result = await api("/signup/email/confirm-otp", { method: "POST", body: JSON.stringify({ signupToken, otp }) });
-    if (!result.verified) throw new Error("The institutional email code could not be confirmed.");
-    sessionStorage.setItem("meza.signupEmailVerified", "true");
-    showStep("account");
-
-  } catch (error) {
-    showNotice(error.message, "error", statusBox);
-  } finally {
-    busy(button, false);
-  }
-});
 $("resend-email-otp").addEventListener("click", requestEmailOtp);
 
 $("complete-registration").addEventListener("click", async (event) => {
@@ -659,10 +638,19 @@ $("complete-registration").addEventListener("click", async (event) => {
       method: "POST",
       body: JSON.stringify({ signupToken, termsAccepted: true, privacyAccepted: true })
     });
-    if (!result.completed) throw new Error("Meza did not confirm registration completion. Sign in and contact support.");
+    if (!result.completed) throw new Error("Meza did not confirm account creation. Sign in and contact support.");
     sessionStorage.removeItem("meza.signupToken");
     sessionStorage.removeItem("meza.signupEmailVerified");
     localStorage.removeItem(DRAFT_KEY);
+    const doneHeading = $("step-done")?.querySelector("h3");
+    const doneCopy = $("step-done")?.querySelector("p");
+    if (result.registrationComplete) {
+      if (doneHeading) doneHeading.textContent = "You're registered.";
+      if (doneCopy) doneCopy.textContent = "Your student ID and institutional email are verified. Open your dashboard to confirm your payout phone and see your account activity.";
+    } else {
+      if (doneHeading) doneHeading.textContent = "Account created. Registration incomplete.";
+      if (doneCopy) doneCopy.textContent = "Your login and institutional email are ready, but your student ID is still awaiting Meza review. Open your dashboard to track approval. Your student wallet and payouts remain locked until verification is complete.";
+    }
     showStep("done");
 
   } catch (error) {
@@ -698,32 +686,39 @@ async function init() {
     }
     const app = getApps().length ? getApp() : initializeApp(config.firebase);
     auth = getAuth(app);
+    await auth.authStateReady();
     await loadInstitutions();
     const savedStep = restoreDraft() || "profile";
     if (sessionStorage.getItem("meza.signupEmailVerified") === "true" && signupToken) {
       showStep("account");
-    } else if (auth.currentUser?.isAnonymous) {
+    } else if (auth.currentUser) {
       try {
         const kycStatus = await checkKycStatus();
         if (kycStatus.hasApplication) {
-          showStep("email");
-          if (kycStatus.approved) {
+          if (kycStatus.institutionalEmailVerified && !signupToken) {
+            showStep("done");
+            const heading = $("step-done")?.querySelector("h3");
+            const copy = $("step-done")?.querySelector("p");
+            if (heading) heading.textContent = kycStatus.profileCompleted ? "You're registered." : "Account created. Registration incomplete.";
+            if (copy) copy.textContent = kycStatus.profileCompleted
+              ? "Your student registration is complete. Open your dashboard to manage your Meza account."
+              : "Your institutional email is verified, but your student ID is still awaiting review. Open your dashboard to track approval.";
+          } else {
+            showStep("email");
             if (signupToken) {
               $("email-otp-panel").hidden = false;
               showNotice("Enter the six-digit code sent to your institutional inbox.", "success", statusBox);
-            } else {
-              await requestEmailOtp();
-            }
+              setKycDetail(kycStatus.approved
+                ? "Your student ID is approved. Verify your email to continue."
+                : "Your student ID is in the administrator review queue. You can verify your email while that review continues.");
+            } else if (kycStatus.verificationStatus !== "rejected") await requestEmailOtp();
           }
-        } else {
-          showStep(savedStep);
-        }
-      } catch {
+        } else showStep(savedStep);
+      } catch (error) {
         showStep(savedStep);
+        if (error.status === 401) showNotice(error.message, "error");
       }
-    } else {
-      showStep(savedStep);
-    }
+    } else showStep(savedStep);
   } catch (error) {
     showNotice(error.message || "Meza could not prepare the registration page.", "error");
     document.querySelectorAll("button").forEach((button) => {

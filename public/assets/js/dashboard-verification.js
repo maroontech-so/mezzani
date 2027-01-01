@@ -64,6 +64,11 @@ async function loadProfile() {
   if (!auth?.currentUser) return;
   const data = await api("/me");
   currentProfile = data.user || {};
+  if (!currentProfile.registrationComplete) {
+    $("payout-verification-panel").classList.add("hidden");
+    return;
+  }
+  $("payout-verification-panel").classList.remove("hidden");
   const emailDone = Boolean(currentProfile.institutionalEmailVerifiedAt);
   const phoneDone = Boolean(currentProfile.phoneVerifiedAt);
   const profileDone = Boolean(currentProfile.profileCompletedAt);

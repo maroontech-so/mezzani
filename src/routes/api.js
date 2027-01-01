@@ -456,8 +456,23 @@ router.get("/signup/kyc/status", requireAuth, async (req, res) => {
 router.post("/signup/email/request-otp", requireAuth, async (req, res) => {
   const userResult = await query("SELECT * FROM users WHERE id=$1", [req.user.id]);
   const user = userResult.rows[0];
-  if (!user || user.verification_status !== "approved" || !user.verified_until || new Date(user.verified_until) <= new Date()) {
-    return res.status(403).json({ error: "STUDENT_KYC_NOT_APPROVED", message: "Your student ID must be approved by Meza before the institutional email code can be sent." });
+  const applicationResult = await query(
+    "SELECT status FROM verification_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+    [req.user.id]
+  );
+  const applicationStatus = applicationResult.rows[0]?.status || null;
+  const kycApproved = user?.verification_status === "approved" &&
+    user.verified_until && new Date(user.verified_until) > new Date() &&
+    applicationStatus === "approved";
+  const kycPendingReview = user?.verification_status === "pending_manual_review" &&
+    applicationStatus === "pending_manual_review";
+  if (!user || (!kycApproved && !kycPendingReview)) {
+    return res.status(403).json({
+      error: "STUDENT_KYC_NOT_READY",
+      message: applicationStatus === "rejected"
+        ? "Your student ID was not approved. Contact Meza support for the review outcome."
+        : "Submit your student ID first. Email verification becomes available once the application is safely received."
+    });
   }
   if (!user.institutional_email_ciphertext || !user.institution_code) {
     return res.status(409).json({ error: "INSTITUTIONAL_EMAIL_MISSING", message: "Your institutional email is missing from the application. Contact Meza support." });
@@ -670,6 +685,18 @@ router.get("/public/summary", async (req, res) => {
 });
 
 router.get("/me", requireAuth, async (req, res) => {
+  const applicationResult = await query(
+    "SELECT status FROM verification_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+    [req.user.id]
+  );
+  const applicationStatus = applicationResult.rows[0]?.status || null;
+  const kycApproved = req.user.verification_status === "approved" &&
+    req.user.verified_until && new Date(req.user.verified_until) > new Date() &&
+    applicationStatus === "approved";
+  const institutionalEmailVerified = Boolean(req.user.institutional_email_verified_at);
+  const registrationComplete = Boolean(kycApproved && institutionalEmailVerified && req.user.profile_completed_at);
+
+  res.set("Cache-Control", "no-store");
   res.json({
     user: {
       id: req.user.id,
@@ -679,6 +706,9 @@ router.get("/me", requireAuth, async (req, res) => {
       role: req.user.role,
       institutionCode: req.user.institution_code,
       verificationStatus: req.user.verification_status,
+      applicationStatus,
+      hasApplication: Boolean(applicationStatus),
+      registrationComplete,
       institutionalEmailVerifiedAt: req.user.institutional_email_verified_at,
       phoneVerifiedAt: req.user.phone_verified_at,
       profileCompletedAt: req.user.profile_completed_at,

@@ -513,7 +513,7 @@ async function loadPublicSummary() {
 }
 
 async function loadStudentOverview() {
-  if (!auth?.currentUser) return null;
+  if (!auth?.currentUser || !currentProfile?.user?.registrationComplete) return null;
   const data = await api("/student/overview");
   const s = state();
   if (!s) return data;
@@ -575,69 +575,78 @@ function updateSignupAccountContext(user = auth?.currentUser) {
       : "You are signed in as " + user.email + ", but Firebase has not verified this email yet. Continue below using this same address; Meza will send the institutional verification link after you submit your student details.";
 }
 
+function updateStudentRegistrationUI(profile = {}) {
+  const dashboard = document.getElementById("comrade-dashboard");
+  const notice = document.getElementById("student-registration-status");
+  const title = document.getElementById("student-registration-status-title");
+  const copy = document.getElementById("student-registration-status-copy");
+  if (!dashboard || !notice) return;
+  const complete = Boolean(profile.registrationComplete);
+  dashboard.classList.toggle("is-registration-incomplete", !complete);
+  notice.hidden = complete;
+  if (complete) return;
+  const status = profile.verificationStatus || "not_started";
+  if (title) title.textContent = status === "rejected"
+    ? "Registration needs attention"
+    : status === "pending_manual_review"
+      ? "Registration incomplete · student ID under review"
+      : "Registration incomplete";
+  if (copy) copy.textContent = status === "rejected"
+    ? "Your student ID was not approved. Contact Meza support for the review outcome and next steps. Your wallet and payouts remain locked."
+    : status === "pending_manual_review"
+      ? "Your login and institutional email are ready. Your student ID is in Meza's private administrator review queue. Registration remains incomplete until it is approved; wallet access and payouts stay locked."
+      : "Your Meza account exists, but student eligibility is not yet complete. Finish the outstanding verification steps before wallet access is enabled.";
+}
+
 async function activateUser(user, navigate = true) {
   try {
     currentProfile = await api("/me");
     const profile = currentProfile.user || {};
-    const verified = profile.verificationStatus === "approved" &&
-      profile.verifiedUntil && new Date(profile.verifiedUntil) > new Date() &&
-      Boolean(profile.institutionalEmailVerifiedAt);
+    const complete = Boolean(profile.registrationComplete);
     const s = state();
     if (s) {
-      s.comradeAuthenticated = Boolean(verified);
+      s.comradeAuthenticated = true;
+      s.studentRegistrationComplete = complete;
       s.institutionalEmailVerified = Boolean(profile.institutionalEmailVerifiedAt);
     }
     institutionalEmailVerified = Boolean(profile.institutionalEmailVerifiedAt);
     updateDashboardGate();
-
+    updateStudentRegistrationUI(profile);
     const navLabel = document.getElementById("nav-account-label");
     if (navLabel) navLabel.textContent = profile.handle || "My account";
     if (navigate && typeof window.switchView === "function") window.switchView("comrade");
 
-    if (verified) {
+    if (complete) {
       await loadStudentOverview();
       updateSignupAccountContext(user);
-      notify("Signed in. Your student account is verified.", "success");
-      return true;
-    }
-
-    if (typeof window.switchAuthTab === "function") window.switchAuthTab("kyc");
-    const emailField = document.getElementById("kyc-email");
-    const nameField = document.getElementById("kyc-declared-name");
-    if (emailField && user.email) emailField.value = user.email;
-    if (nameField && !nameField.value && (user.displayName || profile.displayName)) {
-      nameField.value = user.displayName || profile.displayName;
-    }
-
-    if (profile.verificationStatus === "pending_manual_review" || profile.verificationStatus === "document_submitted") {
-      const current = state();
-      if (current) current.signupStep = 6;
-      if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
-      const headline = document.querySelector("#signup-step-6 h3");
-      const paragraph = document.querySelector("#signup-step-6 p");
-      if (headline) headline.textContent = "Your application is under review";
-      if (paragraph) paragraph.textContent = "Your account has been created and your student evidence is in Meza's private review queue. Your student wallet becomes available after approval.";
-    } else if (profile.institutionalEmailVerifiedAt && typeof window.goSignupStep === "function") {
-      window.goSignupStep(3);
+      notify("Signed in. Your student registration is complete.", "success");
     } else {
-      const current = state();
-      if (current) current.signupStep = 1;
-      if (typeof window.updateSignupStepUI === "function") window.updateSignupStepUI();
+      updateSignupAccountContext(user);
+      if (profile.verificationStatus === "pending_manual_review") {
+        notify("Account created. Your student ID is awaiting administrator review; registration is not complete yet.", "warning");
+      } else if (profile.verificationStatus === "rejected") {
+        notify("Your account is active, but student verification needs attention. Contact Meza support.", "warning");
+      } else {
+        notify("Your account is active, but student registration is not yet complete.", "info");
+      }
     }
-
-    updateSignupAccountContext(user);
-    notify(
-      user.emailVerified
-        ? "Signed in. Continue your student registration below using this existing account."
-        : "Signed in, but this email is not verified yet. Complete your student details below; Meza will send the institutional verification link.",
-      "info"
-    );
     return true;
   } catch (error) {
     notify(errorMessage(error), "error");
     return false;
   }
 }
+
+window.refreshStudentRegistrationStatus = async function () {
+  if (!auth?.currentUser) return notify("Sign in to refresh your student registration status.", "error");
+  setProcessing(true, "Refreshing registration status…", "Checking the latest decision from Meza's review queue.");
+  try {
+    await activateUser(auth.currentUser, false);
+    if (typeof window.switchView === "function") window.switchView("comrade");
+  } finally {
+    setProcessing(false);
+  }
+};
 
 async function googleSignIn() {
   if (!auth || !provider) {
@@ -827,7 +836,7 @@ window.registerEmailAccount = emailRegister;
 
 window.syncComradeGate = function () {
   updateDashboardGate();
-  if (auth?.currentUser && state()?.comradeAuthenticated) {
+  if (auth?.currentUser && state()?.comradeAuthenticated && currentProfile?.user?.registrationComplete) {
     loadStudentOverview().catch((error) => notify(errorMessage(error), "error"));
   }
 };
@@ -1503,11 +1512,12 @@ window.enterNewDashboard = async function () {
   try {
     await activateUser(auth.currentUser, false);
     if (!state()?.comradeAuthenticated) {
-      notify("Your student verification is not yet approved. The wallet remains locked until an authorised reviewer approves your application.", "warning");
+      notify("Your account could not be loaded. Sign in again and retry.", "error");
       return;
     }
     if (typeof window.switchView === "function") window.switchView("comrade");
-    notify("Your verified student wallet is ready.", "success");
+    if (state()?.studentRegistrationComplete) notify("Your verified student account is ready.", "success");
+    else notify("Your dashboard is ready. Student registration remains incomplete until ID approval.", "warning");
   } catch (error) {
     notify(errorMessage(error), "error");
   } finally {
