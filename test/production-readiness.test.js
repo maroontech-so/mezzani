@@ -166,9 +166,12 @@ test("KYC reports unavailable encryption as a controlled service error instead o
   const end = api.indexOf('router.get("/signup/kyc/status"', start);
   assert.ok(start >= 0 && end > start);
   const route = api.slice(start, end);
-  assert.match(route, /cryptoReadiness\(\)\.piiEncryptionConfigured/);
+  assert.match(route, /const kycCrypto = cryptoReadiness\(\)/);
+  assert.match(route, /kycCrypto\.piiEncryptionConfigured/);
+  assert.match(route, /kycCrypto\.identityHashConfigured/);
+  assert.match(route, /kycCrypto\.otpHmacConfigured/);
   assert.match(route, /res\.status\(503\)/);
-  assert.match(route, /SECURE_STORAGE_UNAVAILABLE/);
+  assert.match(route, /KYC_SECURITY_NOT_CONFIGURED/);
 });
 
 test("signup keeps browser draft recovery silent and shows only actionable errors", () => {
