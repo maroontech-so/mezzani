@@ -351,10 +351,11 @@ router.get("/institutions", async (req, res) => {
 
 
 router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async (req, res) => {
-  if (!cryptoReadiness().piiEncryptionConfigured) {
+  const kycCrypto = cryptoReadiness();
+  if (!kycCrypto.piiEncryptionConfigured || !kycCrypto.identityHashConfigured || !kycCrypto.otpHmacConfigured) {
     return res.status(503).json({
-      error: "SECURE_STORAGE_UNAVAILABLE",
-      message: "Secure student document storage is temporarily unavailable. Please try again later."
+      error: "KYC_SECURITY_NOT_CONFIGURED",
+      message: "Student verification is temporarily unavailable. Please try again later."
     });
   }
   if (req.firebaseUser?.firebase?.sign_in_provider !== "anonymous" || req.firebaseUser?.email) {
@@ -589,7 +590,7 @@ router.get("/health", async (req, res) => {
   const kycStorageProvider = String(process.env.KYC_STORAGE_PROVIDER || "database").trim().toLowerCase();
   const kycStorageConfigured = kycStorageProvider === "database" ||
     (kycStorageProvider === "filesystem" && process.env.KYC_STORAGE_DURABLE === "true" && Boolean(process.env.KYC_STORAGE_DIR));
-  const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && identityHashConfigured && authConfigured;
+  const kycSubmissionsAvailable = kycStorageConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const institutionalOtpAvailable = emailConfigured && piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const institutionalEmailVerificationAvailable = piiEncryptionConfigured && otpHmacConfigured && identityHashConfigured && authConfigured;
   const paylixConfiguredState = paylixConfigured();
