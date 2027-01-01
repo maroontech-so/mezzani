@@ -604,6 +604,34 @@ async function requestEmailOtp() {
     button.textContent = "Send institutional email code";
   }
 }
+$("confirm-email-otp").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const otp = value("reg-email-otp");
+  if (!/^\d{6}$/.test(otp)) {
+    showNotice("Enter the six-digit code sent to your institutional email.", "error", statusBox);
+    $("reg-email-otp").focus();
+    return;
+  }
+  if (!signupToken) signupToken = sessionStorage.getItem("meza.signupToken") || "";
+  if (!signupToken) {
+    showNotice("Your email verification session has expired. Request a new code.", "error", statusBox);
+    return;
+  }
+  busy(button, true, "Verifying institutional email…");
+  try {
+    const result = await api("/signup/email/confirm-otp", {
+      method: "POST",
+      body: JSON.stringify({ signupToken, otp })
+    });
+    if (!result.verified) throw new Error("The institutional email code could not be confirmed.");
+    sessionStorage.setItem("meza.signupEmailVerified", "true");
+    showStep("account");
+  } catch (error) {
+    showNotice(error.message, "error", statusBox);
+  } finally {
+    busy(button, false);
+  }
+});
 $("resend-email-otp").addEventListener("click", requestEmailOtp);
 
 $("complete-registration").addEventListener("click", async (event) => {
