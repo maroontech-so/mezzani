@@ -244,12 +244,21 @@
       </section>
 
       <section class="step fields" id="step-email" hidden>
-        <div><h3 class="step-title">Application status</h3></div>
+        <div><h3 class="step-title">Registration status</h3></div>
         <div id="kyc-status" class="notice warning" role="status" aria-live="polite">Your student ID application is being checked.</div>
-        <p id="kyc-status-detail" class="status-detail">You can safely leave this page. Meza will unlock email verification when your student ID is approved.</p>
+        <p id="kyc-status-detail" class="status-detail">Your account and student eligibility are checked separately. Wallet access unlocks only after both verification requirements are complete.</p>
         <div class="actions" style="margin-top:0;padding-top:0;border:0;justify-content:flex-start">
           <button type="button" id="check-kyc-status" class="button primary">Send institutional email code</button>
           <button type="button" id="refresh-kyc-status" class="button secondary">Refresh review status</button>
+        </div>
+        <div id="completion-email-panel" class="otp-panel fields" hidden>
+          <div><h3 class="step-title">Verify your institutional email</h3><p id="completion-email-copy" class="otp-help">Confirm that you control the email address issued by your institution.</p></div>
+          <button type="button" id="request-completion-email-otp" class="button primary">Send verification code</button>
+          <div id="completion-email-code-row" class="field-wrap" hidden>
+            <label class="label" for="completion-email-otp">Six-digit verification code</label>
+            <input id="completion-email-otp" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+            <button type="button" id="confirm-completion-email-otp" class="button primary" style="width:100%;margin-top:12px">Verify institutional email</button>
+          </div>
         </div>
         <div id="email-otp-panel" class="otp-panel fields" hidden>
           <div><h3 class="step-title">Confirm your institutional email</h3><p class="otp-help">A six-digit verification code will be sent to your institutional inbox.</p></div>
@@ -260,12 +269,15 @@
       </section>
 
       <section class="step fields" id="step-account" hidden>
-        <div><h3 class="step-title">Create password</h3></div>
-        <div class="field-wrap"><label class="label" for="reg-password">Create password</label><input id="reg-password" type="password" class="field" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div>
-        <div class="field-wrap"><label class="label" for="reg-password-confirm">Confirm password</label><input id="reg-password-confirm" type="password" class="field" minlength="8" autocomplete="new-password" required></div>
+        <div><h3 class="step-title">Finish registration</h3><p class="step-copy">Confirm the account requirements to activate your verified student profile.</p></div>
+        <div id="new-account-password-fields">
+          <div class="field-wrap"><label class="label" for="reg-password">Create password</label><input id="reg-password" type="password" class="field" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div>
+          <div class="field-wrap"><label class="label" for="reg-password-confirm">Confirm password</label><input id="reg-password-confirm" type="password" class="field" minlength="8" autocomplete="new-password" required></div>
+        </div>
+        <div id="existing-account-completion-note" class="notice info" hidden>Your account already exists. No new password or second account is required.</div>
         <label class="check-row"><input id="reg-terms" type="checkbox"><span>I have read and accept the Meza Terms of Service.</span></label>
         <label class="check-row"><input id="reg-privacy" type="checkbox"><span>I have read the Meza Privacy Notice and understand how my profile and verification records are used.</span></label>
-        <div class="actions"><button type="button" class="button secondary" data-back="email">← Back</button><button type="button" class="button primary" id="complete-registration">Create my account</button></div>
+        <div class="actions"><button type="button" class="button secondary" data-back="email">← Back</button><button type="button" class="button primary" id="complete-registration">Complete registration</button></div>
       </section>
 
       <section class="step done" id="step-done" hidden>
