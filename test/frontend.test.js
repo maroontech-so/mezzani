@@ -376,7 +376,10 @@ test("KYC status detects an existing application so an anonymous signup can resu
   const signupSource = fs.readFileSync(path.join(root, "public", "assets", "js", "signup-flow.js"), "utf8");
   assert.match(apiSource, /AS has_application,vr\.ocr_outcome,vr\.ocr_reason_codes FROM users u LEFT JOIN LATERAL/);
   assert.match(apiSource, /hasApplication: Boolean\(profile\.has_application\)/);
-  assert.match(signupSource, /await auth\.authStateReady\(\)/);\n  assert.match(signupSource, /const kycStatus = await checkKycStatus\(\)/);\n  assert.match(signupSource, /if \(kycStatus\.hasApplication\)/);\n  assert.match(signupSource, /showStep\("email"\)/);
+  assert.match(signupSource, /await auth\.authStateReady\(\)/);
+  assert.match(signupSource, /const kycStatus = await checkKycStatus\(\)/);
+  assert.match(signupSource, /if \(kycStatus\.hasApplication\)/);
+  assert.match(signupSource, /showStep\("email"\)/);
 });
 
 
