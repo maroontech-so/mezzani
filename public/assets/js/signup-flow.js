@@ -39,10 +39,9 @@ function showNotice(message, type = "info", target = notice) {
   target.setAttribute("role", type === "error" ? "alert" : "status");
 }
 function loadingMessages(button, label) {
-  const common = ["Securing your details…", "Checking everything…", "Almost there…"];
+  const common = ["Processing…", "Almost done…"];
   const byId = {
-    "to-kyc": ["Preparing your secure session…", "Checking your registration…", "Opening student verification…"],
-    "submit-kyc": ["Encrypting your document…", "Submitting for review…", "Securing your student record…"],
+    "submit-kyc": ["Securing document…", "Submitting for review…", "Finishing submission…"],
     "check-kyc-status": ["Checking your review…", "Refreshing your application…", "Confirming your status…"],
     "confirm-email-otp": ["Checking your code…", "Verifying your inbox…", "Finalising email verification…"],
     "complete-registration": ["Securing your account…", "Linking your student profile…", "Finishing registration…"]
@@ -228,6 +227,7 @@ async function ensureAnonymousAuth() {
 }
 function showStep(name) {
   if (!STEPS.includes(name)) name = "profile";
+  if (notice) notice.hidden = true;
   currentStep = name;
   document.querySelectorAll(".step").forEach((node) => { node.hidden = node.id !== "step-" + name; });
   const index = STEPS.indexOf(name);
@@ -289,7 +289,7 @@ function restoreDraft() {
   }
 }
 function clearDraft() {
-  const confirmed = window.confirm("Clear the saved registration details from this browser? This does not withdraw an application already submitted to Meza.");
+  const confirmed = window.confirm("Clear saved draft from this browser?");
   if (!confirmed) return;
   try { localStorage.removeItem(DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
   for (const id of DRAFT_FIELDS) {
@@ -597,7 +597,6 @@ $("complete-registration").addEventListener("click", async (event) => {
     sessionStorage.removeItem("meza.signupToken");
     sessionStorage.removeItem("meza.signupEmailVerified");
     localStorage.removeItem(DRAFT_KEY);
-    showDraftStatus("Registration completed.");
     showStep("done");
 
   } catch (error) {
