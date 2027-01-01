@@ -36,7 +36,7 @@ Requirements: Node.js 24.12 or later in the Node 24 line, PostgreSQL, Tesseract 
    openssl rand -base64 32
    ```
 
-   Assign them separately to `PII_ENCRYPTION_KEY`, `OTP_HMAC_SECRET` and `IDENTITY_HMAC_KEY`. Never reuse a key for multiple purposes.
+   Assign them separately to `PII_ENCRYPTION_KEY`, `OTP_HMAC_SECRET` and `IDENTITY_HMAC_KEY`. Never reuse a key for multiple purposes. `PII_ENCRYPTION_KEY` accepts base64 or a 64-character hexadecimal value. Keep it unchanged once encrypted data exists; key rotation requires decrypt-and-reencrypt migration.
 4. Configure Firebase web settings and a Firebase Admin service account.
 5. Configure Resend HTTPS email delivery using a verified sender domain (`RESEND_API_KEY` and `RESEND_FROM`). SMTP is disabled by default and should only be enabled on hosts that permit outbound SMTP.
 6. Install Tesseract locally (Ubuntu/Debian: `sudo apt-get install tesseract-ocr tesseract-ocr-eng`).
