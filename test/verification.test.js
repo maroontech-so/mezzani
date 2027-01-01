@@ -37,3 +37,39 @@ test("OCR assessment routes incomplete or unrelated documents to manual review",
   assert.equal(result.passed, false);
   assert.ok(result.reasons.length >= 3);
 });
+
+
+test("OCR accepts a 50 percent name-token match when institution and registration number match", () => {
+  const year = new Date().getFullYear();
+  const result = evaluateOcr(
+    "UNIVERSITY OF NAIROBI\nPRINCE\nREGISTRATION NO S13/04521/23\nACADEMIC YEAR " + year,
+    "Prince Micah",
+    { name: "University of Nairobi", aliases: ["UON"], registration_patterns: [] },
+    "S13/04521/23"
+  );
+  assert.equal(result.confidence, 50);
+  assert.equal(result.matchedNameTokens, 1);
+  assert.equal(result.institutionFound, true);
+  assert.equal(result.registrationNumberFound, true);
+  assert.equal(result.passed, true);
+});
+
+test("OCR tolerates a common single-character name read error but rejects an unrecognised institution", () => {
+  const result = evaluateOcr(
+    "UNIVERSITY OF NAIROBI\nPR1NCE MICAH\nREGISTRATION NO S13/04521/23",
+    "Prince Micah",
+    { name: "University of Nairobi", aliases: [], registration_patterns: [] },
+    "S13/04521/23"
+  );
+  assert.equal(result.passed, true);
+  assert.equal(result.confidence, 100);
+
+  const unknown = evaluateOcr(
+    "A DIFFERENT COLLEGE\nPRINCE\nREGISTRATION NO S13/04521/23",
+    "Prince Micah",
+    { name: "University of Nairobi", aliases: [], registration_patterns: [] },
+    "S13/04521/23"
+  );
+  assert.equal(unknown.passed, false);
+  assert.ok(unknown.reasons.includes("institution_name_not_found"));
+});

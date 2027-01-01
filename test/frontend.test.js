@@ -301,15 +301,20 @@ test("new KYC-first signup sequence uses anonymous auth, Resend OTP, password an
   assert.match(signupPage, /Verify your student status to join Meza/);
 });
 
-test("server binds OTP challenges to the anonymous registration UID and requires an approved student ID", () => {
+test("signup OTP and account creation can proceed while a received KYC application awaits admin review", () => {
   const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
   const verificationSource = fs.readFileSync(path.join(root, "src", "services", "verification.js"), "utf8");
   const migration = fs.readFileSync(path.join(root, "src", "db", "migrations", "011_resend_signup_and_profile.sql"), "utf8");
+  const otpStart = apiSource.indexOf('router.post("/signup/email/request-otp"');
+  const otpEnd = apiSource.indexOf('router.post("/signup/email/confirm-otp"', otpStart);
+  assert.ok(otpStart >= 0 && otpEnd > otpStart);
+  const otpRoute = apiSource.slice(otpStart, otpEnd);
   assert.match(apiSource, /firebase\?\.sign_in_provider !== "anonymous"/);
-  assert.match(apiSource, /router\.post\("\/signup\/email\/request-otp", requireAuth/);
-  assert.match(apiSource, /STUDENT_KYC_NOT_APPROVED/);
-  assert.match(verificationSource, /firebase_uid/);
-  assert.match(verificationSource, /completeStudentSignupFromOtp/);
+  assert.match(otpRoute, /kycPendingReview/);
+  assert.match(otpRoute, /applicationStatus === "pending_manual_review"/);
+  assert.doesNotMatch(otpRoute, /user\.verification_status !== "approved"/);
+  assert.match(verificationSource, /const kycPendingReview = user\?\.verification_status === "pending_manual_review"/);
+  assert.match(verificationSource, /profile_completed_at=CASE WHEN \$3 THEN COALESCE/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS firebase_uid TEXT/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS profile_completed_at/);
 });
@@ -372,4 +377,23 @@ test("KYC status detects an existing application so an anonymous signup can resu
   assert.match(apiSource, /AS has_application,vr\.ocr_outcome,vr\.ocr_reason_codes FROM users u LEFT JOIN LATERAL/);
   assert.match(apiSource, /hasApplication: Boolean\(profile\.has_application\)/);
   assert.match(signupSource, /const kycStatus = await checkKycStatus\(\);\s*if \(kycStatus\.hasApplication\) \{\s*showStep\("email"\)/);
+});
+
+
+test("signed-in applicants can open a dashboard that explicitly marks registration incomplete", () => {
+  const apiSource = fs.readFileSync(path.join(root, "src", "routes", "api.js"), "utf8");
+  const backendSource = fs.readFileSync(path.join(root, "public", "assets", "js", "meza-backend.js"), "utf8");
+  assert.match(apiSource, /registrationComplete,/);
+  assert.match(backendSource, /s\.comradeAuthenticated = true/);
+  assert.match(backendSource, /student ID is in Meza's private administrator review queue/);
+  assert.match(html, /id="student-registration-status"/);
+  assert.match(html, /id="refresh-student-registration-status"/);
+  assert.match(backendSource, /!currentProfile\?\.user\?\.registrationComplete/);
+});
+
+test("signup waits for Firebase Auth restoration and refreshes an ID token once after 401", () => {
+  const signupSource = fs.readFileSync(path.join(root, "public/assets/js/signup-flow.js"), "utf8");
+  assert.match(signupSource, /auth\.authStateReady\(\)/);
+  assert.match(signupSource, /user\.getIdToken\(true\)/);
+  assert.match(signupSource, /response\.status === 401/);
 });

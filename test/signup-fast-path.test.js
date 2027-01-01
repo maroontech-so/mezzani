@@ -7,13 +7,17 @@ const verification = fs.readFileSync(root + "/src/services/verification.js", "ut
 const api = fs.readFileSync(root + "/src/routes/api.js", "utf8");
 const signup = fs.readFileSync(root + "/public/assets/js/signup-flow.js", "utf8");
 const html = fs.readFileSync(root + "/public/signup.html", "utf8");
-const render = fs.readFileSync(root + "/render.yaml", "utf8");
 
 test("high-confidence OCR approval is independent of the later email OTP", () => {
   assert.match(verification, /const autoApprove = !manualReview && process\.env\.OCR_AUTO_APPROVE === "true" && ocrOutcome\.passed/);
-  assert.match(verification, /Boolean\(signupSession && !preEmailOtp\)/);
   assert.match(api, /pre_email_otp: true/);
   assert.match(api, /autoApprovePendingStudentVerification\(req\.user\.id\)/);
+});
+
+test("50 percent name matching requires the selected institution and submitted registration number", () => {
+  assert.match(verification, /nameScore < 0\.5/);
+  assert.match(verification, /nameScore >= 0\.5 && institutionFound && regPresent/);
+  assert.match(verification, /institutionCandidates = \[institution\?\.name/);
 });
 
 test("only pending OCR matches can be promoted by the automatic review path", () => {
@@ -28,27 +32,37 @@ test("only pending OCR matches can be promoted by the automatic review path", ()
   assert.match(handler, /verification_requests SET status='approved'/);
 });
 
-test("signup displays processing and success, then follows the server's KYC decision", () => {
-  assert.match(signup, /setPageLoader\(true,\s*\{\s*title: "Submitting your student ID"/);
+test("signup displays processing feedback and requests email OTP even while KYC is pending", () => {
+  assert.match(signup, /title: "Submitting your student ID"/);
   assert.match(signup, /showProcessingSuccess\(/);
   assert.match(signup, /const status = await api\("\/signup\/kyc\/status"\)/);
-  assert.match(signup, /if \(status\.approved\)[\s\S]*?await requestEmailOtp\(\)/);
-  assert.match(signup, /showPendingKycStatus\(status, true\)/);
-  assert.match(signup, /status\.reviewReason/);
+  assert.match(signup, /await requestEmailOtp\(\)/);
+  assert.match(signup, /You can verify your institutional email now/);
+  assert.match(signup, /refresh-kyc-status/);
 });
 
-test("email OTP is requested only after KYC approval", () => {
-  const start = signup.indexOf("async function requestEmailOtp()");
-  const end = signup.indexOf('$("confirm-email-otp")', start);
-  assert.ok(start >= 0 && end > start);
-  assert.match(api, /user\.verification_status !== "approved"/);
-  assert.match(signup.slice(start, end), /\/signup\/email\/request-otp/);
-  assert.match(signup, /if \(kycStatus\.approved\)/);
+test("email OTP is available for approved and pending-review applications but rejected applications are blocked", () => {
+  const routeStart = api.indexOf('router.post("/signup/email/request-otp"');
+  const routeEnd = api.indexOf('router.post("/signup/email/confirm-otp"', routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart);
+  const route = api.slice(routeStart, routeEnd);
+  assert.match(route, /kycApproved/);
+  assert.match(route, /kycPendingReview/);
+  assert.match(route, /applicationStatus === "pending_manual_review"/);
+  assert.match(route, /STUDENT_KYC_NOT_READY/);
 });
 
-test("mobile signup removes the decorative sidebar and heavy panel framing", () => {
+test("account creation during review remains incomplete until ID approval", () => {
+  assert.match(verification, /const kycPendingReview = user\?\.verification_status === "pending_manual_review"/);
+  assert.match(verification, /registrationComplete/);
+  assert.match(verification, /profile_completed_at=CASE WHEN \$3 THEN COALESCE/);
+  assert.match(api, /registrationComplete = Boolean\(kycApproved && institutionalEmailVerified/);
+});
+
+test("mobile signup keeps the clean layout and both review controls", () => {
   assert.match(html, /@media\(max-width:720px\)[\s\S]*?\.story\{display:none\}/);
-  assert.match(html, /@media\(max-width:720px\)[\s\S]*?\.panel\{padding:26px 0 24px;border:0;border-radius:0;box-shadow:none\}/);
   assert.match(html, /id="kyc-status-detail"/);
+  assert.match(html, /id="check-kyc-status"/);
+  assert.match(html, /id="refresh-kyc-status"/);
   assert.match(html, /id="loader-success"/);
 });
