@@ -457,18 +457,14 @@ $("to-contacts").addEventListener("click", () => {
     showNotice(error.message, "error");
   }
 });
-$("to-kyc").addEventListener("click", async (event) => {
+$("to-kyc").addEventListener("click", (event) => {
   const button = event.currentTarget;
-  busy(button, true, "Preparing secure registration…");
   try {
     validateContacts();
-    await ensureAnonymousAuth();
     showStep("kyc");
-    showNotice("Your contact details are ready. Enter your institutional email and upload student evidence.", "success");
+    showNotice("Your contact details are ready. Enter your institutional email and upload student evidence. A secure Firebase session is created when you submit your application.", "success");
   } catch (error) {
-    showNotice(friendlyFirebaseError(error), "error");
-  } finally {
-    busy(button, false);
+    showNotice(error.message, "error");
   }
 });
 document.querySelectorAll("[data-back]").forEach((button) => button.addEventListener("click", () => showStep(button.dataset.back)));
