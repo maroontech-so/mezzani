@@ -335,10 +335,29 @@ function setProcessing(active, title = "", description = "", reference = "") {
 
 function setDonationButton(button, loading, text) {
   if (!button) return;
-  button.disabled = Boolean(loading);
-  button.setAttribute("aria-busy", loading ? "true" : "false");
-  if (loading) button.innerHTML = '<span class="button-spinner" aria-hidden="true"></span>' + text;
-  else button.textContent = text;
+  if (loading) {
+    if (button._donationLoadingTimer) window.clearInterval(button._donationLoadingTimer);
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const spinner = document.createElement("span");
+    spinner.className = "button-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("span");
+    const labels = [text || "Processing…", "Securing your contribution…", "Waiting for confirmation…", "Almost there…"];
+    let index = 0;
+    copy.textContent = labels[0];
+    button.replaceChildren(spinner, copy);
+    button._donationLoadingTimer = window.setInterval(() => {
+      index = (index + 1) % labels.length;
+      copy.textContent = labels[index];
+    }, 1150);
+  } else {
+    if (button._donationLoadingTimer) window.clearInterval(button._donationLoadingTimer);
+    button._donationLoadingTimer = null;
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.textContent = text;
+  }
 }
 
 async function hashDonationPhone(phone) {
