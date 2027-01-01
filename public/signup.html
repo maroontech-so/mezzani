@@ -24,7 +24,7 @@
     .secure-label svg{width:14px;height:14px}
     .top-link{transition:color .18s}.top-link:hover{color:var(--accent)}
     .layout{width:min(1160px,calc(100% - 48px));margin:22px auto 42px;display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:22px;align-items:stretch}
-    .story{min-height:690px;padding:34px 30px;border-radius:25px;background:radial-gradient(ellipse at 12% 5%,rgba(64,119,153,.25),transparent 43%),linear-gradient(155deg,#142332 0%,#101820 58%,#0b1118 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}
+    .story{min-height:0;padding:34px 30px;border-radius:25px;background:radial-gradient(ellipse at 12% 5%,rgba(64,119,153,.25),transparent 43%),linear-gradient(155deg,#142332 0%,#101820 58%,#0b1118 100%);color:#fff;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;position:relative}
     .story:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-150px;bottom:80px;box-shadow:0 0 0 32px rgba(255,255,255,.018),0 0 0 64px rgba(255,255,255,.014);pointer-events:none}
     .story-kicker{font-size:10px;font-weight:750;letter-spacing:.19em;text-transform:uppercase;color:#9bb5c9}
     .story h1{margin:31px 0 13px;max-width:260px;font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-1.9px;font-weight:720}
@@ -36,15 +36,14 @@
     .story-item span{display:block;color:#aebbc7;font-size:11px;line-height:1.55}
     .story-foot{border-top:1px solid rgba(255,255,255,.13);padding-top:18px;color:#91a1af;font-size:10px;line-height:1.6;position:relative;z-index:1}
     .panel{background:var(--surface);border:1px solid rgba(20,29,40,.07);border-radius:25px;box-shadow:var(--shadow);padding:36px 42px 32px;min-width:0}
-    .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:27px}
+    .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:22px}
     .eyebrow{font-size:10px;font-weight:760;letter-spacing:.15em;text-transform:uppercase;color:#8a919a}
     .panel h2{margin:8px 0 7px;font-size:27px;line-height:1.15;letter-spacing:-1.1px;font-weight:730}
     .panel-subtitle{margin:0;color:var(--muted);font-size:12px;line-height:1.65;max-width:560px}
-    .draft-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 21px;padding:10px 12px;border:1px solid #edf0f3;border-radius:12px;background:#fafbfc}
-    .draft-stack{display:grid;gap:4px;min-width:0}
-    .draft-status{display:flex;align-items:center;gap:8px;color:#68717c;font-size:10px;font-weight:620}
-    .draft-note{margin:0 0 0 14px;color:#949ba4;font-size:9px;line-height:1.45}
-    .draft-dot{width:6px;height:6px;border-radius:50%;background:#2c9b70;flex:none}
+    .panel-head-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .clear-draft{flex:none;font-size:9px;text-decoration:none;color:#89919a}
+    .clear-draft:hover{color:var(--red)}
+    .notice[hidden]{display:none}
     .text-button{border:0;padding:4px 0;background:transparent;color:#727984;font-size:10px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
     .text-button:hover{color:var(--red)}
     .progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:25px}
@@ -151,34 +150,23 @@
   <main class="layout">
     <aside class="story" aria-label="About student registration">
       <div>
-        <div class="story-kicker">Meza · Student network</div>
-        <h1>Your campus. Your community. Your support.</h1>
-        <p class="story-intro">A clear, private verification process built to help genuine students access the Meza network with dignity.</p>
-        <div class="story-list">
-          <div class="story-item"><div class="story-icon">01</div><div><strong>Tell us about yourself</strong><span>Choose your institution and share your student details.</span></div></div>
-          <div class="story-item"><div class="story-icon">02</div><div><strong>Verify your student status</strong><span>Submit a student ID or portal document for review.</span></div></div>
-          <div class="story-item"><div class="story-icon">03</div><div><strong>Secure your account</strong><span>Confirm your institutional inbox and create your password.</span></div></div>
-        </div>
+        <div class="story-kicker">MEZA</div>
+        <h1>Start with your student ID.</h1>
+        <p class="story-intro">Verify once. Join your campus community.</p>
       </div>
-      <div class="story-foot">Your student documents are private and encrypted. Verification evidence is retained only for the stated review period.</div>
     </aside>
 
     <section class="panel" aria-labelledby="registration-title">
       <header class="panel-head">
         <div>
-          <div class="eyebrow">Student registration · 5 steps</div>
-          <h2 id="registration-title">Create your Meza account.</h2>
-          <p class="panel-subtitle">Complete your details and submit current student evidence. Your institutional email code becomes available after your evidence is approved.</p>
+          <div class="panel-head-top">
+            <div class="eyebrow">STUDENT REGISTRATION</div>
+            <button type="button" class="text-button clear-draft" id="clear-draft">Clear draft</button>
+          </div>
+          <h2 id="registration-title">Create your account.</h2>
+          <p class="panel-subtitle">Verify your student status to join Meza.</p>
         </div>
       </header>
-
-      <div class="draft-tools">
-        <div class="draft-stack">
-          <div class="draft-status"><span class="draft-dot" aria-hidden="true"></span><span id="draft-status">Your progress is saved on this device.</span></div>
-          <p class="draft-note">Basic details only. Passwords, verification codes and uploaded documents are never stored in the draft.</p>
-        </div>
-        <button type="button" class="text-button" id="clear-draft">Clear saved draft</button>
-      </div>
 
       <div class="progress" role="group" aria-label="Registration progress">
         <div class="progress-item active" data-progress-item="1"><div class="progress-track"><span data-progress="1"></span></div><div class="progress-caption"><span>01</span><span>Profile</span></div></div>
@@ -188,14 +176,14 @@
         <div class="progress-item" data-progress-item="5"><div class="progress-track"><span data-progress="5"></span></div><div class="progress-caption"><span>05</span><span>Account</span></div></div>
       </div>
 
-      <div id="signup-notice" class="notice info" role="status" aria-live="polite">Preparing your registration…</div>
+      <div id="signup-notice" class="notice error" role="alert" aria-live="assertive" hidden></div>
 
       <section class="step fields" id="step-profile">
-        <div><h3 class="step-title">Your student profile</h3><p class="step-copy">Use the name and institution shown on your official student record.</p></div>
+        <div><h3 class="step-title">Student details</h3><p class="step-copy">Enter the details on your student ID.</p></div>
         <div class="field-wrap">
           <label class="label" for="reg-institution">University or college</label>
           <select id="reg-institution" class="field" required><option value="">Loading institution register…</option></select>
-          <p id="institution-note" class="field-hint">Choose your institution to validate its official student email domain.</p>
+          <p id="institution-note" class="field-hint" hidden></p>
         </div>
         <div class="field-wrap">
           <label class="label" for="reg-name">Full name</label>
@@ -210,15 +198,15 @@
       </section>
 
       <section class="step fields" id="step-contacts" hidden>
-        <div><h3 class="step-title">Your contact details</h3><p class="step-copy">We use these details to contact you about your verification and account.</p></div>
-        <div class="field-wrap"><label class="label" for="reg-phone">Phone number</label><input id="reg-phone" class="field" type="tel" autocomplete="tel" inputmode="tel" placeholder="0712 345 678" required><p class="field-hint">Your payout phone is independently verified in your dashboard before withdrawals are enabled.</p></div>
+        <div><h3 class="step-title">Contact details</h3></div>
+        <div class="field-wrap"><label class="label" for="reg-phone">Phone number</label><input id="reg-phone" class="field" type="tel" autocomplete="tel" inputmode="tel" placeholder="0712 345 678" required></div>
         <div class="field-wrap"><label class="label" for="reg-location">Town or county</label><input id="reg-location" class="field" autocomplete="address-level2" maxlength="120" placeholder="e.g. Kakamega" required></div>
         <div class="field-wrap"><label class="label" for="reg-address">Physical or residential address</label><textarea id="reg-address" class="field" rows="3" maxlength="240" autocomplete="street-address" placeholder="Estate, street, building or other useful address details" required></textarea></div>
         <div class="actions"><button type="button" class="button secondary" data-back="profile">← Back</button><button type="button" class="button primary" id="to-kyc">Continue <span aria-hidden="true">→</span></button></div>
       </section>
 
       <section class="step fields" id="step-kyc" hidden>
-        <div><h3 class="step-title">Verify your student status</h3><p class="step-copy">Enter your official institutional email and upload a current student ID or student portal document.</p></div>
+        <div><h3 class="step-title">Student verification</h3><p class="step-copy">Use your university email and upload your student ID.</p></div>
         <div class="field-wrap">
           <label class="label" for="reg-email">Institutional email</label>
           <input id="reg-email" class="field" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@university.ac.ke" aria-describedby="reg-email-feedback" required>
@@ -232,9 +220,8 @@
           <div id="document-dropzone" class="dropzone" role="button" tabindex="0" aria-label="Choose a student ID image or PDF, or drag and drop it here">
             <div id="document-empty-state">
               <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg></div>
-              <strong>Drop your student document here</strong>
-              <p>or <span class="browse">click to browse</span> your device</p>
-              <p>Use a clear, readable ID or portal document. Do not upload fee statements, receipts or M-Pesa information.</p>
+              <strong>Drop file or <span class="browse">browse</span></strong>
+              <p>Student ID or portal document</p>
             </div>
           </div>
           <div id="document-preview" class="file-preview" hidden>
@@ -246,7 +233,7 @@
             <img id="document-image-preview" class="file-image-preview" alt="Preview of selected student ID document" hidden>
             <iframe id="document-pdf-preview" class="file-pdf-preview" title="Preview of selected PDF student evidence" hidden></iframe>
           </div>
-          <p class="field-hint">Your original document is encrypted before it is stored for review. The upload itself is not saved in your browser draft.</p>
+          <p class="field-hint">Encrypted · Max 5 MB</p>
         </div>
         <label class="check-row"><input id="reg-kyc-consent" type="checkbox"><span>I consent to Meza processing this document for student identity and eligibility verification under its privacy notice and retention rules.</span></label>
         <label class="check-row"><input id="reg-adult" type="checkbox"><span>I confirm that my age is accurate and that I am at least 18 years old.</span></label>
@@ -254,7 +241,7 @@
       </section>
 
       <section class="step fields" id="step-email" hidden>
-        <div><h3 class="step-title">Your application is in review</h3><p class="step-copy">Meza will review your student evidence. Once approved, you can request a verification code at your institutional email address.</p></div>
+        <div><h3 class="step-title">Application status</h3></div>
         <div id="kyc-status" class="notice warning" role="status" aria-live="polite">Your student ID application is awaiting review.</div>
         <button type="button" id="check-kyc-status" class="button primary">Check application status</button>
         <div id="email-otp-panel" class="otp-panel fields" hidden>
@@ -266,7 +253,7 @@
       </section>
 
       <section class="step fields" id="step-account" hidden>
-        <div><h3 class="step-title">Secure your account</h3><p class="step-copy">Your institutional email has been confirmed. Create a password to finish registration.</p></div>
+        <div><h3 class="step-title">Create password</h3></div>
         <div class="field-wrap"><label class="label" for="reg-password">Create password</label><input id="reg-password" type="password" class="field" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div>
         <div class="field-wrap"><label class="label" for="reg-password-confirm">Confirm password</label><input id="reg-password-confirm" type="password" class="field" minlength="8" autocomplete="new-password" required></div>
         <label class="check-row"><input id="reg-terms" type="checkbox"><span>I have read and accept the Meza Terms of Service.</span></label>
@@ -283,10 +270,10 @@
     </section>
   </main>
 
-  <footer class="footer"><span>Meza protects student identity records.</span><span>Never share your password, M-Pesa PIN or verification code.</span></footer>
+  <footer class="footer"><span>Meza · Student registration</span></footer>
 
-  <div id="page-loader" class="page-loader" role="status" aria-live="polite">
-    <div class="loader-card"><div class="loader-spinner" aria-hidden="true"></div><div id="page-loader-text" class="loader-copy">Preparing your registration…</div></div>
+  <div id="page-loader" class="page-loader" role="status" aria-label="Loading">
+    <div class="loader-card"><div class="loader-spinner" aria-hidden="true"></div></div>
   </div>
 
   <script type="module" src="/assets/js/signup-flow.js"></script>
