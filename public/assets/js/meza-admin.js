@@ -156,24 +156,71 @@ function renderReviews() {
     const image = document.createElement("img");
     image.className = "hidden";
     image.alt = "Private student verification evidence";
+    const pdfFrame = document.createElement("iframe");
+    pdfFrame.className = "hidden";
+    pdfFrame.title = "Private student verification PDF";
+    pdfFrame.setAttribute("loading", "lazy");
+    const previewLink = document.createElement("a");
+    previewLink.className = "btn hidden";
+    previewLink.target = "_blank";
+    previewLink.rel = "noopener noreferrer";
+    previewLink.textContent = "Open PDF in a new tab";
+    let previewUrl = "";
     load.addEventListener("click", async () => {
       load.disabled = true;
+      load.setAttribute("aria-busy", "true");
+      const originalText = load.textContent;
+      const spinner = document.createElement("span");
+      spinner.className = "admin-button-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      const copy = document.createElement("span");
+      copy.textContent = "Opening private document…";
+      load.replaceChildren(spinner, copy);
+      const messages = ["Opening private document…", "Decrypting secure evidence…", "Preparing the preview…"];
+      let messageIndex = 0;
+      const timer = window.setInterval(() => {
+        messageIndex = (messageIndex + 1) % messages.length;
+        copy.textContent = messages[messageIndex];
+      }, 1000);
       try {
         const response = await fetch("/api/admin/verifications/" + encodeURIComponent(review.id) + "/document", {
           headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken() },
           cache: "no-store"
         });
-        if (!response.ok) throw new Error("Private document unavailable or past its retention date.");
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.message || "Private document unavailable or past its retention date.");
+        }
         const blob = await response.blob();
-        if (image.dataset.url) URL.revokeObjectURL(image.dataset.url);
-        image.dataset.url = URL.createObjectURL(blob);
-        image.src = image.dataset.url;
-        image.classList.remove("hidden");
-        load.textContent = "Reload document";
-      } catch (error) { showToast(error.message); }
-      finally { load.disabled = false; }
+        const mimeType = (blob.type || response.headers.get("content-type") || "").split(";")[0].toLowerCase();
+        if (!mimeType.startsWith("image/") && mimeType !== "application/pdf") {
+          throw new Error("Meza received an unsupported student document format.");
+        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(blob);
+        image.classList.add("hidden");
+        pdfFrame.classList.add("hidden");
+        previewLink.classList.add("hidden");
+        if (mimeType === "application/pdf") {
+          pdfFrame.src = previewUrl;
+          pdfFrame.classList.remove("hidden");
+          previewLink.href = previewUrl;
+          previewLink.classList.remove("hidden");
+        } else {
+          image.src = previewUrl;
+          image.classList.remove("hidden");
+        }
+        load.replaceChildren(document.createTextNode("Reload document"));
+      } catch (error) {
+        showToast(error.message || "Could not open the private student document.");
+        load.replaceChildren(document.createTextNode(originalText));
+      } finally {
+        window.clearInterval(timer);
+        load.disabled = false;
+        load.removeAttribute("aria-busy");
+      }
     });
-    imageBox.append(load,image);
+    imageBox.append(load,image,pdfFrame,previewLink);
 
     const detail = document.createElement("div");
     const title = document.createElement("h3");
