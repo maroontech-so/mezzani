@@ -3,127 +3,287 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#f5f5f7">
+  <meta name="description" content="Secure student registration for Meza. Verify your student details and institutional email.">
   <title>Student registration · Meza</title>
   <link rel="icon" type="image/svg+xml" href="/assets/images/meza-mark.svg">
-  <link rel="stylesheet" href="/assets/css/tailwind.css">
   <style>
-    :root{color-scheme:light}
-    body{margin:0;background:#f5f6f8;color:#172033;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .shell{width:min(100% - 32px,760px);margin:36px auto}
-    .panel{background:#fff;border:1px solid #e5e7eb;border-radius:24px;box-shadow:0 18px 55px rgba(15,23,42,.07)}
-    .field{width:100%;border:1px solid #d8dee7;border-radius:12px;padding:13px 14px;font-size:14px;background:#fff;color:#172033;outline:none}
-    .field:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
-    .label{display:block;font-size:12px;font-weight:700;color:#596579;margin:0 0 7px}
-    .primary{background:#4f46e5;color:#fff;border-radius:13px;padding:13px 18px;font-size:13px;font-weight:800;letter-spacing:.01em}
-    .primary:disabled{opacity:.55;cursor:not-allowed}
-    .secondary{background:#f3f4f6;color:#475569;border-radius:13px;padding:13px 18px;font-size:13px;font-weight:800}
-    .stepbar{height:5px;border-radius:10px;background:#e5e7eb;overflow:hidden}
-    .stepbar>span{display:block;height:100%;width:0;background:#4f46e5;transition:width .2s}
-    .notice{border-radius:13px;padding:12px 14px;font-size:12px;line-height:1.55}
-    .notice.info{background:#eef2ff;color:#3730a3}.notice.success{background:#ecfdf5;color:#166534}.notice.error{background:#fef2f2;color:#991b1b}.notice.warning{background:#fffbeb;color:#92400e}
-    .step[hidden]{display:none}
+    :root{color-scheme:light;--ink:#17191d;--muted:#737982;--line:#e5e7eb;--paper:#f5f5f7;--surface:#fff;--dark:#101820;--dark-2:#182633;--accent:#1677ff;--accent-hover:#0865e8;--green:#16845b;--red:#bd313d;--amber:#93631b;--radius:18px;--shadow:0 24px 70px rgba(17,24,39,.08)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font:inherit}
     button{cursor:pointer}
-    button:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px}
+    a{color:inherit;text-decoration:none}
+    [hidden]{display:none!important}
+    .topbar{width:min(1160px,calc(100% - 48px));height:72px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{font-size:27px;font-weight:760;letter-spacing:-1.7px}
+    .brand-dot{color:var(--accent)}
+    .top-meta{display:flex;align-items:center;gap:23px;color:#5f6670;font-size:12px;font-weight:600}
+    .secure-label{display:flex;align-items:center;gap:7px;color:#69717b;font-size:10px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+    .secure-label svg{width:14px;height:14px}
+    .top-link{transition:color .18s}.top-link:hover{color:var(--accent)}
+    .layout{width:min(1160px,calc(100% - 48px));margin:22px auto 42px;display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:22px;align-items:stretch}
+    .story{min-height:690px;padding:34px 30px;border-radius:25px;background:radial-gradient(ellipse at 12% 5%,rgba(64,119,153,.25),transparent 43%),linear-gradient(155deg,#142332 0%,#101820 58%,#0b1118 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}
+    .story:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-150px;bottom:80px;box-shadow:0 0 0 32px rgba(255,255,255,.018),0 0 0 64px rgba(255,255,255,.014);pointer-events:none}
+    .story-kicker{font-size:10px;font-weight:750;letter-spacing:.19em;text-transform:uppercase;color:#9bb5c9}
+    .story h1{margin:31px 0 13px;max-width:260px;font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-1.9px;font-weight:720}
+    .story-intro{margin:0;color:#c0cbd4;font-size:13px;line-height:1.75;max-width:260px}
+    .story-list{display:grid;gap:19px;margin-top:44px}
+    .story-item{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+    .story-icon{width:28px;height:28px;border:1px solid rgba(255,255,255,.18);border-radius:9px;display:grid;place-items:center;color:#d3e4f2;font-size:13px}
+    .story-item strong{display:block;font-size:12px;font-weight:680;margin:1px 0 4px}
+    .story-item span{display:block;color:#aebbc7;font-size:11px;line-height:1.55}
+    .story-foot{border-top:1px solid rgba(255,255,255,.13);padding-top:18px;color:#91a1af;font-size:10px;line-height:1.6;position:relative;z-index:1}
+    .panel{background:var(--surface);border:1px solid rgba(20,29,40,.07);border-radius:25px;box-shadow:var(--shadow);padding:36px 42px 32px;min-width:0}
+    .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:27px}
+    .eyebrow{font-size:10px;font-weight:760;letter-spacing:.15em;text-transform:uppercase;color:#8a919a}
+    .panel h2{margin:8px 0 7px;font-size:27px;line-height:1.15;letter-spacing:-1.1px;font-weight:730}
+    .panel-subtitle{margin:0;color:var(--muted);font-size:12px;line-height:1.65;max-width:560px}
+    .draft-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 21px;padding:10px 12px;border:1px solid #edf0f3;border-radius:12px;background:#fafbfc}
+    .draft-status{display:flex;align-items:center;gap:8px;color:#68717c;font-size:10px;font-weight:620}
+    .draft-dot{width:6px;height:6px;border-radius:50%;background:#2c9b70;flex:none}
+    .text-button{border:0;padding:4px 0;background:transparent;color:#727984;font-size:10px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+    .text-button:hover{color:var(--red)}
+    .progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:25px}
+    .progress-item{min-width:0}
+    .progress-track{height:4px;background:#eceef1;border-radius:99px;overflow:hidden}
+    .progress-track span{display:block;width:0;height:100%;background:var(--accent);border-radius:99px;transition:width .28s ease}
+    .progress-item.active .progress-track span,.progress-item.complete .progress-track span{width:100%}
+    .progress-caption{display:flex;justify-content:space-between;gap:4px;margin-top:8px;color:#9aa0a8;font-size:9px;font-weight:650;white-space:nowrap}
+    .progress-item.active .progress-caption,.progress-item.complete .progress-caption{color:#303943}
+    .notice{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;margin:0 0 22px;font-size:12px;line-height:1.55;border:1px solid transparent}
+    .notice:before{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:800;content:"i";background:rgba(35,93,168,.1);color:#285b95}
+    .notice.info{background:#f1f6fc;border-color:#e1ebf7;color:#405b76}
+    .notice.success{background:#eef8f3;border-color:#dcefe5;color:#236d4c}
+    .notice.success:before{content:"✓";background:#d9eee2;color:#236d4c}
+    .notice.error{background:#fff2f2;border-color:#f7dede;color:#9d3540}
+    .notice.error:before{content:"!";background:#f8dddd;color:#9d3540}
+    .notice.warning{background:#fff8ec;border-color:#f3e7ce;color:#8a641f}
+    .notice.warning:before{content:"!";background:#f4e8cc;color:#8a641f}
+    .step{animation:step-in .22s ease both}
+    @keyframes step-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .step-title{margin:0 0 5px;font-size:17px;font-weight:720;letter-spacing:-.35px}
+    .step-copy{margin:0 0 23px;color:var(--muted);font-size:11px;line-height:1.6}
+    .fields{display:grid;gap:17px}
+    .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .field-wrap{min-width:0}
+    .label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px;color:#434b55;font-size:11px;font-weight:680}
+    .optional{color:#9299a2;font-size:9px;font-weight:550}
+    .field{display:block;width:100%;min-height:46px;padding:12px 13px;border:1px solid #dfe3e8;border-radius:11px;background:#fff;color:#1d242c;font-size:13px;outline:none;transition:border-color .16s,box-shadow .16s,background .16s}
+    .field::placeholder{color:#a5abb3}
+    .field:hover{border-color:#c7cdd5}
+    .field:focus{border-color:#7b9fd0;box-shadow:0 0 0 3px rgba(22,119,255,.11)}
+    .field[aria-invalid="true"]{border-color:#d85c65;background:#fffafa;box-shadow:0 0 0 3px rgba(189,49,61,.07)}
+    .field[aria-invalid="false"]{border-color:#63ae89}
+    textarea.field{min-height:92px;resize:vertical}
+    select.field{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23737b86' stroke-width='1.5'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:38px}
+    .field-hint{margin:7px 0 0;color:#858d97;font-size:10px;line-height:1.5}
+    .field-hint.error{color:var(--red)}
+    .field-hint.success{color:var(--green)}
+    .field-hint.warning{color:var(--amber)}
+    .dropzone{position:relative;display:grid;place-items:center;min-height:172px;padding:20px;border:1.5px dashed #cbd3dc;border-radius:16px;background:#fafbfd;text-align:center;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+    .dropzone:hover,.dropzone.dragover{border-color:#7b9fd0;background:#f2f7fd}
+    .dropzone.dragover{transform:scale(1.006)}
+    .dropzone-icon{width:42px;height:42px;margin:0 auto 10px;border-radius:13px;background:#edf3fa;color:#41698e;display:grid;place-items:center}
+    .dropzone-icon svg{width:21px;height:21px}
+    .dropzone strong{display:block;font-size:12px;font-weight:700;color:#38414b}
+    .dropzone p{margin:6px 0 0;color:#8b929b;font-size:10px;line-height:1.55}
+    .dropzone .browse{color:var(--accent);font-weight:700}
+    .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .file-preview{margin-top:12px;border:1px solid #e5e9ee;border-radius:14px;padding:12px;background:#fff}
+    .file-meta{display:flex;align-items:center;gap:10px;min-width:0}
+    .file-type-icon{width:36px;height:36px;flex:none;border-radius:10px;background:#f1f4f8;color:#536779;display:grid;place-items:center;font-size:10px;font-weight:800}
+    .file-copy{flex:1;min-width:0}
+    .file-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:680;color:#303944}
+    .file-size{display:block;margin-top:4px;color:#9199a2;font-size:9px}
+    .file-remove{border:0;background:transparent;color:#a24b53;font-size:10px;font-weight:650;padding:8px}
+    .file-image-preview{display:block;max-width:100%;max-height:280px;margin:12px auto 0;border-radius:10px;object-fit:contain;background:#f7f8fa}
+    .file-pdf-preview{display:block;width:100%;height:310px;margin-top:12px;border:1px solid #e7ebf0;border-radius:10px;background:#f5f6f8}
+    .check-row{display:flex;align-items:flex-start;gap:10px;color:#606974;font-size:10px;line-height:1.6}
+    .check-row input{width:15px;height:15px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+    .check-row a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+    .actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:25px;padding-top:19px;border-top:1px solid #f0f1f3}
+    .button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 17px;border-radius:11px;border:1px solid transparent;font-size:11px;font-weight:700;transition:transform .14s,background .14s,border-color .14s,box-shadow .14s}
+    .button:active:not(:disabled){transform:scale(.985)}
+    .button:disabled{opacity:.56;cursor:not-allowed}
+    .primary{background:var(--accent);color:#fff;box-shadow:0 5px 12px rgba(22,119,255,.16)}
+    .primary:hover:not(:disabled){background:var(--accent-hover)}
+    .secondary{background:#f4f5f7;border-color:#eceef1;color:#4d5661}
+    .secondary:hover:not(:disabled){background:#eceff2}
+    .button-spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .75s linear infinite;flex:none}
+    .secondary .button-spinner{border-color:#c5ccd3;border-top-color:#3e5267}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .otp-panel{padding:17px;border:1px solid #e8edf2;border-radius:14px;background:#fafbfd}
+    .otp-panel .field{font-size:19px;text-align:center;letter-spacing:.35em;font-weight:750}
+    .otp-help{margin:0 0 14px;color:#727b86;font-size:11px;line-height:1.6}
+    .resend{width:100%;margin-top:10px;border:0;background:transparent;color:var(--accent);font-size:10px;font-weight:700;padding:8px}
+    .success-mark{width:56px;height:56px;margin:4px auto 17px;border-radius:50%;display:grid;place-items:center;background:#e7f5ee;color:#198457;font-size:27px}
+    .done{text-align:center;padding:14px 4px}
+    .done h3{margin:0 0 8px;font-size:22px;letter-spacing:-.7px}
+    .done p{margin:0 auto 22px;max-width:390px;color:var(--muted);font-size:12px;line-height:1.7}
+    .footer{width:min(1160px,calc(100% - 48px));margin:-18px auto 28px;display:flex;justify-content:space-between;gap:18px;color:#969da6;font-size:9px;line-height:1.6}
+    .page-loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(245,245,247,.94);backdrop-filter:blur(10px);transition:opacity .2s}
+    .page-loader[hidden]{display:none}
+    .loader-card{text-align:center;color:#343d48}
+    .loader-spinner{width:28px;height:28px;margin:0 auto 14px;border:2px solid #d9e1e9;border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+    .loader-copy{font-size:11px;font-weight:650;color:#69737e}
+    @media(max-width:900px){.layout{grid-template-columns:260px minmax(0,1fr);gap:15px}.story{padding:27px 23px}.panel{padding:31px 28px}.story h1{font-size:35px}}
+    @media(max-width:720px){.topbar{width:calc(100% - 34px);height:64px}.top-meta{gap:13px}.secure-label{display:none}.layout{width:calc(100% - 34px);grid-template-columns:1fr;margin:12px auto 35px;gap:13px}.story{min-height:0;padding:23px 24px;border-radius:19px}.story h1{max-width:520px;margin:13px 0 8px;font-size:29px}.story-intro{max-width:570px;font-size:11px}.story-list,.story-foot{display:none}.panel{padding:26px 24px;border-radius:19px}.panel-head{margin-bottom:20px}.panel h2{font-size:24px}.footer{width:calc(100% - 34px);margin:0 auto 20px}}
+    @media(max-width:520px){.topbar{height:58px}.brand{font-size:25px}.top-link{font-size:10px}.layout{width:calc(100% - 22px);margin-top:9px}.story{padding:19px 19px}.story h1{font-size:25px;letter-spacing:-1px}.story-intro{font-size:10px;line-height:1.55}.panel{padding:22px 17px 19px}.panel-head{display:block}.panel h2{font-size:22px}.draft-tools{align-items:flex-start}.draft-status{font-size:9px}.progress{gap:5px;margin-bottom:20px}.progress-caption{font-size:8px;letter-spacing:-.1px}.step-title{font-size:16px}.field-grid{grid-template-columns:1fr;gap:15px}.field{min-height:45px}.dropzone{min-height:155px;padding:16px}.file-pdf-preview{height:230px}.actions{gap:8px}.button{padding:0 12px;min-height:43px;font-size:10px}.footer{width:calc(100% - 24px);font-size:8px;display:block;text-align:center}.footer span+span{display:block;margin-top:4px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="mb-6 flex items-center justify-between">
-      <a href="/" class="text-2xl font-black tracking-tight text-slate-900">meza<span class="text-indigo-600">.</span></a>
-      <a href="/#comrade" class="text-xs font-bold text-slate-500 hover:text-indigo-700">Already registered? Sign in</a>
-    </header>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="Meza home">meza<span class="brand-dot">.</span></a>
+    <div class="top-meta">
+      <span class="secure-label">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.1" y="6.8" width="9.8" height="7" rx="1.7" stroke="currentColor" stroke-width="1.3"/><path d="M5.2 6.8V4.9a2.8 2.8 0 0 1 5.6 0v1.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Secure registration
+      </span>
+      <a class="top-link" href="/#comrade">Already registered? Sign in</a>
+    </div>
+  </header>
 
-    <section class="panel overflow-hidden">
-      <div class="bg-slate-950 px-6 py-7 text-white sm:px-9">
-        <p class="text-[10px] font-extrabold uppercase tracking-[.22em] text-indigo-300">Student registration</p>
-        <h1 class="mt-2 text-2xl font-black sm:text-3xl">Create your Meza account.</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-slate-300">Submit your student details and ID first. Institutional email OTP is issued after Meza approves your student evidence. Your payout phone is verified later in your dashboard.</p>
-      </div>
-
-      <div class="px-5 py-6 sm:px-9 sm:py-8">
-        <div class="mb-7 grid grid-cols-5 gap-2" aria-label="Registration progress">
-          <div><div class="stepbar"><span data-progress="1"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Profile</p></div>
-          <div><div class="stepbar"><span data-progress="2"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Contacts</p></div>
-          <div><div class="stepbar"><span data-progress="3"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Student ID</p></div>
-          <div><div class="stepbar"><span data-progress="4"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Email OTP</p></div>
-          <div><div class="stepbar"><span data-progress="5"></span></div><p class="mt-2 text-[10px] font-bold text-slate-500">Account</p></div>
+  <main class="layout">
+    <aside class="story" aria-label="About student registration">
+      <div>
+        <div class="story-kicker">Meza · Student network</div>
+        <h1>Your campus. Your community. Your support.</h1>
+        <p class="story-intro">A clear, private verification process built to help genuine students access the Meza network with dignity.</p>
+        <div class="story-list">
+          <div class="story-item"><div class="story-icon">01</div><div><strong>Tell us about yourself</strong><span>Choose your institution and share your student details.</span></div></div>
+          <div class="story-item"><div class="story-icon">02</div><div><strong>Verify your student status</strong><span>Submit a student ID or portal document for review.</span></div></div>
+          <div class="story-item"><div class="story-icon">03</div><div><strong>Secure your account</strong><span>Confirm your institutional inbox and create your password.</span></div></div>
         </div>
-
-        <div id="signup-notice" class="notice info mb-5" role="status" aria-live="polite">Loading Meza's approved university and college register…</div>
-
-        <section class="step space-y-5" id="step-profile">
-          <div><h2 class="text-lg font-extrabold">1. Student details</h2><p class="mt-1 text-xs text-slate-500">Use the name and institution shown on your official student record.</p></div>
-          <div>
-            <label class="label" for="reg-institution">University / college</label>
-            <select id="reg-institution" class="field" required><option value="">Loading institutions…</option></select>
-            <p id="institution-note" class="mt-2 text-[11px] text-slate-500">Select your institution to validate its approved student email domain.</p>
-          </div>
-          <div>
-            <label class="label" for="reg-name">Full name</label>
-            <input id="reg-name" class="field" autocomplete="name" maxlength="150" placeholder="Name as shown on your student ID" required>
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div><label class="label" for="reg-age">Age</label><input id="reg-age" type="number" min="18" max="100" step="1" class="field" required></div>
-            <div><label class="label" for="reg-year">Year of study</label><select id="reg-year" class="field" required><option value="">Select year</option><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
-          </div>
-          <div><label class="label" for="reg-gender">Gender</label><select id="reg-gender" class="field" required><option value="">Select an option</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option></select></div>
-          <div class="flex justify-end"><button class="primary" id="to-contacts">Continue to contacts →</button></div>
-        </section>
-
-        <section class="step space-y-5" id="step-contacts" hidden>
-          <div><h2 class="text-lg font-extrabold">2. Contact details</h2><p class="mt-1 text-xs text-slate-500">The institutional email will receive a one-time code after your student ID is approved.</p></div>
-          <div><label class="label" for="reg-email">Institutional email</label><input id="reg-email" class="field" type="email" autocomplete="email" maxlength="254" placeholder="name@university.ac.ke" required></div>
-          <div><label class="label" for="reg-phone">Phone number</label><input id="reg-phone" class="field" type="tel" autocomplete="tel" placeholder="0712 345 678" required><p class="mt-1 text-[11px] text-slate-500">This number is recorded now and independently verified in your dashboard before payouts are enabled.</p></div>
-          <div><label class="label" for="reg-location">Town / county</label><input id="reg-location" class="field" autocomplete="address-level2" maxlength="120" placeholder="e.g. Kakamega" required></div>
-          <div><label class="label" for="reg-address">Physical / residential address</label><textarea id="reg-address" class="field" rows="3" maxlength="240" placeholder="Estate, street, building or other useful address details" required></textarea></div>
-          <div class="flex justify-between gap-3"><button class="secondary" data-back="step-profile">← Back</button><button class="primary" id="to-kyc">Continue to student ID →</button></div>
-        </section>
-
-        <section class="step space-y-5" id="step-kyc" hidden>
-          <div><h2 class="text-lg font-extrabold">3. Student ID verification</h2><p class="mt-1 text-xs text-slate-500">Upload a clear current student ID or student portal header. Meza reviewers assess this evidence before sending the institutional OTP.</p></div>
-          <div><label class="label" for="reg-student-number">Student registration / ID number</label><input id="reg-student-number" class="field" maxlength="80" autocomplete="off" required></div>
-          <div><label class="label" for="reg-document-type">Document type</label><select id="reg-document-type" class="field"><option value="student_id">Student ID / registration card</option><option value="portal_header">Student portal header</option></select></div>
-          <div class="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-5">
-            <label class="label" for="reg-document">Upload student evidence</label><input id="reg-document" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="block w-full text-xs text-slate-600" required>
-            <p class="mt-2 text-[11px] text-slate-500">JPEG, PNG or WebP · Maximum 5 MB. Do not upload fee statements, receipts or M-Pesa information.</p>
-          </div>
-          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-kyc-consent" type="checkbox" class="mt-1 accent-indigo-600"><span>I consent to Meza processing this document for student identity and eligibility verification under its privacy notice and retention rules.</span></label>
-          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-adult" type="checkbox" class="mt-1 accent-indigo-600"><span>I confirm that my age is accurate and that I am at least 18 years old.</span></label>
-          <div class="flex justify-between gap-3"><button class="secondary" data-back="step-contacts">← Back</button><button class="primary" id="submit-kyc">Submit student ID</button></div>
-        </section>
-
-        <section class="step space-y-5" id="step-email" hidden>
-          <div><h2 class="text-lg font-extrabold">4. Institutional email verification</h2><p class="mt-1 text-xs text-slate-500">The email OTP is available only after your student evidence is approved by Meza.</p></div>
-          <div id="kyc-status" class="notice warning">Your student ID application is awaiting review.</div>
-          <button id="check-kyc-status" class="primary w-full">Check application status</button>
-          <div id="email-otp-panel" class="space-y-4" hidden>
-            <p class="text-sm text-slate-700">A six-digit verification code has been sent to your institutional email by Meza.</p>
-            <div><label class="label" for="reg-email-otp">Six-digit code</label><input id="reg-email-otp" class="field text-center text-xl font-extrabold tracking-[.35em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
-            <button id="confirm-email-otp" class="primary w-full">Verify institutional email →</button>
-            <button id="resend-email-otp" class="w-full py-2 text-xs font-bold text-indigo-700 underline">Resend code</button>
-          </div>
-        </section>
-
-        <section class="step space-y-5" id="step-account" hidden>
-          <div><h2 class="text-lg font-extrabold">5. Secure your account</h2><p class="mt-1 text-xs text-slate-500">Your institutional email is confirmed. Set your password and accept the account terms to complete registration.</p></div>
-          <div><label class="label" for="reg-password">Create password</label><input id="reg-password" type="password" class="field" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div>
-          <div><label class="label" for="reg-password-confirm">Confirm password</label><input id="reg-password-confirm" type="password" class="field" minlength="8" autocomplete="new-password" required></div>
-          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-terms" type="checkbox" class="mt-1 accent-indigo-600"><span>I have read and accept the Meza Terms of Service.</span></label>
-          <label class="flex items-start gap-3 text-xs leading-5 text-slate-600"><input id="reg-privacy" type="checkbox" class="mt-1 accent-indigo-600"><span>I have read the Meza Privacy Notice and understand how my profile and verification records are used.</span></label>
-          <div class="flex justify-between gap-3"><button class="secondary" data-back="step-email">← Back</button><button class="primary" id="complete-registration">Create my account</button></div>
-        </section>
-
-        <section class="step space-y-5 text-center" id="step-done" hidden>
-          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl font-black text-emerald-700">✓</div>
-          <h2 class="text-xl font-black">Registration complete</h2>
-          <p class="text-sm leading-6 text-slate-600">Your Meza account is ready. Open your dashboard to verify your phone number and finish payout setup.</p>
-          <button id="open-dashboard" class="primary w-full">Open student dashboard →</button>
-        </section>
       </div>
+      <div class="story-foot">Your student documents are private and encrypted. Verification evidence is retained only for the stated review period.</div>
+    </aside>
+
+    <section class="panel" aria-labelledby="registration-title">
+      <header class="panel-head">
+        <div>
+          <div class="eyebrow">Student registration · 5 steps</div>
+          <h2 id="registration-title">Create your Meza account.</h2>
+          <p class="panel-subtitle">Complete your details and submit current student evidence. Your institutional email code becomes available after your evidence is approved.</p>
+        </div>
+      </header>
+
+      <div class="draft-tools">
+        <div class="draft-status"><span class="draft-dot" aria-hidden="true"></span><span id="draft-status">Your progress is saved on this device.</span></div>
+        <button type="button" class="text-button" id="clear-draft">Clear saved draft</button>
+      </div>
+
+      <div class="progress" role="group" aria-label="Registration progress">
+        <div class="progress-item active" data-progress-item="1"><div class="progress-track"><span data-progress="1"></span></div><div class="progress-caption"><span>01</span><span>Profile</span></div></div>
+        <div class="progress-item" data-progress-item="2"><div class="progress-track"><span data-progress="2"></span></div><div class="progress-caption"><span>02</span><span>Contacts</span></div></div>
+        <div class="progress-item" data-progress-item="3"><div class="progress-track"><span data-progress="3"></span></div><div class="progress-caption"><span>03</span><span>Student ID</span></div></div>
+        <div class="progress-item" data-progress-item="4"><div class="progress-track"><span data-progress="4"></span></div><div class="progress-caption"><span>04</span><span>Email OTP</span></div></div>
+        <div class="progress-item" data-progress-item="5"><div class="progress-track"><span data-progress="5"></span></div><div class="progress-caption"><span>05</span><span>Account</span></div></div>
+      </div>
+
+      <div id="signup-notice" class="notice info" role="status" aria-live="polite">Preparing your registration…</div>
+
+      <section class="step fields" id="step-profile">
+        <div><h3 class="step-title">Your student profile</h3><p class="step-copy">Use the name and institution shown on your official student record.</p></div>
+        <div class="field-wrap">
+          <label class="label" for="reg-institution">University or college</label>
+          <select id="reg-institution" class="field" required><option value="">Loading institution register…</option></select>
+          <p id="institution-note" class="field-hint">Choose your institution to validate its official student email domain.</p>
+        </div>
+        <div class="field-wrap">
+          <label class="label" for="reg-name">Full name</label>
+          <input id="reg-name" class="field" autocomplete="name" maxlength="150" placeholder="Name as shown on your student ID" required>
+        </div>
+        <div class="field-grid">
+          <div class="field-wrap"><label class="label" for="reg-age">Age</label><input id="reg-age" type="number" min="18" max="100" step="1" class="field" inputmode="numeric" required></div>
+          <div class="field-wrap"><label class="label" for="reg-year">Year of study</label><select id="reg-year" class="field" required><option value="">Select year</option><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
+        </div>
+        <div class="field-wrap"><label class="label" for="reg-gender">Gender</label><select id="reg-gender" class="field" required><option value="">Select an option</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option></select></div>
+        <div class="actions"><span></span><button type="button" class="button primary" id="to-contacts">Continue <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <section class="step fields" id="step-contacts" hidden>
+        <div><h3 class="step-title">Your contact details</h3><p class="step-copy">We use these details to contact you about your verification and account.</p></div>
+        <div class="field-wrap"><label class="label" for="reg-phone">Phone number</label><input id="reg-phone" class="field" type="tel" autocomplete="tel" inputmode="tel" placeholder="0712 345 678" required><p class="field-hint">Your payout phone is independently verified in your dashboard before withdrawals are enabled.</p></div>
+        <div class="field-wrap"><label class="label" for="reg-location">Town or county</label><input id="reg-location" class="field" autocomplete="address-level2" maxlength="120" placeholder="e.g. Kakamega" required></div>
+        <div class="field-wrap"><label class="label" for="reg-address">Physical or residential address</label><textarea id="reg-address" class="field" rows="3" maxlength="240" autocomplete="street-address" placeholder="Estate, street, building or other useful address details" required></textarea></div>
+        <div class="actions"><button type="button" class="button secondary" data-back="profile">← Back</button><button type="button" class="button primary" id="to-kyc">Continue <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <section class="step fields" id="step-kyc" hidden>
+        <div><h3 class="step-title">Verify your student status</h3><p class="step-copy">Enter your official institutional email and upload a current student ID or student portal document.</p></div>
+        <div class="field-wrap">
+          <label class="label" for="reg-email">Institutional email</label>
+          <input id="reg-email" class="field" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@university.ac.ke" aria-describedby="reg-email-feedback" required>
+          <p id="reg-email-feedback" class="field-hint">Use the email address issued by your selected university or college.</p>
+        </div>
+        <div class="field-wrap"><label class="label" for="reg-student-number">Student registration or ID number</label><input id="reg-student-number" class="field" maxlength="80" autocomplete="off" placeholder="e.g. BLAW/2025/00000" required></div>
+        <div class="field-wrap"><label class="label" for="reg-document-type">Document type</label><select id="reg-document-type" class="field"><option value="student_id">Student ID / registration card</option><option value="portal_header">Student portal header</option></select></div>
+        <div class="field-wrap">
+          <label class="label" for="reg-document">Student evidence <span class="optional">JPEG · PNG · WebP · PDF · Max 5 MB</span></label>
+          <input id="reg-document" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" required>
+          <div id="document-dropzone" class="dropzone" role="button" tabindex="0" aria-label="Choose a student ID image or PDF, or drag and drop it here">
+            <div id="document-empty-state">
+              <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg></div>
+              <strong>Drop your student document here</strong>
+              <p>or <span class="browse">click to browse</span> your device</p>
+              <p>Use a clear, readable ID or portal document. Do not upload fee statements, receipts or M-Pesa information.</p>
+            </div>
+          </div>
+          <div id="document-preview" class="file-preview" hidden>
+            <div class="file-meta">
+              <div class="file-type-icon" id="document-type-icon">FILE</div>
+              <div class="file-copy"><span id="document-file-name" class="file-name"></span><span id="document-file-size" class="file-size"></span></div>
+              <button type="button" id="remove-document" class="file-remove">Remove</button>
+            </div>
+            <img id="document-image-preview" class="file-image-preview" alt="Preview of selected student ID document" hidden>
+            <iframe id="document-pdf-preview" class="file-pdf-preview" title="Preview of selected PDF student evidence" hidden></iframe>
+          </div>
+          <p class="field-hint">Your original document is encrypted before it is stored for review. The upload itself is not saved in your browser draft.</p>
+        </div>
+        <label class="check-row"><input id="reg-kyc-consent" type="checkbox"><span>I consent to Meza processing this document for student identity and eligibility verification under its privacy notice and retention rules.</span></label>
+        <label class="check-row"><input id="reg-adult" type="checkbox"><span>I confirm that my age is accurate and that I am at least 18 years old.</span></label>
+        <div class="actions"><button type="button" class="button secondary" data-back="contacts">← Back</button><button type="button" class="button primary" id="submit-kyc">Submit student ID</button></div>
+      </section>
+
+      <section class="step fields" id="step-email" hidden>
+        <div><h3 class="step-title">Your application is in review</h3><p class="step-copy">Meza will review your student evidence. Once approved, you can request a verification code at your institutional email address.</p></div>
+        <div id="kyc-status" class="notice warning" role="status" aria-live="polite">Your student ID application is awaiting review.</div>
+        <button type="button" id="check-kyc-status" class="button primary">Check application status</button>
+        <div id="email-otp-panel" class="otp-panel fields" hidden>
+          <div><h3 class="step-title">Confirm your institutional email</h3><p class="otp-help">A six-digit verification code will be sent to your institutional inbox.</p></div>
+          <div class="field-wrap"><label class="label" for="reg-email-otp">Six-digit verification code</label><input id="reg-email-otp" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
+          <button type="button" id="confirm-email-otp" class="button primary">Verify email</button>
+          <button type="button" id="resend-email-otp" class="resend">Resend code</button>
+        </div>
+      </section>
+
+      <section class="step fields" id="step-account" hidden>
+        <div><h3 class="step-title">Secure your account</h3><p class="step-copy">Your institutional email has been confirmed. Create a password to finish registration.</p></div>
+        <div class="field-wrap"><label class="label" for="reg-password">Create password</label><input id="reg-password" type="password" class="field" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div>
+        <div class="field-wrap"><label class="label" for="reg-password-confirm">Confirm password</label><input id="reg-password-confirm" type="password" class="field" minlength="8" autocomplete="new-password" required></div>
+        <label class="check-row"><input id="reg-terms" type="checkbox"><span>I have read and accept the Meza Terms of Service.</span></label>
+        <label class="check-row"><input id="reg-privacy" type="checkbox"><span>I have read the Meza Privacy Notice and understand how my profile and verification records are used.</span></label>
+        <div class="actions"><button type="button" class="button secondary" data-back="email">← Back</button><button type="button" class="button primary" id="complete-registration">Create my account</button></div>
+      </section>
+
+      <section class="step done" id="step-done" hidden>
+        <div class="success-mark" aria-hidden="true">✓</div>
+        <h3>You're registered.</h3>
+        <p>Your Meza account is ready. Open your dashboard to verify your phone number and finish payout setup.</p>
+        <button type="button" id="open-dashboard" class="button primary">Open student dashboard →</button>
+      </section>
     </section>
-    <footer class="mt-5 text-center text-[10px] leading-5 text-slate-400">Meza protects student identity records. Never share your password, M-Pesa PIN or verification code with anyone.</footer>
   </main>
+
+  <footer class="footer"><span>Meza protects student identity records.</span><span>Never share your password, M-Pesa PIN or verification code.</span></footer>
+
+  <div id="page-loader" class="page-loader" role="status" aria-live="polite">
+    <div class="loader-card"><div class="loader-spinner" aria-hidden="true"></div><div id="page-loader-text" class="loader-copy">Preparing your registration…</div></div>
+  </div>
+
   <script type="module" src="/assets/js/signup-flow.js"></script>
 </body>
 </html>
