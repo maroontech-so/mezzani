@@ -38,6 +38,10 @@ function showNotice(message, type = "info", target = notice) {
   target.textContent = String(message || "");
   target.setAttribute("role", type === "error" ? "alert" : "status");
 }
+function setKycDetail(message) {
+  const detail = $("kyc-status-detail");
+  if (detail) detail.textContent = String(message || "");
+}
 function loadingMessages(button, label) {
   const common = ["Processing…", "Almost done…"];
   const byId = {
@@ -77,9 +81,40 @@ function busy(button, active, label) {
     button.removeAttribute("aria-busy");
   }
 }
-function setPageLoader(active) {
+function setPageLoader(active, state = {}) {
   const loader = $("page-loader");
-  if (loader) loader.hidden = !active;
+  if (!loader) return;
+  loader.hidden = !active;
+  if (!active) return;
+  const spinner = $("loader-spinner");
+  const success = $("loader-success");
+  const title = $("loader-title");
+  const description = $("loader-description");
+  if (title) title.textContent = state.title || "Preparing registration…";
+  if (description) description.textContent = state.description || "";
+  if (spinner) spinner.hidden = Boolean(state.success);
+  if (success) success.hidden = !state.success;
+  loader.setAttribute("aria-label", state.title || "Processing");
+}
+function showProcessingSuccess(title, description) {
+  if (pageLoaderTimer) window.clearTimeout(pageLoaderTimer);
+  setPageLoader(true, { title, description, success: true });
+  return new Promise((resolve) => {
+    pageLoaderTimer = window.setTimeout(() => {
+      pageLoaderTimer = null;
+      setPageLoader(false);
+      resolve();
+    }, 700);
+  });
+}
+function showPendingKycStatus(status, justSubmitted = false) {
+  const button = $("check-kyc-status");
+  button.dataset.approved = "false";
+  button._idleHTML = "Refresh review status";
+  button.textContent = "Refresh review status";
+  showNotice(justSubmitted ? "Application received." : "Student ID review in progress.", justSubmitted ? "success" : "warning", statusBox);
+  const reason = status?.reviewReason || "A Meza reviewer needs to confirm your student ID.";
+  setKycDetail(reason + " Your application is saved, so you do not need to submit it again. Email verification unlocks as soon as your student ID is approved.");
 }
 function value(id) {
   return String($(id)?.value || "").trim();
@@ -444,7 +479,11 @@ document.querySelectorAll("[data-back]").forEach((button) => button.addEventList
 
 $("submit-kyc").addEventListener("click", async (event) => {
   const button = event.currentTarget;
-  busy(button, true, "Submitting student evidence…");
+  busy(button, true, "Submitting student ID…");
+  setPageLoader(true, {
+    title: "Submitting your student ID",
+    description: "Securing your document and checking the details. Keep this page open."
+  });
   try {
     validateProfile();
     const contacts = validateContacts();
@@ -467,10 +506,30 @@ $("submit-kyc").addEventListener("click", async (event) => {
     form.set("consent_version", "meza-kyc-privacy-v3");
     form.set("is_adult", "true");
     form.set("document", file);
-    const result = await api("/signup/kyc/submit", { method: "POST", body: form });
+
+    await api("/signup/kyc/submit", { method: "POST", body: form });
+    const status = await api("/signup/kyc/status");
+    await showProcessingSuccess(
+      status.approved ? "Student ID approved" : "Application received",
+      status.approved
+        ? "Your student details passed the automatic checks. Moving to email verification."
+        : "Your document is safely stored. " + (status.reviewReason || "A Meza reviewer needs to check it.")
+    );
+
     showStep("email");
-    showNotice("Awaiting review.", "warning", statusBox);
+    if (status.approved) {
+      const otpButton = $("check-kyc-status");
+      otpButton.dataset.approved = "true";
+      otpButton._idleHTML = "Send institutional email code";
+      otpButton.textContent = "Send institutional email code";
+      showNotice("Student ID approved. Sending your institutional email code…", "success", statusBox);
+      setKycDetail("Your student ID is approved. The next step is to verify your institutional email.");
+      await requestEmailOtp();
+    } else {
+      showPendingKycStatus(status, true);
+    }
   } catch (error) {
+    setPageLoader(false);
     showNotice(error.message || "Meza could not submit your student document.", "error");
   } finally {
     busy(button, false);
@@ -479,15 +538,19 @@ $("submit-kyc").addEventListener("click", async (event) => {
 
 async function checkKycStatus() {
   const status = await api("/signup/kyc/status");
+  const button = $("check-kyc-status");
   if (status.approved) {
-    showNotice("Approved. Request your email code.", "success", statusBox);
-    $("check-kyc-status").dataset.approved = "true";
-    $("check-kyc-status")._idleHTML = "Request institutional email code";
+    showNotice("Student ID approved.", "success", statusBox);
+    setKycDetail("Your student ID is approved. Verify your institutional email to continue.");
+    button.dataset.approved = "true";
+    button._idleHTML = "Send institutional email code";
   } else if (status.verificationStatus === "rejected") {
-    $("check-kyc-status").dataset.approved = "false";
-    showNotice("Not approved. Contact support.", "error", statusBox);
+    button.dataset.approved = "false";
+    button._idleHTML = "Check application status";
+    showNotice("Your student ID was not approved.", "error", statusBox);
+    setKycDetail("Please contact Meza support for the review outcome and next steps.");
   } else {
-    showNotice("Awaiting review.", "warning", statusBox);
+    showPendingKycStatus(status, false);
   }
   return status;
 }
@@ -497,17 +560,20 @@ $("check-kyc-status").addEventListener("click", async () => {
     await requestEmailOtp();
     return;
   }
-  busy(button, true, "Checking application status…");
+  busy(button, true, "Checking review status…");
+  let result = null;
   try {
-    const result = await checkKycStatus();
-    if (result.approved) {
-      button._idleHTML = "Request institutional email code";
-    }
+    result = await checkKycStatus();
   } catch (error) {
     showNotice(error.message, "error", statusBox);
   } finally {
     busy(button, false);
-    if (button.dataset.approved === "true") button.textContent = "Request institutional email code";
+  }
+  if (result?.approved) {
+    button.textContent = "Send institutional email code";
+    await requestEmailOtp();
+  } else if (button.dataset.approved === "true") {
+    button.textContent = "Send institutional email code";
   }
 });
 async function requestEmailOtp() {
@@ -639,8 +705,19 @@ async function init() {
     } else if (auth.currentUser?.isAnonymous) {
       try {
         const kycStatus = await checkKycStatus();
-        if (kycStatus.hasApplication) showStep("email");
-        else showStep(savedStep);
+        if (kycStatus.hasApplication) {
+          showStep("email");
+          if (kycStatus.approved) {
+            if (signupToken) {
+              $("email-otp-panel").hidden = false;
+              showNotice("Enter the six-digit code sent to your institutional inbox.", "success", statusBox);
+            } else {
+              await requestEmailOtp();
+            }
+          }
+        } else {
+          showStep(savedStep);
+        }
       } catch {
         showStep(savedStep);
       }

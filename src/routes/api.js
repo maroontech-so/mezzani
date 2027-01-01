@@ -8,7 +8,7 @@ import { query, withTransaction } from "../db/index.js";
 import { requireAuth, optionalAuth, requireAdmin, audit, firebaseClientConfig, markFirebaseEmailVerified } from "../middleware/auth.js";
 import { encryptPII, decryptPII, hmacHex, normalizeKenyanPhone, normalizeInstitutionalEmail, verifyPaylixCallback, cryptoReadiness } from "../services/security.js";
 import { paylixConfigured, checkPaylixCollectionChannel, initiateStk, initiatePayout, initiatePayoutWalletTopup, getPaylixTransaction } from "../services/paylix.js";
-import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, completeStudentSignupFromOtp, createFirebaseStudentSignupChallenge, confirmFirebaseStudentSignupEmail, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
+import { sendInstitutionalOtp, confirmInstitutionalOtp, sendStudentSignupOtp, confirmStudentSignupOtp, completeStudentSignupFromOtp, createFirebaseStudentSignupChallenge, confirmFirebaseStudentSignupEmail, getVerifiedStudentSignupSession, getInstitution, submitStudentVerification, autoApprovePendingStudentVerification, listVerificationReviews, getReviewDocument, decideVerification } from "../services/verification.js";
 import { ensureStudentWallet, accountByCode, getAccountBalance, postJournal, allocateMealFunds } from "../services/ledger.js";
 
 const router = express.Router();
@@ -413,17 +413,39 @@ router.post("/signup/kyc/submit", requireAuth, upload.single("document"), async 
 });
 
 router.get("/signup/kyc/status", requireAuth, async (req, res) => {
+  await autoApprovePendingStudentVerification(req.user.id);
   const result = await query(
-    "SELECT u.verification_status,u.verified_until,u.institutional_email_verified_at,u.phone_verified_at,u.profile_completed_at,EXISTS(SELECT 1 FROM verification_requests vr WHERE vr.user_id=u.id) AS has_application FROM users u WHERE u.id=$1",
+    "SELECT u.verification_status,u.verified_until,u.institutional_email_verified_at,u.phone_verified_at,u.profile_completed_at,EXISTS(SELECT 1 FROM verification_requests vr WHERE vr.user_id=u.id) AS has_application,vr.ocr_outcome,vr.ocr_reason_codes FROM users u LEFT JOIN LATERAL (SELECT ocr_outcome,ocr_reason_codes FROM verification_requests WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) vr ON TRUE WHERE u.id=$1",
     [req.user.id]
   );
   const profile = result.rows[0];
   if (!profile) return res.status(404).json({ error: "STUDENT_PROFILE_NOT_FOUND", message: "Student registration profile was not found." });
+  const approved = profile.verification_status === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date();
+  const reasonCodes = Array.isArray(profile.ocr_reason_codes) ? profile.ocr_reason_codes : [];
+  const reasonLabels = [
+    ["name_not_confidently_matched", "your name"],
+    ["institution_name_not_found", "your institution"],
+    ["registration_number_not_confirmed", "your registration number"],
+    ["current_academic_year_not_found", "the current academic year"]
+  ].filter(([code]) => reasonCodes.includes(code)).map(([, label]) => label);
+  let reviewReason = null;
+  if (!approved && profile.verification_status === "pending_manual_review") {
+    if (profile.ocr_outcome === "pdf_manual_review") {
+      reviewReason = "PDF documents are checked manually.";
+    } else if (profile.ocr_outcome === "ocr_unavailable") {
+      reviewReason = "Meza could not read this document automatically, so a reviewer needs to check it.";
+    } else if (reasonLabels.length) {
+      reviewReason = "We could not confidently match " + reasonLabels.join(", ") + " on the document, so a reviewer needs to check it.";
+    } else {
+      reviewReason = "This document needs a manual check before email verification can continue.";
+    }
+  }
   res.set("Cache-Control", "no-store");
   res.json({
     verificationStatus: profile.verification_status,
     hasApplication: Boolean(profile.has_application),
-    approved: profile.verification_status === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date(),
+    approved: Boolean(approved),
+    reviewReason,
     verifiedUntil: profile.verified_until,
     institutionalEmailVerified: Boolean(profile.institutional_email_verified_at),
     phoneVerified: Boolean(profile.phone_verified_at),

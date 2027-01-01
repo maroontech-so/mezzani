@@ -603,7 +603,7 @@ export async function submitStudentVerification(user, input, file, requestMeta =
   }
 
   const preEmailOtp = input.pre_email_otp === true || String(input.pre_email_otp) === "true";
-  const autoApprove = !manualReview && !preEmailOtp && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
+  const autoApprove = !manualReview && process.env.OCR_AUTO_APPROVE === "true" && ocrOutcome.passed;
   const verificationMethod = manualReview ? "manual_institution_review" : signupSession?.verificationMethod === "firebase" ? "institutional_email_firebase" : "institutional_email_otp";
   const validityMonths = Number(institution.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
   const verifiedUntil = new Date();
@@ -676,6 +676,37 @@ export async function submitStudentVerification(user, input, file, requestMeta =
     verificationMethod,
     verifiedUntil: autoApprove ? verifiedUntil.toISOString() : null
   };
+}
+
+export async function autoApprovePendingStudentVerification(userId) {
+  if (process.env.OCR_AUTO_APPROVE !== "true") return null;
+
+  return withTransaction(async (client) => {
+    const pending = await client.query(
+      "SELECT r.id,r.institution_code,i.verification_validity_months FROM verification_requests r JOIN institutions i ON i.code=r.institution_code WHERE r.user_id=$1 AND r.status='pending_manual_review' AND r.verification_method<>'manual_institution_review' AND r.ocr_outcome='likely_match' ORDER BY r.created_at DESC LIMIT 1 FOR UPDATE OF r SKIP LOCKED",
+      [userId]
+    );
+    if (!pending.rowCount) return null;
+
+    const item = pending.rows[0];
+    const configuredMonths = Number(item.verification_validity_months || process.env.VERIFICATION_VALIDITY_MONTHS || 6);
+    const validityMonths = Number.isFinite(configuredMonths) ? Math.max(1, Math.min(12, configuredMonths)) : 6;
+    const verifiedUntil = new Date();
+    verifiedUntil.setMonth(verifiedUntil.getMonth() + validityMonths);
+
+    const updated = await client.query(
+      "UPDATE verification_requests SET status='approved',verified_until=$2::timestamptz,reviewed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='pending_manual_review' RETURNING id",
+      [item.id, verifiedUntil]
+    );
+    if (!updated.rowCount) return null;
+
+    await client.query(
+      "UPDATE users SET verification_status='approved',verified_at=NOW(),verified_until=$1::timestamptz,updated_at=NOW() WHERE id=$2",
+      [verifiedUntil, userId]
+    );
+
+    return { requestId: item.id, status: "approved", verifiedUntil: verifiedUntil.toISOString() };
+  });
 }
 
 export async function listVerificationReviews() {

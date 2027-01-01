@@ -128,10 +128,13 @@
     .page-loader[hidden]{display:none}
     .loader-card{text-align:center;color:#343d48}
     .loader-spinner{width:28px;height:28px;margin:0 auto 14px;border:2px solid #d9e1e9;border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
-    .loader-copy{font-size:11px;font-weight:650;color:#69737e}
+    .loader-copy{font-size:13px;font-weight:700;color:#303943;line-height:1.45}
+    .loader-description{max-width:290px;margin:8px auto 0;color:#727b86;font-size:11px;line-height:1.6}
+    .loader-success{width:32px;height:32px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#e7f5ee;color:#198457;font-size:20px;font-weight:800}
+    .status-detail{margin:-7px 0 2px;color:#69737e;font-size:11px;line-height:1.7}
     @media(max-width:900px){.layout{grid-template-columns:260px minmax(0,1fr);gap:15px}.story{padding:27px 23px}.panel{padding:31px 28px}.story h1{font-size:35px}}
-    @media(max-width:720px){.topbar{width:calc(100% - 34px);height:64px}.top-meta{gap:13px}.secure-label{display:none}.layout{width:calc(100% - 34px);grid-template-columns:1fr;margin:12px auto 35px;gap:13px}.story{min-height:0;padding:23px 24px;border-radius:19px}.story h1{max-width:520px;margin:13px 0 8px;font-size:29px}.story-intro{max-width:570px;font-size:11px}.story-list,.story-foot{display:none}.panel{padding:26px 24px;border-radius:19px}.panel-head{margin-bottom:20px}.panel h2{font-size:24px}.footer{width:calc(100% - 34px);margin:0 auto 20px}}
-    @media(max-width:520px){.topbar{height:58px}.brand{font-size:25px}.top-link{font-size:10px}.layout{width:calc(100% - 22px);margin-top:9px}.story{padding:19px 19px}.story h1{font-size:25px;letter-spacing:-1px}.story-intro{font-size:10px;line-height:1.55}.panel{padding:22px 17px 19px}.panel-head{display:block}.panel h2{font-size:22px}.draft-tools{align-items:flex-start}.draft-status{font-size:9px}.progress{gap:5px;margin-bottom:20px}.progress-caption{font-size:8px;letter-spacing:-.1px}.step-title{font-size:16px}.field-grid{grid-template-columns:1fr;gap:15px}.field{min-height:45px}.dropzone{min-height:155px;padding:16px}.file-pdf-preview{height:230px}.actions{gap:8px}.button{padding:0 12px;min-height:43px;font-size:10px}.footer{width:calc(100% - 24px);font-size:8px;display:block;text-align:center}.footer span+span{display:block;margin-top:4px}}
+    @media(max-width:720px){body{background:#fff}.topbar{width:calc(100% - 34px);height:64px}.top-meta{gap:13px}.secure-label{display:none}.layout{width:calc(100% - 34px);grid-template-columns:1fr;margin:0 auto 24px;gap:0}.story{display:none}.panel{padding:26px 0 24px;border:0;border-radius:0;box-shadow:none}.panel-head{margin-bottom:20px}.panel h2{font-size:24px}.footer{width:calc(100% - 34px);margin:0 auto 20px}.page-loader{backdrop-filter:none;background:rgba(255,255,255,.97)}}
+    @media(max-width:520px){.topbar{height:58px}.brand{font-size:25px}.top-link{font-size:10px}.layout{width:calc(100% - 28px);margin-top:0}.panel{padding:22px 0 19px}.panel-head{display:block}.panel h2{font-size:22px}.draft-tools{align-items:flex-start}.draft-status{font-size:9px}.progress{gap:5px;margin-bottom:20px}.progress-caption{font-size:9px;letter-spacing:-.1px}.step-title{font-size:16px}.field-grid{grid-template-columns:1fr;gap:15px}.field{min-height:45px}.dropzone{min-height:155px;padding:16px}.file-pdf-preview{height:230px}.actions{gap:8px}.button{padding:0 12px;min-height:43px;font-size:10px}.status-detail{font-size:10px;line-height:1.6}.footer{width:calc(100% - 24px);font-size:8px;display:block;text-align:center}.footer span+span{display:block;margin-top:4px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
 </head>
@@ -242,8 +245,9 @@
 
       <section class="step fields" id="step-email" hidden>
         <div><h3 class="step-title">Application status</h3></div>
-        <div id="kyc-status" class="notice warning" role="status" aria-live="polite">Your student ID application is awaiting review.</div>
-        <button type="button" id="check-kyc-status" class="button primary">Check application status</button>
+        <div id="kyc-status" class="notice warning" role="status" aria-live="polite">Your student ID application is being checked.</div>
+        <p id="kyc-status-detail" class="status-detail">You can safely leave this page. Meza will unlock email verification when your student ID is approved.</p>
+        <button type="button" id="check-kyc-status" class="button primary">Refresh review status</button>
         <div id="email-otp-panel" class="otp-panel fields" hidden>
           <div><h3 class="step-title">Confirm your institutional email</h3><p class="otp-help">A six-digit verification code will be sent to your institutional inbox.</p></div>
           <div class="field-wrap"><label class="label" for="reg-email-otp">Six-digit verification code</label><input id="reg-email-otp" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
@@ -272,8 +276,13 @@
 
   <footer class="footer"><span>Meza · Student registration</span></footer>
 
-  <div id="page-loader" class="page-loader" role="status" aria-label="Loading">
-    <div class="loader-card"><div class="loader-spinner" aria-hidden="true"></div></div>
+  <div id="page-loader" class="page-loader" role="status" aria-live="polite" aria-label="Loading">
+    <div class="loader-card">
+      <div id="loader-spinner" class="loader-spinner" aria-hidden="true"></div>
+      <div id="loader-success" class="loader-success" aria-hidden="true" hidden>✓</div>
+      <div id="loader-title" class="loader-copy">Preparing registration…</div>
+      <p id="loader-description" class="loader-description">Loading your secure signup session.</p>
+    </div>
   </div>
 
   <script type="module" src="/assets/js/signup-flow.js"></script>

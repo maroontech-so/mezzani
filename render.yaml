@@ -99,7 +99,7 @@ services:
       - key: PAYLIX_TIMEOUT_MS
         value: "20000"
       - key: OCR_AUTO_APPROVE
-        value: "false"
+        value: "true"
       - key: VERIFICATION_VALIDITY_MONTHS
         value: "6"
       - key: TESSERACT_LANG
