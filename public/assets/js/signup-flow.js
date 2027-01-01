@@ -111,8 +111,8 @@ function showProcessingSuccess(title, description) {
 function showPendingKycStatus(status, justSubmitted = false) {
   const button = $("check-kyc-status");
   button.dataset.approved = "false";
-  button._idleHTML = "Refresh review status";
-  button.textContent = "Refresh review status";
+  button._idleHTML = "Send institutional email code";
+  button.textContent = "Send institutional email code";
   showNotice(justSubmitted ? "Application received." : "Student ID review in progress.", justSubmitted ? "success" : "warning", statusBox);
   const reason = status?.reviewReason || "A Meza reviewer needs to confirm your student ID.";
   setKycDetail(reason + " Your application is saved. You can verify your institutional email now; student registration remains incomplete until the ID review is approved.");
