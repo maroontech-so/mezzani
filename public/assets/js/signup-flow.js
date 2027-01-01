@@ -27,6 +27,12 @@ let currentKycStatus = null;
 let saveTimer = null;
 let pageLoaderTimer = null;
 let documentPreviewUrl = "";
+let authenticatedCompletion = false;
+let existingProfile = null;
+let verifiedInstitutionalEmail = "";
+let verifiedInstitutionCode = "";
+let completionReturnStep = "kyc";
+let completionOtpSent = false;
 
 function showNotice(message, type = "info", target = notice) {
   if (!target) return;
@@ -42,6 +48,108 @@ function showNotice(message, type = "info", target = notice) {
 function setKycDetail(message) {
   const detail = $("kyc-status-detail");
   if (detail) detail.textContent = String(message || "");
+}
+function isCompletionEmailVerified() {
+  return authenticatedCompletion &&
+    Boolean(verifiedInstitutionalEmail) &&
+    verifiedInstitutionalEmail === value("reg-email").toLowerCase() &&
+    verifiedInstitutionCode === value("reg-institution");
+}
+function showCompletionEmailPanel(visible, message = "") {
+  if (!authenticatedCompletion) return;
+  const panel = $("completion-email-panel");
+  const oldSignupOtp = $("email-otp-panel");
+  const oldSendButton = $("check-kyc-status");
+  if (panel) panel.hidden = !visible;
+  if (oldSignupOtp) oldSignupOtp.hidden = true;
+  if (oldSendButton) oldSendButton.hidden = true;
+  if (message && $("completion-email-copy")) $("completion-email-copy").textContent = message;
+  const input = $("completion-institutional-email");
+  if (input && !input.value) input.value = value("reg-email");
+}
+function setCompletionEmailVerified(email, institutionCode) {
+  verifiedInstitutionalEmail = String(email || "").trim().toLowerCase();
+  verifiedInstitutionCode = String(institutionCode || "");
+  if (currentKycStatus) {
+    currentKycStatus.institutionalEmailVerified = true;
+    currentKycStatus.institutionalEmail = verifiedInstitutionalEmail;
+    currentKycStatus.institutionCode = verifiedInstitutionCode;
+  }
+  $("reg-email").value = verifiedInstitutionalEmail;
+  if ($("completion-institutional-email")) $("completion-institutional-email").value = verifiedInstitutionalEmail;
+  updateInstitutionalEmailFeedback();
+}
+function prefillAuthenticatedRegistration(status) {
+  existingProfile = status.profile || {};
+  const profile = existingProfile;
+  const values = {
+    "reg-institution": profile.institutionCode || status.institutionCode,
+    "reg-name": profile.displayName || auth?.currentUser?.displayName,
+    "reg-age": profile.age,
+    "reg-year": profile.yearOfStudy,
+    "reg-gender": profile.gender,
+    "reg-phone": profile.phone,
+    "reg-location": profile.location,
+    "reg-address": profile.address,
+    "reg-email": profile.institutionalEmail || status.institutionalEmail
+  };
+  for (const [id, nextValue] of Object.entries(values)) {
+    const element = $(id);
+    if (element && nextValue !== undefined && nextValue !== null && String(nextValue) !== "") {
+      element.value = String(nextValue);
+    }
+  }
+  if (status.institutionalEmailVerified && (profile.institutionalEmail || status.institutionalEmail)) {
+    setCompletionEmailVerified(profile.institutionalEmail || status.institutionalEmail, profile.institutionCode || status.institutionCode);
+  }
+  if ($("completion-institutional-email")) $("completion-institutional-email").value = value("reg-email");
+  if ($("registration-title")) $("registration-title").textContent = "Complete your student registration.";
+  if ($("new-account-password-fields")) $("new-account-password-fields").hidden = true;
+  if ($("existing-account-completion-note")) $("existing-account-completion-note").hidden = false;
+  const completeButton = $("complete-registration");
+  if (completeButton) completeButton.textContent = "Complete registration";
+  updateInstitutionalEmailFeedback();
+}
+function showAuthenticatedRegistrationStatus(status, afterEmailVerification = false) {
+  currentKycStatus = status;
+  if (status.registrationComplete) {
+    showStep("done");
+    const heading = $("step-done")?.querySelector("h3");
+    const copy = $("step-done")?.querySelector("p");
+    if (heading) heading.textContent = "Your registration is complete.";
+    if (copy) copy.textContent = "Your student ID and institutional email have been verified. Your Meza student dashboard is ready.";
+    return;
+  }
+  if (status.applicationStatus === "pending_manual_review") {
+    showStep("email");
+    showNotice("Your student ID is already submitted and is awaiting administrator review.", "warning", statusBox);
+    setKycDetail(status.institutionalEmailVerified
+      ? "Your institutional email is verified. No further upload is needed while Meza reviews your student ID. Refresh this page to see the review decision."
+      : "Verify your institutional email below. Your existing student ID application stays in the review queue; do not submit another document.");
+    showCompletionEmailPanel(!status.institutionalEmailVerified, "Verify the institutional email saved with your student application. Your student ID is already in the review queue.");
+    if ($("completion-email-code-row")) $("completion-email-code-row").hidden = true;
+    completionOtpSent = false;
+    return;
+  }
+  if (status.applicationStatus === "approved") {
+    if (!status.institutionalEmailVerified) {
+      showStep("email");
+      showNotice("Your student ID is approved. Verify your institutional email to finish registration.", "success", statusBox);
+      setKycDetail("Your student ID has passed review. Confirm the institutional inbox to activate your student account.");
+      showCompletionEmailPanel(true, "Your student ID is approved. Verify your university email to finish registration.");
+      return;
+    }
+    showStep("account");
+    $("new-account-password-fields").hidden = true;
+    $("existing-account-completion-note").hidden = false;
+    return;
+  }
+  showStep("profile");
+  if (status.applicationStatus === "rejected") {
+    showNotice("Your previous student ID was not approved. Update your details if needed and submit corrected evidence.", "warning");
+  } else if (afterEmailVerification) {
+    showStep(completionReturnStep === "kyc" ? "kyc" : "profile");
+  }
 }
 function loadingMessages(button, label) {
   const common = ["Processing…", "Almost done…"];
@@ -454,6 +562,63 @@ function validateKyc() {
   if (!$("reg-adult").checked) throw new Error("Confirm that you are at least 18 years old.");
   return { institutionalEmail, file };
 }
+async function requestAuthenticatedEmailOtp() {
+  if (!authenticatedCompletion) return;
+  const input = $("completion-institutional-email");
+  const email = String(input?.value || value("reg-email")).trim().toLowerCase();
+  $("reg-email").value = email;
+  const issue = institutionEmailIssue(email);
+  if (issue) {
+    if ($("completion-email-feedback")) {
+      $("completion-email-feedback").className = "field-hint error";
+      $("completion-email-feedback").textContent = issue;
+    }
+    throw new Error(issue);
+  }
+  const button = $("request-completion-email-otp");
+  busy(button, true, "Sending verification code…");
+  try {
+    const result = await api("/verification/email/request-otp", {
+      method: "POST",
+      body: JSON.stringify({ institutionalEmail: email, institutionCode: value("reg-institution") })
+    });
+    completionOtpSent = true;
+    $("completion-email-code-row").hidden = false;
+    $("completion-email-otp").value = "";
+    $("completion-email-copy").textContent = "A six-digit code was sent to " + (result.email || email) + ". It expires in 10 minutes.";
+    $("completion-email-feedback").className = "field-hint success";
+    $("completion-email-feedback").textContent = "Verification code sent.";
+    showNotice("Check your institutional inbox for the six-digit code.", "success", statusBox);
+  } finally {
+    busy(button, false);
+    button.textContent = "Resend verification code";
+  }
+}
+async function confirmAuthenticatedEmailOtp() {
+  if (!completionOtpSent) throw new Error("Request an institutional email code first.");
+  const email = String($("completion-institutional-email")?.value || value("reg-email")).trim().toLowerCase();
+  const otp = value("completion-email-otp");
+  if (!/^\d{6}$/.test(otp)) throw new Error("Enter the six-digit code sent to your institutional email.");
+  const button = $("confirm-completion-email-otp");
+  busy(button, true, "Verifying email…");
+  try {
+    await api("/verification/email/confirm-otp", {
+      method: "POST",
+      body: JSON.stringify({ institutionalEmail: email, institutionCode: value("reg-institution"), otp })
+    });
+    setCompletionEmailVerified(email, value("reg-institution"));
+    completionOtpSent = false;
+    const status = await api("/signup/kyc/status");
+    currentKycStatus = status;
+    await showProcessingSuccess("Institutional email verified", "Your email has been confirmed securely. Updating your registration status.");
+    showAuthenticatedRegistrationStatus(status, true);
+    if (!status.registrationComplete && status.applicationStatus === "pending_manual_review") {
+      showNotice("Email verified. Your student ID remains under administrator review.", "success", statusBox);
+    }
+  } finally {
+    busy(button, false);
+  }
+}
 
 $("reg-institution").addEventListener("change", () => {
   const item = selectedInstitution();
@@ -497,11 +662,9 @@ $("submit-kyc").addEventListener("click", async (event) => {
     validateProfile();
     const contacts = validateContacts();
     const { institutionalEmail, file } = validateKyc();
-    await ensureAnonymousAuth();
-    const form = new FormData();
     const profile = profileData();
+    const form = new FormData();
     form.set("institution_code", profile.institution_code);
-    form.set("institutional_email", institutionalEmail);
     form.set("registration_number", value("reg-student-number"));
     form.set("declared_name", profile.declared_name);
     form.set("document_type", value("reg-document-type"));
@@ -516,6 +679,36 @@ $("submit-kyc").addEventListener("click", async (event) => {
     form.set("is_adult", "true");
     form.set("document", file);
 
+    if (authenticatedCompletion) {
+      if (currentKycStatus?.applicationStatus === "pending_manual_review") {
+        throw new Error("Your student ID is already awaiting review. Verify your institutional email if needed, then wait for Meza's decision instead of submitting a duplicate.");
+      }
+      if (!isCompletionEmailVerified()) {
+        completionReturnStep = "kyc";
+        setPageLoader(false);
+        $("completion-institutional-email").value = institutionalEmail;
+        showStep("email");
+        showCompletionEmailPanel(true, "Verify your institutional email before we submit your student ID.");
+        showNotice("Verify your institutional email first. Your student document has not been submitted yet.", "warning", statusBox);
+        return;
+      }
+      await api("/student/verification/submit", { method: "POST", body: form });
+      const status = await api("/signup/kyc/status");
+      currentKycStatus = status;
+      await showProcessingSuccess(
+        status.registrationComplete ? "Registration complete" : status.approved ? "Student ID approved" : "Application received",
+        status.registrationComplete
+          ? "Your student ID and institutional email are verified."
+          : status.approved
+            ? "Your student ID is approved. Confirming the remaining registration requirements."
+            : "Your document is securely stored. " + (status.reviewReason || "A Meza reviewer will check it.")
+      );
+      showAuthenticatedRegistrationStatus(status);
+      return;
+    }
+
+    await ensureAnonymousAuth();
+    form.set("institutional_email", institutionalEmail);
     await api("/signup/kyc/submit", { method: "POST", body: form });
     const status = await api("/signup/kyc/status");
     currentKycStatus = status;
@@ -548,6 +741,10 @@ $("submit-kyc").addEventListener("click", async (event) => {
 async function checkKycStatus() {
   const status = await api("/signup/kyc/status");
   currentKycStatus = status;
+  if (authenticatedCompletion) {
+    showAuthenticatedRegistrationStatus(status);
+    return status;
+  }
   const button = $("check-kyc-status");
   button.disabled = status.verificationStatus === "rejected";
   if (status.approved) {
@@ -561,7 +758,25 @@ async function checkKycStatus() {
   }
   return status;
 }
-$("check-kyc-status").addEventListener("click", () => requestEmailOtp());
+$("check-kyc-status").addEventListener("click", () => authenticatedCompletion ? requestAuthenticatedEmailOtp().catch((error) => showNotice(error.message, "error", statusBox)) : requestEmailOtp());
+$("request-completion-email-otp").addEventListener("click", async () => {
+  try { await requestAuthenticatedEmailOtp(); }
+  catch (error) { showNotice(error.message, "error", statusBox); }
+});
+$("confirm-completion-email-otp").addEventListener("click", async () => {
+  try { await confirmAuthenticatedEmailOtp(); }
+  catch (error) { showNotice(error.message, "error", statusBox); }
+});
+$("completion-institutional-email").addEventListener("input", () => {
+  const email = value("completion-institutional-email").toLowerCase();
+  $("reg-email").value = email;
+  const issue = institutionEmailIssue(email);
+  const feedback = $("completion-email-feedback");
+  if (feedback) {
+    feedback.className = "field-hint " + (issue ? "error" : "success");
+    feedback.textContent = issue || "Valid institutional email.";
+  }
+});
 $("refresh-kyc-status").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   busy(button, true, "Refreshing review status…");
@@ -638,6 +853,18 @@ $("complete-registration").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   busy(button, true, "Creating your secure account…");
   try {
+    if (authenticatedCompletion) {
+      if (!$("reg-terms").checked || !$("reg-privacy").checked) throw new Error("Accept both the Terms of Service and Privacy Notice to complete registration.");
+      const result = await api("/student/registration/complete", {
+        method: "POST",
+        body: JSON.stringify({ termsAccepted: true, privacyAccepted: true })
+      });
+      if (!result.registrationComplete) throw new Error("Meza could not confirm that student registration is complete.");
+      const status = await api("/signup/kyc/status");
+      currentKycStatus = status;
+      showAuthenticatedRegistrationStatus(status);
+      return;
+    }
     if (!signupToken) signupToken = sessionStorage.getItem("meza.signupToken") || "";
     if (sessionStorage.getItem("meza.signupEmailVerified") !== "true") throw new Error("Verify your institutional email before completing registration.");
     if (!signupToken) throw new Error("Your verified signup session has expired. Request a new email code.");
@@ -717,7 +944,13 @@ async function init() {
     await auth.authStateReady();
     await loadInstitutions();
     const savedStep = restoreDraft() || "profile";
-    if (sessionStorage.getItem("meza.signupEmailVerified") === "true" && signupToken) {
+    if (auth.currentUser && !auth.currentUser.isAnonymous) {
+      authenticatedCompletion = true;
+      const status = await api("/signup/kyc/status");
+      currentKycStatus = status;
+      prefillAuthenticatedRegistration(status);
+      showAuthenticatedRegistrationStatus(status);
+    } else if (sessionStorage.getItem("meza.signupEmailVerified") === "true" && signupToken) {
       showStep("account");
     } else if (auth.currentUser) {
       try {
