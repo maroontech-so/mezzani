@@ -1,17 +1,38 @@
 import crypto from "node:crypto";
 
 function decodeKey(value, label) {
-  if (!value) throw new Error(label + " is not configured.");
-  const key = Buffer.from(value, "base64");
-  if (key.length !== 32) throw new Error(label + " must be a base64-encoded 32-byte key.");
+  const encoded = String(value || "").trim();
+  if (!encoded) throw new Error(label + " is not configured.");
+
+  let key;
+  if (/^[a-f0-9]{64}$/i.test(encoded)) {
+    // Support the common 32-byte hexadecimal representation (openssl rand -hex 32).
+    key = Buffer.from(encoded, "hex");
+  } else {
+    // Accept standard base64 and URL-safe base64, but reject malformed or truncated values.
+    const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+      throw new Error(label + " must be a 32-byte key encoded as base64 or 64 hexadecimal characters.");
+    }
+    key = Buffer.from(base64, "base64");
+    const canonicalInput = base64.replace(/=+$/, "");
+    const canonicalOutput = key.toString("base64").replace(/=+$/, "");
+    if (canonicalInput !== canonicalOutput) {
+      throw new Error(label + " contains invalid base64 data.");
+    }
+  }
+
+  if (key.length !== 32) {
+    throw new Error(label + " must encode exactly 32 bytes (base64 or 64 hexadecimal characters).");
+  }
   return key;
 }
 
 export function cryptoReadiness() {
   let piiEncryptionConfigured = false;
   try {
-    const value = String(process.env.PII_ENCRYPTION_KEY || "");
-    piiEncryptionConfigured = /^[A-Za-z0-9+/]+={0,2}$/.test(value) && decodeKey(value, "PII_ENCRYPTION_KEY").length === 32;
+    decodeKey(process.env.PII_ENCRYPTION_KEY, "PII_ENCRYPTION_KEY");
+    piiEncryptionConfigured = true;
   } catch {
     piiEncryptionConfigured = false;
   }
