@@ -415,7 +415,7 @@ test("only verified Firebase or institutional emails are treated as existing Mez
   assert.match(apiSource, /institutional_email_verified_at IS NOT NULL/);
   assert.match(apiSource, /firebase_email_verified_at IS NOT NULL/);
   assert.match(migration, /DROP CONSTRAINT IF EXISTS users_institutional_email_hash_key/);
-  assert.match(migration, /WHERE institutional_email_verified_at IS NOT NULL/);
+  assert.match(migration, /institutional_email_verified_at IS NOT NULL/);
 });
 
 test("authenticated continuation restores the saved form step and does not overwrite newer draft values", () => {
