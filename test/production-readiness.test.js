@@ -90,3 +90,34 @@ test("student ID uploads have an upload-specific abuse limit", () => {
   assert.ok(server.includes("limit: 5"));
   assert.ok(server.includes('app.use("/api/signup/kyc/submit", signupKycLimiter);'));
 });
+
+
+test("student signup validates institutional email and saves a recoverable local draft without storing credentials or uploads", () => {
+  const signup = read("../public/assets/js/signup-flow.js");
+  const page = read("../public/signup.html");
+  assert.match(signup, /function institutionEmailIssue\(email\)/);
+  assert.match(signup, /email_domains/);
+  assert.match(signup, /localStorage\.setItem\(DRAFT_KEY/);
+  assert.match(signup, /DRAFT_FIELDS/);
+  assert.doesNotMatch(signup, /reg-password.*DRAFT_FIELDS/);
+  assert.doesNotMatch(signup, /reg-email-otp.*DRAFT_FIELDS/);
+  assert.match(page, /id="reg-email-feedback"/);
+  assert.match(page, /id="document-dropzone"/);
+  assert.match(page, /id="document-pdf-preview"/);
+  assert.match(page, /id="clear-draft"/);
+  assert.match(page, /id="page-loader"/);
+});
+
+test("KYC accepts genuine encrypted PDF files and admin reviewers can preview them", () => {
+  const admin = read("../public/assets/js/meza-admin.js");
+  const adminPage = read("../public/admin.html");
+  assert.match(verification, /function isSupportedPdf\(buffer\)/);
+  assert.match(verification, /outcome: "pdf_manual_review"/);
+  assert.match(verification, /mimeType = isPdf \? "application\/pdf" : "image\/jpeg"/);
+  assert.match(verification, /VALUES\(\$1,\$2,\$3,\$4,NOW\(\)\+INTERVAL '7 days',\$5\)/);
+  assert.match(api, /email_domains: row\.domains/);
+  assert.match(api, /student-verification\." \+ extension/);
+  assert.match(admin, /mimeType === "application\/pdf"/);
+  assert.match(admin, /Private student verification PDF/);
+  assert.match(adminPage, /\.review-image iframe/);
+});
