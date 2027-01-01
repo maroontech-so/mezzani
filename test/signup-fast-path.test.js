@@ -72,7 +72,7 @@ test("logged-in applicants verify an institutional inbox and resume student ID s
   assert.match(api, /router\.post\("\/student\/verification\/submit", requireAuth/);
   assert.match(api, /router\.post\("\/student\/registration\/complete"/);
   assert.match(verification, /verification_status=CASE WHEN verification_status IN \('pending_manual_review','approved','rejected'\)/);
-  assert.match(signup, /prefillAuthenticatedRegistration\(status\)/);
+  assert.match(signup, /prefillAuthenticatedRegistration\(status, savedDraft\?\.values \|\| \{\}\)/);
   assert.match(signup, /isCompletionEmailVerified\(\)/);
   assert.match(signup, /await api\("\/student\/verification\/submit"/);
   assert.match(signup, /await api\("\/student\/registration\/complete"/);
