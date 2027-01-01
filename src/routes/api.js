@@ -420,7 +420,10 @@ router.get("/signup/kyc/status", requireAuth, async (req, res) => {
   );
   const profile = result.rows[0];
   if (!profile) return res.status(404).json({ error: "STUDENT_PROFILE_NOT_FOUND", message: "Student registration profile was not found." });
-  const applicationStatus = profile.application_status || null;
+  let applicationStatus = profile.application_status || null;
+  if (applicationStatus === "approved" && (!profile.verified_until || new Date(profile.verified_until) <= new Date())) {
+    applicationStatus = "expired";
+  }
   const approved = profile.verification_status === "approved" && applicationStatus === "approved" && profile.verified_until && new Date(profile.verified_until) > new Date();
   const reasonCodes = Array.isArray(profile.ocr_reason_codes) ? profile.ocr_reason_codes : [];
   const reasonLabels = [
@@ -799,6 +802,8 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
     registration_number: z.string().min(4).max(80),
     declared_name: z.string().min(3).max(150),
     document_type: z.enum(["student_id","portal_header"]),
+    gender: z.enum(["female","male","non_binary","prefer_not_to_say"]).optional(),
+    address: z.string().trim().min(3).max(240).optional(),
     consent_accepted: z.enum(["true"]),
     consent_version: z.string().optional(),
     is_adult: z.enum(["true","false"]),
@@ -837,7 +842,7 @@ router.post("/student/verification/submit", requireAuth, upload.single("document
     });
   }
   if (previousStatus === "approved") {
-    await query("UPDATE verification_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='approved' AND verified_until<=NOW()", [req.user.id]);
+    await query("UPDATE verification_requests SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='approved' AND (verified_until IS NULL OR verified_until<=NOW())", [req.user.id]);
   }
   const phone = normalizeKenyanPhone(body.phone);
   let signupSession = null;
