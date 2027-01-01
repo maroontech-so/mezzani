@@ -39,10 +39,11 @@ export async function upsertAuthenticatedUser(decoded) {
   const email = decoded.email ? String(decoded.email).toLowerCase() : null;
   const displayName = decoded.name || decoded.displayName || null;
   const role = adminUidSet().has(uid) ? "admin" : "student";
+  const emailVerified = decoded.email_verified === true;
   const publicHandle = "c-" + crypto.createHash("sha256").update(uid).digest("hex").slice(0, 12);
   const result = await query(
-    "INSERT INTO users(firebase_uid,email,display_name,public_handle,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(firebase_uid) DO UPDATE SET email=COALESCE(EXCLUDED.email,users.email),display_name=COALESCE(EXCLUDED.display_name,users.display_name),role=EXCLUDED.role,updated_at=NOW() RETURNING *",
-    [uid, email, displayName, publicHandle, role]
+    "INSERT INTO users(firebase_uid,email,display_name,public_handle,role,firebase_email_verified_at) VALUES($1,$2,$3,$4,$5,CASE WHEN $6::boolean THEN NOW() ELSE NULL END) ON CONFLICT(firebase_uid) DO UPDATE SET email=COALESCE(EXCLUDED.email,users.email),display_name=COALESCE(EXCLUDED.display_name,users.display_name),firebase_email_verified_at=CASE WHEN EXCLUDED.email IS NULL THEN users.firebase_email_verified_at WHEN EXCLUDED.email IS DISTINCT FROM users.email THEN EXCLUDED.firebase_email_verified_at WHEN EXCLUDED.firebase_email_verified_at IS NOT NULL THEN COALESCE(users.firebase_email_verified_at,EXCLUDED.firebase_email_verified_at) ELSE users.firebase_email_verified_at END,role=EXCLUDED.role,updated_at=NOW() RETURNING *",
+    [uid, email, displayName, publicHandle, role, emailVerified]
   );
   return result.rows[0];
 }
