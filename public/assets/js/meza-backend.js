@@ -240,16 +240,29 @@ function setInstitutionalEmailActionStatus(message, stateName = "info") {
 
 function setInstitutionalEmailButtonsBusy(busy) {
   const buttons = document.querySelectorAll('button[onclick="requestInstitutionalOtp()"]');
+  const messages = ["Checking verification…", "Validating your student details…", "Preparing your email code…"];
   buttons.forEach((button) => {
     if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent.trim();
-    button.disabled = Boolean(busy);
-    button.setAttribute("aria-busy", busy ? "true" : "false");
     if (busy) {
+      if (button._institutionBusyTimer) window.clearInterval(button._institutionBusyTimer);
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
       const spinner = document.createElement("span");
       spinner.className = "button-spinner";
       spinner.setAttribute("aria-hidden", "true");
-      button.replaceChildren(spinner, document.createTextNode("Checking verification…"));
+      const copy = document.createElement("span");
+      let index = 0;
+      copy.textContent = messages[0];
+      button.replaceChildren(spinner, copy);
+      button._institutionBusyTimer = window.setInterval(() => {
+        index = (index + 1) % messages.length;
+        copy.textContent = messages[index];
+      }, 1050);
     } else {
+      if (button._institutionBusyTimer) window.clearInterval(button._institutionBusyTimer);
+      button._institutionBusyTimer = null;
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
       button.textContent = button.dataset.idleLabel;
     }
   });
@@ -1688,7 +1701,23 @@ async function submitFeedback(event) {
   const email = document.getElementById("feedback-email")?.value.trim();
   const message = document.getElementById("feedback-message")?.value.trim();
   if (!message || message.length < 10) return notify("Please enter a message of at least 10 characters.", "error");
-  if (button) { button.disabled = true; button.textContent = "Sending message…"; }
+  let feedbackTimer = null;
+  if (button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const spinner = document.createElement("span");
+    spinner.className = "button-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("span");
+    const messages = ["Sending message…", "Encrypting your feedback…", "Delivering securely…"];
+    let index = 0;
+    copy.textContent = messages[0];
+    button.replaceChildren(spinner, copy);
+    feedbackTimer = window.setInterval(() => {
+      index = (index + 1) % messages.length;
+      copy.textContent = messages[index];
+    }, 1050);
+  }
   if (status) status.textContent = "Sending securely…";
   try {
     const result = await api("/feedback", {
@@ -1702,7 +1731,12 @@ async function submitFeedback(event) {
     if (status) status.textContent = errorMessage(error);
     notify(errorMessage(error), "error");
   } finally {
-    if (button) { button.disabled = false; button.textContent = "Send message ↗"; }
+    if (feedbackTimer) window.clearInterval(feedbackTimer);
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = "Send message ↗";
+    }
   }
 }
 
